@@ -143,4 +143,11 @@ if [[ -d $capture_root ]]; then
     done
 fi
 printf 'screenshots collected: %s\n' "$(find test-screenshots -name '*.png' | wc -l)"
+# The storage probe record travels as a retrieved file: the accessibility
+# failure dump pushes the driver's own stdout out of the log tail.
+for record in test-results/installer-*/bios-offline-btrfs/storage-context.txt; do
+    [[ -f $record ]] || continue
+    printf '\n=== storage context: %s ===\n' "$record"
+    cat -- "$record"
+done
 [[ $failures == 0 ]]
