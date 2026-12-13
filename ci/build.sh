@@ -106,6 +106,7 @@ for variant in control replacement; do
     python3 ci/about-diagnostics.py
     python3 ci/declare-community-edition.py
     python3 ci/disk-diagnostics.py
+    python3 ci/disk-rescan.py
     python3 ci/match-control-driver.py "$variant" image/LiveOS/filesystem.manifest tests/assertions/guest/ui/installer.py
     capture_env=()
     if [[ $variant == replacement ]]; then
