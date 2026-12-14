@@ -16,7 +16,14 @@ reference = Path('test-results/control-package-versions.txt')
 if variant == 'control':
     reference.write_text('\n'.join(manifest_comparison) + '\n', encoding='utf-8')
 elif reference.read_text(encoding='utf-8').splitlines() != manifest_comparison:
-    raise SystemExit('Control and replacement package manifests differ beyond the installer')
+    reference_rows = reference.read_text(encoding='utf-8').splitlines()
+    only_control = sorted(set(reference_rows) - set(manifest_comparison))
+    only_replacement = sorted(set(manifest_comparison) - set(reference_rows))
+    raise SystemExit(
+        'Control and replacement package manifests differ beyond the installer\n'
+        f'only in control: {only_control!r}\n'
+        f'only in replacement: {only_replacement!r}'
+    )
 path = Path(driver_path)
 source = path.read_text(encoding='utf-8')
 changes = (
