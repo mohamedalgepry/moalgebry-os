@@ -20,6 +20,8 @@ print_ok "Granting the live user passwordless sudo..."
 # The minimal desktop does not always pull sudo in, and the drop-in directory
 # only exists once it is installed.
 if ! command -v sudo >/dev/null 2>&1; then
+    # The cleanup mod wipes the apt lists, so refresh them before installing.
+    apt update
     apt install -y sudo
 fi
 install -d -m 0750 /etc/sudoers.d

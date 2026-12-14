@@ -43,6 +43,7 @@ apt install -y \
     plymouth-themes \
     ubuntu-session \
     gdm3 \
+    sudo \
     zram-tools \
     --install-recommends
 judge "Install Arabic, input methods, driver tooling and session defaults"
