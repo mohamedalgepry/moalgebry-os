@@ -17,6 +17,12 @@ done
 judge "Create the live user"
 
 print_ok "Granting the live user passwordless sudo..."
+# The minimal desktop does not always pull sudo in, and the drop-in directory
+# only exists once it is installed.
+if ! command -v sudo >/dev/null 2>&1; then
+    apt install -y sudo
+fi
+install -d -m 0750 /etc/sudoers.d
 echo 'live ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/90-live
 chmod 0440 /etc/sudoers.d/90-live
 judge "Grant passwordless sudo"
