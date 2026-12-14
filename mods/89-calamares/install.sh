@@ -6,6 +6,9 @@ set -u
 # Calamares is our installer. The framework comes from the Ubuntu archive; only
 # the settings and branding in this directory are ours.
 print_ok "Installing Calamares..."
+# The cleanup mod wipes the apt lists before the later mods run, so refresh
+# them before installing anything here.
+apt update
 apt install -y calamares --install-recommends
 judge "Install Calamares"
 
