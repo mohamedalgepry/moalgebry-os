@@ -1,0 +1,26 @@
+---
+componentName: moalgebry
+
+strings:
+  productName: Moalgebry
+  shortProductName: Moalgebry
+  version: 0.1
+  shortVersion: "0.1"
+  versionedName: Moalgebry 0.1
+  shortVersionedName: Moalgebry 0.1
+  bootloaderEntryName: Moalgebry
+  productUrl: ""
+  supportUrl: ""
+  releaseNotesUrl: ""
+
+images:
+  productLogo: "logo.png"
+  productIcon: "moalgebry"
+  productWelcome: "welcome.png"
+
+slideshow: "show.qml"
+
+style:
+  sidebarBackground: "#0b1220"
+  sidebarText: "#e8f6ff"
+  sidebarTextSelect: "#5ff7ff"

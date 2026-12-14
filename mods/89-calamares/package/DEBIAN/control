@@ -1,0 +1,10 @@
+Package: moalgebry-calamares-settings
+Version: 0.1.0
+Architecture: all
+Maintainer: Moalgebry OS maintainers
+Section: admin
+Priority: optional
+Depends: calamares
+Description: Moalgebry installer settings for Calamares
+ Our own Calamares configuration: our branding, our package sources, the two
+ install modes, a theme choice and an application choice on the welcome side.
