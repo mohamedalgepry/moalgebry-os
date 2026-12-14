@@ -40,7 +40,9 @@ judge "Truncate machine id"
 # installed machines retain administrator-selected SSH state across upgrades
 # and preset-all operations.
 print_ok "Disabling Secure Shell listeners in the Live image..."
-systemctl disable ssh.service ssh.socket
+# The base does not install an SSH server, so there is often nothing to
+# disable here; that is not an error.
+systemctl disable ssh.service ssh.socket 2>/dev/null || true
 judge "Disable Live Secure Shell listeners"
 
 # SSH host keys identify one machine and must never be cloned through the
