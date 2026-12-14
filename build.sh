@@ -241,7 +241,7 @@ function export_anduinos_payload() {
     # current kernel, so we never pick a stale one left behind by apt.
     REAL_VMLINUZ=$(readlink -f new_building_os/vmlinuz 2>/dev/null)
     [ -f "$REAL_VMLINUZ" ] || REAL_VMLINUZ=$(readlink -f new_building_os/boot/vmlinuz 2>/dev/null)
-    REAL_INITRD="new_building_os/boot/anduinos-live-initrd.img"
+    REAL_INITRD="new_building_os/boot/moalgebry-live-initrd.img"
     sudo cp "$REAL_VMLINUZ" image/LiveOS/vmlinuz
     sudo cp "$REAL_INITRD" image/LiveOS/initrd
     judge "Copy kernel files"
@@ -271,7 +271,7 @@ function export_anduinos_payload() {
         -e "var/cache/apt/archives/*" \
         -e "tmp/*" \
         -e "tmp/.*" \
-        -e "boot/anduinos-live-initrd.img" \
+        -e "boot/moalgebry-live-initrd.img" \
         -e "swapfile"
     judge "Compress rootfs"
 
@@ -363,7 +363,7 @@ function generate_live_grub_config() {
         regional_entries="$regional_entries
     menuentry \"$label\" --class lang {
         set gfxpayload=auto
-        linux   /LiveOS/vmlinuz $verified_boot_args locale=$code.UTF-8 timezone=$timezone systemd.timezone=$timezone rd.anduinos.keyboard=$keyboard quiet splash ---
+        linux   /LiveOS/vmlinuz $verified_boot_args locale=$code.UTF-8 timezone=$timezone systemd.timezone=$timezone rd.moalgebry.keyboard=$keyboard quiet splash ---
         initrd  /LiveOS/initrd
     }"
     done <<< "$SUPPORTED_LIVE_REGIONS"
@@ -408,7 +408,7 @@ fi
 set default="0"
 set timeout=10
 
-submenu "$try_text" --class anduinos {
+submenu "$try_text" --class moalgebry {
 $regional_entries
 }
 
@@ -428,7 +428,7 @@ submenu "Advanced Options..." --class recovery {
         linux   /LiveOS/vmlinuz $live_boot_args quiet splash ---
         initrd  /LiveOS/initrd
     }
-    menuentry "$togo_text" --class anduinos {
+    menuentry "$togo_text" --class moalgebry {
         # Optical media cannot hold a writable persistence partition.
         insmod regexp
         if regexp '^cd[0-9]+$' "\$root"; then
