@@ -522,6 +522,35 @@ def _kill_mismatched_installer_processes() -> None:
             time.sleep(0.25)
 
 
+def _live_session_environment() -> dict[str, str]:
+    """The environment the live desktop session gives the installer.
+
+    The installer asks pkexec for partition geometry, and pkexec refuses a
+    caller that is not in a logind session. The image starts the installer from
+    the session's autostart entry, so attaching to that instance stays the
+    primary path; when this driver has to start one itself it must hand it the
+    same session environment, or the disk page cannot list a target disk.
+    """
+    environment = dict(os.environ)
+    user = os.environ.get("USER") or "live"
+    try:
+        listing = subprocess.run(
+            ["loginctl", "list-sessions", "--no-legend"],
+            capture_output=True, text=True, timeout=30,
+        )
+        for row in listing.stdout.splitlines():
+            fields = row.split()
+            if len(fields) >= 3 and fields[2] == user:
+                environment["XDG_SESSION_ID"] = fields[0]
+                break
+    except (OSError, subprocess.SubprocessError):
+        pass
+    runtime = f"/run/user/{os.getuid()}"
+    environment.setdefault("XDG_RUNTIME_DIR", runtime)
+    environment.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path={runtime}/bus")
+    return environment
+
+
 def launch_installer(bypass_payment: bool = False) -> subprocess.Popen | None:
     shell = wait_application(("gnome-shell", "GNOME Shell"))
     event("desktop", application=shell)
@@ -557,6 +586,7 @@ def launch_installer(bypass_payment: bool = False) -> subprocess.Popen | None:
                 stdin=subprocess.DEVNULL,
                 stdout=open("/tmp/anduinos-installer-ui.stdout", "wb"),
                 stderr=subprocess.STDOUT,
+                env=_live_session_environment(),
                 start_new_session=True,
             )
             welcome = find("welcome", timeout=180)
