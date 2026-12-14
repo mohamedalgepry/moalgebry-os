@@ -20,7 +20,6 @@ apt install -y \
     laptop-detect \
     os-prober \
     keyutils \
-    build-essential- \
     --install-recommends
 judge "Install the Ubuntu kernel and the minimal desktop"
 
@@ -32,7 +31,7 @@ apt install -y \
     language-pack-ar \
     language-pack-gnome-ar \
     fonts-noto-core \
-    fonts-noto-naskh-arabic \
+    fonts-noto-extra \
     fonts-noto-ui-core \
     ibus \
     ibus-gtk3 \
@@ -42,7 +41,6 @@ apt install -y \
     network-manager \
     plymouth \
     plymouth-themes \
-    gnome-shell-extension-appindicator \
     ubuntu-session \
     gdm3 \
     zram-tools \
