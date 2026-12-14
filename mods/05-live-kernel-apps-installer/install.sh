@@ -45,6 +45,7 @@ apt install -y \
     gnome-shell-extension-appindicator \
     ubuntu-session \
     gdm3 \
+    zram-tools \
     --install-recommends
 judge "Install Arabic, input methods, driver tooling and session defaults"
 
@@ -60,3 +61,9 @@ judge "Install the snap store and Flatpak"
 
 # Deliberately not installed: LibreOffice and Thunderbird (size), and every
 # anduinos-* package, which this base has none of by construction.
+
+# zram is on by default at half of RAM, on the Live image as well as the
+# installed system, so the machine feels responsive before anything is installed.
+print_ok "Enabling zram at 50 percent of RAM..."
+printf 'ALGO=zstd\nPERCENT=50\nPRIORITY=100\n' > /etc/default/zramswap
+judge "Enable zram at 50 percent of RAM"
