@@ -15,7 +15,7 @@ source "$SCRIPT_DIR/args.sh"
 # Do NOT derive this label from TARGET_NAME. Rufus ISO mode replaces the old
 # volume-label substring across matching boot command lines, not just CDLABEL
 # values. With label "anduinos", FAT label uppercasing also turns
-# rd.anduinos.live=1 into rd.ANDUINOS.live=1. Our case-sensitive Live hooks then
+# rd.moalgebry.live=1 into rd.ANDUINOS.live=1. Our case-sensitive Live hooks then
 # skip BOTH media verification and Live-user setup, leaving a GDM login prompt.
 # "ANDUINOS" alone is not sufficient: a custom USB label would also rewrite
 # ANDUINOS-PERSIST. Keep the media label distinct from parameter names and the
@@ -58,8 +58,8 @@ function prepare_iso_directory() {
 # Contract: prepare_iso_directory has created the shared image/ output tree.
 # On success, this workshop has unmounted new_building_os and exported:
 #   image/LiveOS/{rootfs.squashfs,vmlinuz,initrd,filesystem.manifest,filesystem.size}
-#   image/boot/grub/fonts/anduinos-unicode-16.pf2
-#   image/boot/grub/themes/anduinos-hyperfluent/
+#   image/boot/grub/fonts/moalgebry-unicode-16.pf2
+#   image/boot/grub/themes/moalgebry-grub-theme/
 # We require the completed system to provide its kernel symlink, the dedicated
 # /boot/anduinos-live-initrd.img and the packaged GRUB theme. Only this workshop
 # knows those rootfs paths; build_iso consumes the exported files.
@@ -157,30 +157,8 @@ function mount_folders() {
 function setup_apt() {
     configure_ubuntu_sources "$SCRIPT_DIR/new_building_os"
 
-    print_ok "Setting up AnduinOS APKG apt source in chroot..."
-
-    local keyring_path="new_building_os/usr/share/keyrings/anduinos-archive-keyring.gpg"
-    local cert_url="$APKG_SERVER/artifacts/certs/$APKG_CERT_NAME"
-
-    print_ok "Downloading GPG keyring from $cert_url ..."
-    sudo mkdir -p new_building_os/usr/share/keyrings
-    curl --fail --show-error --location "$cert_url" | \
-        sed '1s/^\xEF\xBB\xBF//' | \
-        gpg --dearmor | \
-        sudo tee "$keyring_path" > /dev/null
-    judge "Download and dearmor keyring"
-
-    print_ok "Generating anduinos.sources for $APKG_SERVER (suite: $TARGET_UBUNTU_VERSION-addon)..."
-    sudo mkdir -p new_building_os/etc/apt/sources.list.d
-    sudo tee new_building_os/etc/apt/sources.list.d/anduinos.sources > /dev/null <<EOF
-Types: deb
-URIs: $APKG_SERVER/artifacts/anduinos/
-Suites: $TARGET_UBUNTU_VERSION-addon
-Components: main
-Architectures: $TARGET_ARCH
-Signed-By: /usr/share/keyrings/anduinos-archive-keyring.gpg
-EOF
-    judge "Generate sources"
+    # Plain Ubuntu base: no vendor apt source, no vendor keyring. Everything
+    # in this image comes from the Ubuntu archive configured above.
 
     print_ok "Enabling apt recommends in chroot..."
     echo 'APT::Install-Recommends "true";' | sudo tee new_building_os/etc/apt/apt.conf.d/99-enable-recommends > /dev/null
@@ -237,15 +215,15 @@ function prepare_live_grub_font() {
         image/boot/grub/fonts
     grub-mkfont \
         --size="16" \
-        --output="image/isolinux/anduinos-unicode-16.pf2" \
+        --output="image/isolinux/moalgebry-unicode-16.pf2" \
         "/usr/share/fonts/opentype/unifont/unifont.otf"
-    cp "image/isolinux/anduinos-unicode-16.pf2" \
-        "image/boot/grub/fonts/anduinos-unicode-16.pf2"
+    cp "image/isolinux/moalgebry-unicode-16.pf2" \
+        "image/boot/grub/fonts/moalgebry-unicode-16.pf2"
     judge "Prepare readable Live GRUB font"
 }
 
 function prepare_live_grub_theme() {
-    local source_dir="new_building_os/usr/share/grub/themes/anduinos-hyperfluent"
+    local source_dir="new_building_os/usr/share/grub/themes/moalgebry-grub-theme"
     if [ ! -s "$source_dir/theme.txt" ] || [ ! -s "$source_dir/background.png" ] || [ ! -s "$source_dir/live-grub.cfg" ]; then
         print_error "Installed GRUB theme package is incomplete: $source_dir"
         exit 1
@@ -356,8 +334,8 @@ function generate_live_grub_config() {
     local try_text="Try or Install $TARGET_BUSINESS_NAME"
     local togo_text="$TARGET_BUSINESS_NAME To Go (Persistent on USB)"
     # Our Live checker owns media verification; do not enable rd.live.check.
-    local live_boot_args="root=live:CDLABEL=$LIVE_MEDIA_LABEL rd.live.dir=LiveOS rd.live.squashimg=rootfs.squashfs rd.overlay rd.anduinos.live=1"
-    local verified_boot_args="$live_boot_args rd.anduinos.media-check=1"
+    local live_boot_args="root=live:CDLABEL=$LIVE_MEDIA_LABEL rd.live.dir=LiveOS rd.live.squashimg=rootfs.squashfs rd.overlay rd.moalgebry.live=1"
+    local verified_boot_args="$live_boot_args rd.moalgebry.media-check=1"
     local regional_entries=""
     local region_count=0
     local code label timezone keyboard extra
@@ -416,15 +394,15 @@ set theme_font_ready=0
 if loadfont unicode ; then
     set theme_font_ready=1
     terminal_output gfxterm
-elif loadfont /boot/grub/fonts/anduinos-unicode-16.pf2 ; then
+elif loadfont /boot/grub/fonts/moalgebry-unicode-16.pf2 ; then
     set theme_font_ready=1
     terminal_output gfxterm
-elif loadfont /isolinux/anduinos-unicode-16.pf2 ; then
+elif loadfont /isolinux/moalgebry-unicode-16.pf2 ; then
     set theme_font_ready=1
     terminal_output gfxterm
 fi
-if [ -f /boot/grub/themes/anduinos-hyperfluent/live-grub.cfg ]; then
-    source /boot/grub/themes/anduinos-hyperfluent/live-grub.cfg
+if [ -f /boot/grub/themes/moalgebry-grub-theme/live-grub.cfg ]; then
+    source /boot/grub/themes/moalgebry-grub-theme/live-grub.cfg
 fi
 
 set default="0"
@@ -455,14 +433,14 @@ submenu "Advanced Options..." --class recovery {
         insmod regexp
         if regexp '^cd[0-9]+$' "\$root"; then
             clear
-            echo 'AnduinOS To Go requires a USB drive written in DD mode with unallocated space after the image.'
+            echo 'Moalgebry To Go requires a USB drive written in DD mode with unallocated space after the image.'
             echo 'This boot medium is not supported. Powering off in 15 seconds.'
             sleep 15
             insmod halt
             halt
         fi
         set gfxpayload=auto
-        linux   /LiveOS/vmlinuz root=live:CDLABEL=$LIVE_MEDIA_LABEL rd.live.dir=LiveOS rd.live.squashimg=rootfs.squashfs rd.overlay=LABEL=ANDUINOS-PERSIST rd.live.overlay.cowfs=ext4 rd.anduinos.live=1 rd.anduinos.media-check=1 quiet splash ---
+        linux   /LiveOS/vmlinuz root=live:CDLABEL=$LIVE_MEDIA_LABEL rd.live.dir=LiveOS rd.live.squashimg=rootfs.squashfs rd.overlay=LABEL=MOALGEBRY-PERSIST rd.live.overlay.cowfs=ext4 rd.moalgebry.live=1 rd.moalgebry.media-check=1 quiet splash ---
         initrd  /LiveOS/initrd
     }
 }

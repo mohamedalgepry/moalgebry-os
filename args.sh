@@ -116,11 +116,11 @@ export APT_SOURCE="http://archive.ubuntu.com/ubuntu/"
 
 # This is the name of the target OS.
 # Must be lowercase without special characters and spaces
-export TARGET_NAME="anduinos"
+export TARGET_NAME="moalgebry"
 
 # This is the full display name of the target OS.
 # Business name. No special characters or spaces
-export TARGET_BUSINESS_NAME="AnduinOS"
+export TARGET_BUSINESS_NAME="Moalgebry"
 
 # Version number. Must be in the format of x.y.z
 export TARGET_BUILD_VERSION="2.0.7"
@@ -136,11 +136,13 @@ export TARGET_ARCH="${TARGET_ARCH:-$(dpkg --print-architecture)}"
 #============================
 
 # AnduinOS APT config package name.
-export APT_CONFIG_PACKAGE="anduinos-apt-config"
+export APT_CONFIG_PACKAGE=""
 
 # Public APKG server URL for AnduinOS-branded overlay packages.
-export APKG_SERVER="https://packages.anduinos.com"
+# No vendor package server: this image is built from the Ubuntu archive only.
+export APKG_SERVER=""
 
 # GPG certificate name on the APKG server (used to download and verify the repo).
 # The cert is fetched from: $APKG_SERVER/artifacts/certs/$APKG_CERT_NAME
-export APKG_CERT_NAME="anduinos"
+# unused on the plain-Ubuntu base
+export APKG_CERT_NAME_UNUSED="anduinos"

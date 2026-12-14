@@ -6,15 +6,13 @@ set -u                  # treat unset variable as error
 
 wait_network
 
-# Complete kernel configuration, depmod, and triggers before initrd consumers.
-# The core metapackage selects the kernel for the target suite and architecture.
-print_ok "Installing the AnduinOS core system and kernel..."
-# Select the installed-system boot stack during rootfs assembly. The ISO
-# builder obtains its separate official signed CD GRUB outside this root.
+# Plain Ubuntu base. Everything here comes from the Ubuntu archive; no vendor
+# package and no vendor apt source is involved. The kernel is Ubuntu's own HWE
+# kernel, which is the one that carries the driver support this image is for.
+print_ok "Installing the Ubuntu HWE kernel and the minimal desktop..."
 apt install -y \
-    anduinos-core-system \
-    anduinos-grub \
-    anduinos-shim-signed \
+    linux-generic-hwe-26.04 \
+    ubuntu-desktop-minimal \
     dracut \
     dracut-core \
     dracut-install \
@@ -24,42 +22,32 @@ apt install -y \
     keyutils \
     build-essential- \
     --install-recommends
-judge "Install AnduinOS core system and kernel"
+judge "Install the Ubuntu kernel and the minimal desktop"
 
-# Carry VMware integration on both architectures; the installer applies guest cleanup.
-print_ok "Installing AnduinOS Live components, desktop, and installer..."
-# The kernel is configured; resolve the remaining Live and desktop payloads together.
-# DKMS legitimately needs gcc/make/dpkg-dev, but dpkg-dev only recommends the
-# unrelated build-essential C++ stack. Keep that soft dependency out of the ISO.
-# The GRUB theme remains standalone and removable. Disk Snapshots Manager is
-# included in the Live image; the installer retains it on Btrfs and purges it
-# from ext4 targets. Neither becomes a desktop metapackage dependency here.
-# Let anduinos-gnome-extensions select DING for the target suite (GTK 3 on
-# Resolute, GTK 4 on Stonking); do not override that policy in the ISO builder.
+# What the vendor layer used to hand us for free, spelled out here so it is
+# ours: Arabic as a first-class language, input methods, driver tooling, the
+# session, and a plymouth splash we control.
+print_ok "Installing Arabic, input methods, driver tooling and session defaults..."
 apt install -y \
-    anduinos-live-layers \
-    anduinos-desktop \
-    anduinos-desktop-apps \
-    anduinos-gnome-extensions \
-    anduinos-appstore \
-    anduinos-theme \
-    anduinos-wallpapers \
-    anduinos-fonts \
-    anduinos-no-snapd \
-    anduinos-session \
-    anduinos-software-properties-common \
-    anduinos-system-tweaks \
-    firefox-anduinos \
-    gnome-shell-extension-appindicator-anduinos \
-    gnome-shell-extension-dash-to-panel-anduinos \
-    plymouth-anduinos \
-    alsa-ucm-conf-anduinos \
-    firmware-sof-anduinos \
-    anduinos-hyperfluent-grub-theme \
-    anduinos-installer-beta \
-    anduinos-btrfs-snapshots-manager \
-    anduinos-recovery-env \
-    open-vm-tools-desktop \
-    build-essential- \
+    language-pack-ar \
+    language-pack-gnome-ar \
+    fonts-noto-core \
+    fonts-noto-naskh-arabic \
+    fonts-noto-ui-core \
+    ibus \
+    ibus-gtk3 \
+    ibus-gtk4 \
+    ubuntu-drivers-common \
+    fwupd \
+    network-manager \
+    plymouth \
+    plymouth-themes \
+    gnome-shell-extension-appindicator \
+    ubuntu-session \
+    gdm3 \
     --install-recommends
-judge "Install AnduinOS Live components, desktop, and installer"
+judge "Install Arabic, input methods, driver tooling and session defaults"
+
+# Deliberately not installed, and each for a reason: snapd and the snap-only
+# browser (lightness was the point), LibreOffice and Thunderbird (size), and
+# every anduinos-* package (this base has none by construction).
