@@ -142,6 +142,13 @@ export APT_CONFIG_PACKAGE=""
 # No vendor package server: this image is built from the Ubuntu archive only.
 export APKG_SERVER=""
 
+# Our own package repository. Empty means the image is built with the Ubuntu
+# archive only, which is the state until the repository exists. Ubuntu keeps
+# the base and security updates; our repository only ever carries our packages.
+export MOALGEBRY_REPO_URL=""
+export MOALGEBRY_REPO_SUITE="stable"
+export MOALGEBRY_REPO_KEY_URL=""
+
 # GPG certificate name on the APKG server (used to download and verify the repo).
 # The cert is fetched from: $APKG_SERVER/artifacts/certs/$APKG_CERT_NAME
 # unused on the plain-Ubuntu base

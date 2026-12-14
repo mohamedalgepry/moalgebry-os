@@ -1,0 +1,43 @@
+#!/bin/bash
+set -e
+set -o pipefail
+set -u
+
+# The live session used to come from the vendor's session package. On a plain
+# Ubuntu base it is ours: one live user, no password, automatic login, and the
+# usual live-session grants.
+print_ok "Creating the live user..."
+if ! id live >/dev/null 2>&1; then
+    useradd --create-home --shell /bin/bash --uid 1000 --user-group live
+fi
+passwd -d live >/dev/null
+for group in sudo adm cdrom dip plugdev lpadmin audio video render input; do
+    getent group "$group" >/dev/null && usermod -aG "$group" live
+done
+judge "Create the live user"
+
+print_ok "Granting the live user passwordless sudo..."
+echo 'live ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/90-live
+chmod 0440 /etc/sudoers.d/90-live
+judge "Grant passwordless sudo"
+
+print_ok "Enabling automatic login for the live session..."
+mkdir -p /etc/gdm3
+cat > /etc/gdm3/custom.conf <<'EOF'
+[daemon]
+AutomaticLoginEnable=true
+AutomaticLogin=live
+TimedLoginEnable=false
+EOF
+judge "Enable automatic login"
+
+print_ok "Setting the live hostname..."
+echo moalgebry-live > /etc/hostname
+judge "Set the live hostname"
+
+# The live image must not carry first-boot state that a real installed system
+# would have; the installer writes those files on the target.
+rm -f /etc/machine-id
+touch /etc/machine-id
+rm -rf /var/lib/ubuntu-advantage /var/lib/cloud
+judge "Reset first-boot state"

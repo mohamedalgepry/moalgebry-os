@@ -48,6 +48,15 @@ apt install -y \
     --install-recommends
 judge "Install Arabic, input methods, driver tooling and session defaults"
 
-# Deliberately not installed, and each for a reason: snapd and the snap-only
-# browser (lightness was the point), LibreOffice and Thunderbird (size), and
-# every anduinos-* package (this base has none by construction).
+# He wants the snap store and Flatpak both present, so both are kept and wired
+# here rather than left to whatever the desktop seed happens to pull in.
+print_ok "Installing the snap store and Flatpak..."
+apt install -y \
+    snapd \
+    flatpak \
+    gnome-software-plugin-flatpak \
+    --install-recommends
+judge "Install the snap store and Flatpak"
+
+# Deliberately not installed: LibreOffice and Thunderbird (size), and every
+# anduinos-* package, which this base has none of by construction.
