@@ -25,6 +25,18 @@ code="$root/usr/lib/anduinos-installer-beta"
 diff -qr -x create-live-shortcut "$src/upstream/src" "$code"
 cp -R "$src/upstream/src/." "$code/"
 patch --batch --forward --fuzz=0 -d "$code" -p1 < "$src/live-cleanup.patch"
+# Product naming for this image. The upstream licence, copyright and developer
+# credit are left exactly as upstream shipped them; this changes what the
+# installer calls itself on screen and in the desktop entry, nothing else.
+patch --batch --forward --fuzz=0 -d "$code" -p1 < "$src/product-name.patch"
+for desktop in "$root"/usr/share/applications/*.desktop; do
+    [[ -f $desktop ]] || continue
+    sed -i -E '/^(Name|GenericName|Comment|Keywords|X-GNOME-FullName)(\[[^]]*\])?=/s/AnduinOS/Moalgebry/g' "$desktop"
+done
+for metainfo in "$root"/usr/share/metainfo/*.metainfo.xml; do
+    [[ -f $metainfo ]] || continue
+    sed -i -E '/<(name|summary)([ >])/s/AnduinOS/Moalgebry/g' "$metainfo"
+done
 # Keep launcher, executor/probe paths, polkit, dependencies and generated assets.
 sed -i -e 's/^Package: anduinos-installer-beta$/Package: moalgebry-installer/' \
     -e 's/^Version: 2.1.0-25+resolute$/Version: 2.1.0-25+resolute.moalgebry1/' \

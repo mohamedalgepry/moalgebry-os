@@ -1,0 +1,56 @@
+diff --git a/app_menu.py b/app_menu.py
+index 93b6080..8788d9c 100644
+--- a/app_menu.py
++++ b/app_menu.py
+@@ -66,7 +66,7 @@ class InstallerMenu(Gtk.MenuButton):
+     def show_about(self):
+         language = str(self.shared["lang"])
+         dialog = Adw.AboutDialog(
+-            application_name=_("AnduinOS Installer", language),
++            application_name=_("Moalgebry Installer", language),
+             application_icon="anduinos-installer-beta",
+             developer_name="AnduinOS Team",
+             version=installer_version(),
+diff --git a/main.py b/main.py
+index 6ae2b49..1e0a425 100644
+--- a/main.py
++++ b/main.py
+@@ -128,9 +128,9 @@ class InstallerApplication(Adw.Application):
+         try:
+             lang = str(self.shared_state["lang"])
+             title_message = (
+-                N_("AnduinOS Installer (Development)")
++                N_("Moalgebry Installer (Development)")
+                 if self.shared_state["development_mode"]
+-                else N_("AnduinOS Installer")
++                else N_("Moalgebry Installer")
+             )
+             title = _(title_message, lang)
+             win = Adw.ApplicationWindow(application=self,
+diff --git a/pages.py b/pages.py
+index 35253bf..f8bf8d4 100644
+--- a/pages.py
++++ b/pages.py
+@@ -1075,7 +1075,7 @@ def _bind_list_item_row(row, title, subtitle=""):
+ def build_welcome_page(shared, nav_view):
+     """Language list on the left, native GTK4 welcome panel on the right."""
+     lang = shared.get("lang", DEFAULT_LANGUAGE)
+-    page = Adw.NavigationPage(title=_("AnduinOS Installer", lang))
++    page = Adw.NavigationPage(title=_("Moalgebry Installer", lang))
+     page.set_tag("welcome")
+ 
+     # ── left: language list ──
+@@ -1158,11 +1158,11 @@ def build_welcome_page(shared, nav_view):
+     navigation_widgets = {}
+ 
+     def _update_welcome(lang_code: str):
+-        welcome_title.set_label(_("Welcome to AnduinOS", lang_code))
++        welcome_title.set_label(_("Welcome to Moalgebry", lang_code))
+         welcome_desc.set_label(
+             _("Choose your language to begin installation", lang_code)
+         )
+-        page.set_title(_("AnduinOS Installer", lang_code))
++        page.set_title(_("Moalgebry Installer", lang_code))
+         if navigation_widgets:
+             navigation_widgets["back"].set_label(_("Back", lang_code))
+             navigation_widgets["next"].set_label(_("Next", lang_code))

@@ -42,6 +42,10 @@ ALIASES = {
         "Welcome to AnduinOS",
         "欢迎使用 AnduinOS",
         "AnduinOS へようこそ",
+        # Our image renames the product in its own package, so the same page
+        # reports the new name. Both variants stay covered by one contract.
+        "Welcome to Moalgebry",
+        "欢迎使用 Moalgebry",
     ),
     "secure_boot": (
         "AnduinOS supports Secure Boot",

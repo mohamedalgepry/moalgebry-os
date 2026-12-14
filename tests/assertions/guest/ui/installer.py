@@ -598,7 +598,7 @@ def choose_chinese() -> None:
         raise UiFailure("Could not select Simplified Chinese")
     deadline = time.monotonic() + 10
     while time.monotonic() < deadline:
-        if any(name(item) == "欢迎使用 AnduinOS" for item in visible_nodes()):
+        if any(name(item) in ALIASES["welcome"] for item in visible_nodes()):
             event("language", locale="zh_CN.UTF-8")
             return
         time.sleep(0.25)
