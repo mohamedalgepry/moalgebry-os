@@ -17,8 +17,9 @@ fi
 # set and the archive route can be read as exactly what a user's machine does.
 theme_packages=(
     moalgebry-gtk-theme
-    moalgebry-icons-win11
-    moalgebry-icons-win10
+    # Win10 and Win11 icon sets reproduce Microsoft's designs and have no licence
+    # for us to give them away, so they are not installed and not published. The
+    # image uses Fluent, with Flat as the second option.
     moalgebry-icons-fluent
     moalgebry-icons-flat
     moalgebry-wallpapers
@@ -102,7 +103,7 @@ rm -f /etc/dconf/db/local.d/00-moalgebry
 cat > /etc/dconf/db/local.d/10-moalgebry-theme <<EOF
 [org/gnome/desktop/interface]
 gtk-theme='${MOALGEBRY_GTK_THEME:-Moalgebry}'
-icon-theme='${MOALGEBRY_ICON_THEME:-Moalgebry-Win11}'
+icon-theme='${MOALGEBRY_ICON_THEME:-Moalgebry-Fluent}'
 cursor-theme='${MOALGEBRY_CURSOR_THEME:-Adwaita}'
 color-scheme='${MOALGEBRY_COLOR_SCHEME:-prefer-dark}'
 

@@ -155,7 +155,7 @@ export MOALGEBRY_REPO_KEY_URL=""
 # installs, so nothing about the identity is hard-coded in the builder.
 export MOALGEBRY_THEME_PACKAGE=""
 export MOALGEBRY_GTK_THEME="Moalgebry"
-export MOALGEBRY_ICON_THEME="Moalgebry-Win11"
+export MOALGEBRY_ICON_THEME="Moalgebry-Fluent"
 export MOALGEBRY_CURSOR_THEME="Adwaita"
 export MOALGEBRY_COLOR_SCHEME="prefer-dark"
 export MOALGEBRY_WALLPAPER="/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png"

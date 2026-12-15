@@ -1,3 +1,19 @@
+Package: gnome-shell-extension-dashtopanel
+Version: 74
+Architecture: all
+Maintainer: Moalgebry OS maintainers
+Section: gnome
+Priority: optional
+Depends: gnome-shell (>= 46)
+Description: Dash to Panel, packaged for Moalgebry
+ Built from the upstream v74 tag, which declares support for GNOME Shell
+ 46 to 51; this image runs GNOME Shell 50. Upstream is GPL-2.0 and the licence
+ is installed with the package.
+Filename: packages/gnome-shell-extension-dashtopanel_74_all.deb
+Size: 117120
+MD5sum: 26afdeddd80d57e7a3cba9a13fa7eaa1
+SHA256: c54bec7acb8c721f1dcb049e1eebd9591f0da80244215921380b35c9a35be225
+
 Package: moalgebry-desktop-defaults
 Version: 1.0.0
 Architecture: all
