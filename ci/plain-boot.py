@@ -129,7 +129,8 @@ try:
         # are taken from the same run, after the desktop frame, because the
         # branding has to be seen where a user meets it, not just in a picture
         # of an empty desktop.
-        for marker, name, wait in (("=== about shown ===", "about.png", 90),
+        for marker, name, wait in (("=== welcome shown ===", "welcome.png", 90),
+                                   ("=== about shown ===", "about.png", 90),
                                    ("=== locked ===", "lock-screen.png", 120)):
             if not (out / "showcase").exists():
                 break

@@ -219,6 +219,15 @@ echo "=== end report ==="
 # serial console so the harness knows when to take the picture.
 if [ -e /etc/moalgebry-showcase ]; then
     sleep 5
+    # Our own welcome window: the second milestone has to open from a real
+    # session and look like ours, not like a terminal.
+    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+        /usr/local/bin/moalgebry-welcome >/dev/null 2>&1 &
+    sleep 12
+    echo "=== welcome shown ==="
+    pkill -u live -f moalgebry-welcome || true
+    sleep 3
     # GNOME 50 keeps About inside the System panel; the old standalone id is kept
     # as a second attempt. Whatever it says on stderr goes to the serial console,
     # because a control center that starts and draws nothing has to explain
