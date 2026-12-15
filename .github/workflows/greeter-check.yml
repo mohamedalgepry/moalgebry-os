@@ -1,7 +1,10 @@
 name: Login screen frame
 # Run by hand, not on every push: it builds the image with autologin off and
 # photographs the greeter, which is the only way to see what a user sees first.
-on: {workflow_dispatch: {}}
+# workflow_dispatch would need this file on the default branch, which is not
+# where the work is, so the trigger is a branch name instead: push the branch
+# when a login-screen frame is wanted.
+on: {push: {branches: [greeter-test]}, workflow_dispatch: {}}
 permissions: {contents: read}
 jobs:
   greeter:
