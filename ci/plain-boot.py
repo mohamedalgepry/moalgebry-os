@@ -29,8 +29,8 @@ cmd = [
     "qemu-system-x86_64", "-machine", "q35", "-accel", "tcg,thread=multi",
     "-m", "4096", "-smp", "2", "-nodefaults",
     "-drive", f"file={disk},format=raw,if=virtio",
-    "-drive", f"file={iso},media=cdrom,readonly=on",
-    "-boot", "d", "-vga", "qxl",
+    "-cdrom", str(iso),
+    "-boot", "d", "-vga", "std",
     "-display", "none",
     "-qmp", f"unix:{qmp},server=on,wait=off",
     "-serial", "file:" + str(out / "serial.log"),
@@ -39,6 +39,10 @@ process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
 try:
     deadline = time.monotonic() + 60
     while not qmp.exists() and time.monotonic() < deadline:
+        if process.poll() is not None:
+            log.flush()
+            print((out / "qemu.log").read_text(errors="replace")[-4000:])
+            raise SystemExit(f"QEMU exited before creating its control socket (rc={process.returncode})")
         time.sleep(0.2)
     with socket.socket(socket.AF_UNIX) as conn:
         conn.settimeout(30)
