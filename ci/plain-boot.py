@@ -34,7 +34,17 @@ cmd = [
     "-m", "4096", "-smp", "2", "-nodefaults",
     "-drive", f"file={disk},format=raw,if=virtio",
     "-cdrom", str(iso),
-    "-boot", "d", "-vga", "std",
+    "-boot", "d",
+]
+# A desktop is judged at the size a person actually uses. virtio-gpu takes the
+# size from QEMU, where the plain VGA adapter only offers what its BIOS has.
+resolution = os.environ.get("MOALGEBRY_CI_RESOLUTION", "").strip()
+if resolution:
+    width, height = resolution.lower().split("x")
+    cmd += ["-device", f"virtio-gpu-pci,xres={width},yres={height}"]
+else:
+    cmd += ["-vga", "std"]
+cmd += [
     "-display", "none",
     "-qmp", f"unix:{qmp},server=on,wait=off",
     "-serial", "file:" + str(serial),
