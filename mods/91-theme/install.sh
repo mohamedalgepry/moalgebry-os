@@ -226,25 +226,28 @@ if [ -e /etc/moalgebry-showcase ]; then
     # session and look like ours, not like a terminal.
     sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
         DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-        /usr/local/bin/moalgebry-welcome >/dev/null 2>&1 &
-    sleep 12
+        /usr/local/bin/moalgebry-welcome &
+    sleep 30
     echo "=== welcome shown ==="
+    # If it failed, its own words are on this console rather than discarded.
+    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+        xwininfo -root -tree 2>/dev/null | grep -iE 'moalgebry|welcome' || echo "(no welcome window in the tree)"
     pkill -u live -f moalgebry-welcome || true
     sleep 3
     # Settings > Appearance, which is where he asked for the dark switch, the
     # icon set and the wallpaper to be reachable without us.
     sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
         DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-        gnome-control-center appearance >/dev/null 2>&1 &
-    sleep 18
+        gnome-control-center appearance &
+    sleep 30
     echo "=== settings shown ==="
     pkill -u live -f gnome-control-center || true
     sleep 3
     # The software store, to see which sources it actually shows in this image.
     sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
         DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-        gnome-software >/dev/null 2>&1 &
-    sleep 25
+        gnome-software &
+    sleep 60
     echo "=== software shown ==="
     pkill -u live -f gnome-software || true
     sleep 3
