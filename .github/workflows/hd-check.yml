@@ -22,6 +22,7 @@ jobs:
           name: hd-frames
           path: |
             test-screenshots/*
+            test-results/boot/*.png
             test-results/boot/serial.log
           if-no-files-found: ignore
           retention-days: 1

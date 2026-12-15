@@ -173,6 +173,28 @@ echo "=== gdm ==="
 journalctl -b -u gdm -o cat --no-pager | tail -30 || true
 echo "=== gnome-shell log ==="
 journalctl -b -o cat --no-pager | grep -iE 'gnome-shell|js error|extension' | tail -40 || true
+echo "=== dash-to-panel settings ==="
+# The values the session actually has, not the defaults we wrote: if the panel is
+# laid out wrong at some screen size, the first question is which numbers it used.
+for key in panel-position panel-size panel-sizes panel-lengths taskbar-position appicon-margin; do
+    printf '%s: %s\n' "$key" \
+        "$(sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+            DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+            gsettings get org.gnome.shell.extensions.dash-to-panel "$key" 2>/dev/null)"
+done
+printf 'favorite-apps: %s\n' \
+    "$(sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+        gsettings get org.gnome.shell favorite-apps 2>/dev/null)"
+echo "=== panel probe ==="
+# What the panel contains, and where. Zero children and children pushed off the
+# left edge are different bugs and a screenshot cannot tell them apart.
+sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+    DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+    gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
+    --method org.gnome.Shell.Eval \
+    'let p=Main.panel; let tb=p.statusArea.dashtopanelTaskbar; if(!tb){ "no taskbar actor" } else { let c=tb.get_children(); "children="+c.length+" xs="+c.slice(0,8).map(a=>a.x).join(",")+" panelw="+p.width+" panelh="+p.height }' \
+    2>&1 || echo "panel probe failed"
 echo "=== end report ==="
 # Test-only showcase: the frames main asked for. The About panel and the lock
 # screen are opened from inside the session, and each step is announced on the

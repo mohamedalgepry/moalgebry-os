@@ -103,6 +103,17 @@ try:
             if session_up and pngcheck.is_desktop_frame(frame):
                 break
             time.sleep(20)
+            last_attempt = attempts
+        # A frame a little later in the same session: a panel that fills in late
+        # is a timing artefact, not a layout bug, and the two look identical in
+        # one picture.
+        if session_up and pngcheck.is_desktop_frame(frame):
+            time.sleep(40)
+            late = out / "live-desktop-late.png"
+            send({"execute": "screendump",
+                  "arguments": {"filename": str(late), "format": "png"}})
+            print(f"late frame: {pngcheck.size(late)} "
+                  f"{pngcheck.distinct_colours(late)} colours")
         else:
             print(text[-6000:])
             if session_up:
