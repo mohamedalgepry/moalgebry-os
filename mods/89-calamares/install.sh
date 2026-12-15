@@ -51,14 +51,10 @@ if grep -qs '^MOALGEBRY_CI_INSTALL=1$' /root/moalgebry-ci.env; then
     cp -r /etc/calamares /etc/calamares-ci
     cp -r /root/calamares-ci/. /etc/calamares-ci/
     install -m 0755 /root/calamares-ci/run-install.sh /usr/local/bin/moalgebry-ci-install
-    cat > /etc/xdg/autostart/moalgebry-ci-install.desktop <<'EOF'
-[Desktop Entry]
-Type=Application
-Name=Moalgebry CI install
-Exec=sudo -n /usr/local/bin/moalgebry-ci-install
-X-GNOME-Autostart-enabled=true
-NoDisplay=true
-EOF
+    # A flag rather than a second autostart entry: the session report is known to
+    # run, and a second .desktop in the same directory did not. One launcher,
+    # one place to look when it does not happen.
+    install -m 0644 /dev/null /etc/moalgebry-ci-install
     # The live system's own devices must not look like install targets. zram can
     # hold the live overlay and the ISO is a loop device, so a partitioner that
     # picks either one kills the system it is running on.
