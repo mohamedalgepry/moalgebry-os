@@ -14,7 +14,7 @@ fi
 # before the mods run. With MOALGEBRY_REPO_URL empty the image is built with no
 # repository of ours at all, which is the honest state until one exists.
 if [[ -z "${MOALGEBRY_REPO_URL:-}" ]]; then
-    print_ok "No moalgebry repository configured; this image uses the Ubuntu archive only."
+    print_warn "NO MOALGEBRY REPOSITORY CONFIGURED: this image installs our packages from the copies in the tree, not from our archive."
     exit 0
 fi
 

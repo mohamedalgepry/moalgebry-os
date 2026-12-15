@@ -51,7 +51,7 @@ if [[ -n "${MOALGEBRY_REPO_URL:-}" ]]; then
         printf '  %s %s\n' "$pkg" "$origin"
     done
 elif [[ ${#vendored[@]} -gt 0 ]]; then
-    print_ok "Installing ${#vendored[@]} vendored theme packages..."
+    print_warn "FALLING BACK TO THE COPIES IN THE TREE: the theme is NOT being installed from our archive in this build."
     # Dependency order is handled by dpkg's own unpack/configure pass: unpack
     # everything, then configure, so a package that names another in Depends is
     # satisfied regardless of filename order.
