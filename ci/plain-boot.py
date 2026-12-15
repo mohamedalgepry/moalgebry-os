@@ -1,19 +1,20 @@
 """Boot the built ISO in QEMU and take one frame of what appears.
 
-The first milestone only has to show that the plain-Ubuntu image reaches a
-desktop on its own. The frame is the evidence; a frame that is effectively one
-colour means it did not, and that is reported as a failure rather than uploaded
-as success.
+A frame is only accepted when it is wide enough to be a desktop, has more than a
+handful of colours, and the live session has said so on the serial console. The
+colour check is done here rather than with an external tool so it cannot quietly
+disappear on a runner that lacks one: a black screen has passed this test before.
 """
 import json
 import os
 import socket
-import struct
 import subprocess
 import sys
 import time
-import zlib
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pngcheck
 
 iso = Path(sys.argv[1]).resolve()
 out = Path(sys.argv[2])
@@ -24,6 +25,7 @@ with disk.open("wb") as handle:
 
 qmp = out / "qmp.sock"
 frame = out / "live-desktop.png"
+serial = out / "serial.log"
 log = (out / "qemu.log").open("wb")
 cmd = [
     "qemu-system-x86_64", "-machine", "q35", "-accel", "tcg,thread=multi",
@@ -33,7 +35,7 @@ cmd = [
     "-boot", "d", "-vga", "std",
     "-display", "none",
     "-qmp", f"unix:{qmp},server=on,wait=off",
-    "-serial", "file:" + str(out / "serial.log"),
+    "-serial", "file:" + str(serial),
 ]
 process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
 try:
@@ -62,34 +64,38 @@ try:
 
         send({"execute": "qmp_capabilities"})
 
-        def png_size(path):
-            """Width and height from the PNG header, or None."""
-            try:
-                head = path.read_bytes()[:24]
-            except OSError:
-                return None
-            if not head.startswith(b"\x89PNG"):
-                return None
-            return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
-
-        # A cold boot of a live squashfs under TCG takes minutes, and the exact
-        # moment the display switches to a real mode varies between runs. Take a
-        # frame repeatedly and only accept one that is wider than the placeholder
-        # QEMU returns before the guest sets a graphics mode.
-        wait = int(os.environ.get("BOOT_WAIT_SECONDS", "300"))
+        # A cold boot of a live squashfs under TCG takes minutes, and the moment
+        # the session is up varies between runs. Both the picture and the
+        # session's own report have to agree before this counts.
+        wait = int(os.environ.get("BOOT_WAIT_SECONDS", "900"))
         deadline = time.monotonic() + wait
         attempts = 0
+        session_up = False
         while time.monotonic() < deadline:
             attempts += 1
             reply = send({"execute": "screendump",
                           "arguments": {"filename": str(frame), "format": "png"}})
             if "error" in reply:
                 raise SystemExit(f"screendump failed: {reply['error']}")
-            size = png_size(frame)
-            print(f"attempt {attempts}: frame {size}")
-            if size and size[0] >= 1024 and size[1] >= 700:
+            text = serial.read_text(errors="replace") if serial.exists() else ""
+            session_up = "=== shell ===" in text
+            colours = pngcheck.distinct_colours(frame)
+            print(f"attempt {attempts}: frame {pngcheck.size(frame)} colours {colours} "
+                  f"session {'up' if session_up else 'not up'}")
+            if session_up and pngcheck.is_desktop_frame(frame):
                 break
             time.sleep(20)
+        else:
+            print(text[-6000:])
+            if session_up:
+                raise SystemExit(
+                    "the session reported itself up but the frame is not a desktop: "
+                    f"{pngcheck.size(frame)} with {pngcheck.distinct_colours(frame)} colours"
+                )
+            raise SystemExit(
+                "the live session never reported itself on the serial console within "
+                f"{wait}s, so no desktop can be claimed"
+            )
 finally:
     process.terminate()
     try:
@@ -100,32 +106,16 @@ finally:
 
 if not frame.exists() or frame.stat().st_size == 0:
     raise SystemExit("no frame was captured")
-
 head = frame.read_bytes()[:8]
 if head.startswith(b"P6") or head.startswith(b"P5"):
     raise SystemExit(
         "QEMU wrote a PPM, which means the guest never reached a graphics mode: "
         "it was still in the boot console when the frame was taken"
     )
-if not head.startswith(b"\x89PNG"):
-    raise SystemExit(f"the frame is not a PNG (starts with {head!r})")
-
-# Count distinct colours with ImageMagick when it is present. A frame that is
-# one flat colour is a boot that never reached a desktop.
-import shutil
-import subprocess as sp
-
-identify = shutil.which("identify")
-if identify:
-    result = sp.run([identify, "-format", "%k %wx%h", str(frame)], capture_output=True, text=True)
-    print(f"frame {frame}: {result.stdout.strip()}")
-    parts = result.stdout.split()
-    if "x" in result.stdout and result.stdout.split()[-1].split("x")[0].isdigit():
-        width = int(result.stdout.split()[-1].split("x")[0])
-        if width < 1024:
-            raise SystemExit(f"the frame is {width}px wide: the guest never set a desktop mode")
-    if parts and parts[0].isdigit() and int(parts[0]) < 8:
-        raise SystemExit("the frame is effectively one colour: the desktop was not reached")
-    print("PASS: the image booted to something with a real desktop frame")
-else:
-    print("frame captured; ImageMagick is absent so the colour check was skipped")
+if not pngcheck.is_desktop_frame(frame):
+    raise SystemExit(
+        f"the frame is not a desktop: {pngcheck.size(frame)} with "
+        f"{pngcheck.distinct_colours(frame)} colours"
+    )
+print(f"PASS: {frame} is {pngcheck.size(frame)} with "
+      f"{pngcheck.distinct_colours(frame)} colours and the session reported itself up")

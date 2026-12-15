@@ -8,12 +8,14 @@ system's own hostname, which the live image never uses.
 """
 import json
 import os
-import shutil
 import socket
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pngcheck
 
 iso = Path(sys.argv[1]).resolve()
 out = Path(sys.argv[2])
@@ -38,29 +40,6 @@ cmd = [
 ]
 process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
 
-MIN_W, MIN_H = 1024, 700
-
-
-def png_size(path):
-    try:
-        head = path.read_bytes()[:24]
-    except OSError:
-        return None
-    if not head.startswith(b"\x89PNG"):
-        return None
-    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
-
-
-def colours(path):
-    identify = shutil.which("identify")
-    if not identify:
-        return None
-    result = subprocess.run([identify, "-format", "%k", str(path)],
-                            capture_output=True, text=True)
-    try:
-        return int(result.stdout.strip())
-    except ValueError:
-        return None
 
 
 try:
@@ -102,10 +81,10 @@ try:
         while time.monotonic() < deadline:
             attempt += 1
             frame_to(path)
-            size = png_size(path)
-            count = colours(path)
+            size = pngcheck.size(path)
+            count = pngcheck.distinct_colours(path)
             print(f"{label} attempt {attempt}: frame {size} colours {count}")
-            if size and size[0] >= MIN_W and size[1] >= MIN_H and (count is None or count > 8):
+            if pngcheck.is_desktop_frame(path):
                 return True
             time.sleep(20)
         return False
