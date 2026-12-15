@@ -67,44 +67,26 @@ else
 fi
 
 # Dash to Panel is ours to carry: it is not in the Ubuntu archive, and the
-# desktop defaults enable its uuid. Built here from the vendored upstream
-# release so the package is ours and reproducible.
-dash_dir="$here/dash-to-panel"
-if [[ -d $dash_dir ]]; then
-    print_ok "Building gnome-shell-extension-dashtopanel from vendored upstream..."
-    if ! command -v glib-compile-schemas >/dev/null 2>&1; then
-        apt update
-        apt install -y libglib2.0-bin
+# desktop defaults enable its uuid. The package is built from the vendored
+# upstream source by ci/build-dtp-package.sh and published in our archive, so
+# the image installs it the same way a user's machine would; the copy in
+# /root/packages is the fallback for a build with no archive configured.
+dtp_package=gnome-shell-extension-dashtopanel
+if [[ -n "${MOALGEBRY_REPO_URL:-}" ]]; then
+    print_ok "Installing $dtp_package from our own archive..."
+    apt install -y "$dtp_package"
+    judge "Install Dash to Panel from the moalgebry archive"
+else
+    shopt -s nullglob
+    dtp_debs=(/root/packages/"${dtp_package}"_*.deb)
+    if [[ ${#dtp_debs[@]} -gt 0 ]]; then
+        print_ok "Installing $dtp_package from the packages in the tree..."
+        dpkg -i "${dtp_debs[@]}"
+        judge "Install Dash to Panel"
+    else
+        echo "FATAL: no $dtp_package package available" >&2
+        exit 1
     fi
-    ext_id="dash-to-panel@jderose9.github.com"
-    stage=$(mktemp -d)
-    ext="$stage/usr/share/gnome-shell/extensions/$ext_id"
-    install -d "$ext"
-    cp -r "$dash_dir"/src/. "$ext"/
-    cp -r "$dash_dir"/ui "$ext"/ui
-    cp -r "$dash_dir"/schemas "$ext"/schemas
-    cp "$dash_dir"/metadata.json "$dash_dir"/COPYING "$ext"/
-    glib-compile-schemas "$ext/schemas"
-    install -d "$stage/usr/share/doc/gnome-shell-extension-dashtopanel"
-    cp "$dash_dir"/COPYING "$stage/usr/share/doc/gnome-shell-extension-dashtopanel/copyright"
-    install -d "$stage/DEBIAN"
-    cat > "$stage/DEBIAN/control" <<EOF
-Package: gnome-shell-extension-dashtopanel
-Version: 74
-Architecture: all
-Maintainer: Moalgebry OS maintainers
-Section: gnome
-Priority: optional
-Depends: gnome-shell (>= 46)
-Description: Dash to Panel, packaged for Moalgebry
- Built from the upstream v74 release, which declares support for GNOME Shell
- 46 to 51; this image runs GNOME Shell 50. Upstream is GPL-2.0 and the licence
- is installed with the package.
-EOF
-    dpkg-deb --root-owner-group --build "$stage" "$here/dash-to-panel.deb"
-    dpkg -i "$here/dash-to-panel.deb"
-    rm -rf "$stage"
-    judge "Build and install Dash to Panel"
 fi
 
 print_ok "Applying the theme defaults..."
