@@ -23,6 +23,7 @@ jobs:
           path: |
             test-screenshots/*
             test-results/boot/*.png
+            image/LiveOS/filesystem.manifest
             test-results/boot/serial.log
           if-no-files-found: ignore
           retention-days: 1

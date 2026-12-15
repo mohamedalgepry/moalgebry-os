@@ -25,6 +25,7 @@ jobs:
           path: |
             test-screenshots/*
             test-results/boot/*.png
+            image/LiveOS/filesystem.manifest
             test-results/boot/serial.log
             test-results/boot/qemu.log
           if-no-files-found: ignore
