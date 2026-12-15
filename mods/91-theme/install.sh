@@ -109,6 +109,11 @@ icon-theme='${MOALGEBRY_ICON_THEME:-Moalgebry-Fluent}'
 cursor-theme='${MOALGEBRY_CURSOR_THEME:-Adwaita}'
 color-scheme='${MOALGEBRY_COLOR_SCHEME:-prefer-dark}'
 
+[org/gnome/shell]
+# Ubuntu's own dock is on by default and would draw a second dock down the left
+# edge next to our bottom bar. One dock, and it is ours.
+disabled-extensions=['ubuntu-dock@ubuntu.com']
+
 [org/gnome/desktop/background]
 picture-uri='file://${MOALGEBRY_WALLPAPER:-/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png}'
 picture-uri-dark='file://${MOALGEBRY_WALLPAPER:-/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png}'
