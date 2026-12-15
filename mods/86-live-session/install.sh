@@ -69,4 +69,16 @@ install -d -m 0700 -o live -g live /home/live/.config
 : > /home/live/.config/gnome-initial-setup-done
 chown live:live /home/live/.config/gnome-initial-setup-done
 rm -f /etc/xdg/autostart/gnome-initial-setup-first-login.desktop
-judge "Suppress the first-run welcome"
+# Suppressing initial-setup is not enough: the tour is a second first-run window,
+# and it is the one that appears with a raccoon and "Welcome to <distro>" after
+# the session has been up for a while. Hiding it is the supported way to stop an
+# autostart entry without removing the package.
+for entry in org.gnome.Tour gnome-tour gnome-initial-setup-first-login; do
+    cat > "/etc/xdg/autostart/$entry.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Hidden
+Hidden=true
+EOF
+done
+judge "Suppress the first-run welcome and the tour"
