@@ -96,7 +96,7 @@ MD5sum: b6263f752c8b6ea7e04b689a3b2e19fa
 SHA256: c8dae1101703ccc463a13d58519c1516136caef487fa918640887d45e8102169
 
 Package: moalgebry-shell-theme
-Version: 1.0.6
+Version: 1.0.8
 Architecture: all
 Maintainer: Moalgebry OS <packages@moalgebry.os>
 Section: x11
@@ -104,10 +104,10 @@ Priority: optional
 Depends: gnome-shell (>= 45~), gnome-shell-extension-user-theme
 Installed-Size: 28
 Description: Moalgebry GNOME Shell theme: rounded taskbar corners, layered over the installed Shell theme
-Filename: packages/moalgebry-shell-theme_1.0.6_all-88ee2e50.deb
-Size: 1580
-MD5sum: 3741a64a9aa30c0de81277c2acbeaf2d
-SHA256: b1d23f9e691035894299257325c1361ee2ce86b405e3991c53a1ee7262a20110
+Filename: packages/moalgebry-shell-theme_1.0.8_all-86ecc479.deb
+Size: 1940
+MD5sum: 7c84dfe52579aa11c4ac4e97144e4ea5
+SHA256: 14e3c0dc458a86cf2c3a55aecaf5457de2bb6ba8bd283605326cd88569cfd781
 
 Package: moalgebry-wallpapers
 Version: 1.0.0
