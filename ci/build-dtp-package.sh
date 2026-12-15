@@ -24,6 +24,19 @@ install -d "$ext"
 cp -r "$src"/src/. "$ext"/
 cp -r "$src"/ui "$src"/schemas "$ext"/
 cp "$src"/metadata.json "$src"/COPYING "$ext"/
+# metadata.json on upstream's head says 9999, which the running session then
+# shows in an update notification. The package is v74, so the installed
+# extension says 74 too.
+python3 - "$ext/metadata.json" "$version" <<'EOF'
+import json, sys
+path, version = sys.argv[1], sys.argv[2]
+with open(path) as handle:
+    meta = json.load(handle)
+meta["version"] = int(version)
+with open(path, "w") as handle:
+    json.dump(meta, handle, indent=2)
+    handle.write("\n")
+EOF
 glib-compile-schemas "$ext/schemas"
 install -d "$stage/usr/share/doc/gnome-shell-extension-dashtopanel"
 cp "$src"/COPYING "$stage/usr/share/doc/gnome-shell-extension-dashtopanel/copyright"

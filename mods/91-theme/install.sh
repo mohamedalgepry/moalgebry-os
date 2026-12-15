@@ -135,7 +135,14 @@ exec >/dev/ttyS0 2>&1
 echo "=== session ==="
 echo "user: $(id -un)  display: ${DISPLAY:-none}  wayland: ${WAYLAND_DISPLAY:-none}"
 echo "=== extensions ==="
-gnome-extensions list --enabled || true
+# Root has no session bus, so ask the live user's session directly; the empty
+# answer from root's own environment looked like "no extensions enabled".
+if [ -S /run/user/1000/bus ]; then
+    sudo -u live DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+        gnome-extensions list --enabled || true
+else
+    echo "(no session bus for uid 1000)"
+fi
 echo "=== shell ==="
 gnome-shell --version || true
 echo "=== gdm ==="
