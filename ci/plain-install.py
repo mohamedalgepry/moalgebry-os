@@ -30,7 +30,9 @@ serial.write_text("")
 log = (out / "qemu.log").open("wb")
 cmd = [
     "qemu-system-x86_64", "-machine", "q35", "-accel", "tcg,thread=multi",
-    "-m", "4096", "-smp", "2", "-nodefaults",
+    # An install is heavier than a desktop: Calamares, unpackfs and the live
+    # session at once. The desktop check runs in 4 GB; this gets 6.
+    "-m", "6144", "-smp", "2", "-nodefaults",
     "-drive", f"file={disk},format=raw,if=virtio",
     "-cdrom", str(iso),
     "-boot", "d", "-vga", "std",
@@ -89,7 +91,12 @@ try:
             print(f"{label} attempt {attempt}: frame {size} colours {count}")
             if pngcheck.is_desktop_frame(path):
                 return True
-            time.sleep(20)
+            if serial_text().count("Linux version") > 1:
+                print(serial_text()[-4000:])
+                raise SystemExit(
+                    "the guest rebooted while waiting for the live desktop, so the "
+                    "install never started on a running system")
+            time.sleep(10)
         return False
 
     def serial_text():

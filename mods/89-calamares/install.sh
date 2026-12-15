@@ -59,5 +59,13 @@ Exec=sudo -n /usr/local/bin/moalgebry-ci-install
 X-GNOME-Autostart-enabled=true
 NoDisplay=true
 EOF
+    # The live system's own devices must not look like install targets. zram can
+    # hold the live overlay and the ISO is a loop device, so a partitioner that
+    # picks either one kills the system it is running on.
+    cat > /etc/udev/rules.d/99-moalgebry-ci-hide.rules <<'EOF'
+# Test-only: hide the live system's loop and zram devices from the installer.
+SUBSYSTEM=="block", KERNEL=="loop*", ENV{UDISKS_IGNORE}="1"
+SUBSYSTEM=="block", KERNEL=="zram*", ENV{UDISKS_IGNORE}="1"
+EOF
     judge "Install the test-only install configuration"
 fi
