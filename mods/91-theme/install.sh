@@ -156,6 +156,14 @@ cat > /usr/local/bin/moalgebry-ci-report <<'EOF'
 # read from the session itself, so a desktop that fails to paint cannot pass.
 sleep 20
 exec >/dev/ttyS0 2>&1
+# The session's display and bus, needed by every command below. They used to be
+# exported only inside the showcase block, so in any other run the diagnostics
+# printed empty values and the panel probe said "the given address is empty".
+export DISPLAY=:0
+export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+for candidate in /run/user/1000/gdm/Xauthority /run/user/1000/.Xauthority; do
+    if [ -f "$candidate" ]; then export XAUTHORITY="$candidate"; break; fi
+done
 echo "=== session ==="
 echo "user: $(id -un)  display: ${DISPLAY:-none}  wayland: ${WAYLAND_DISPLAY:-none}"
 echo "=== extensions ==="
@@ -200,14 +208,6 @@ echo "=== end report ==="
 # screen are opened from inside the session, and each step is announced on the
 # serial console so the harness knows when to take the picture.
 if [ -e /etc/moalgebry-showcase ]; then
-    export DISPLAY=:0
-    export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
-    # A program started as root cannot talk to the session's display without the
-    # session's own authority file, which is why the first attempt opened
-    # nothing: gnome-control-center exited before it drew a window.
-    for candidate in /run/user/1000/gdm/Xauthority /run/user/1000/.Xauthority /root/.Xauthority; do
-        if [ -f "$candidate" ]; then export XAUTHORITY="$candidate"; break; fi
-    done
     sleep 5
     # GNOME 50 keeps About inside the System panel; the old standalone id is kept
     # as a second attempt. Whatever it says on stderr goes to the serial console,
