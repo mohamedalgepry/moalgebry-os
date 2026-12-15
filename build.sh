@@ -161,6 +161,12 @@ function mount_folders() {
     if [ -d "$SCRIPT_DIR/archive" ]; then
         sudo cp -r "$SCRIPT_DIR/archive" new_building_os/root/archive
     fi
+    # A chroot does not inherit this shell's environment, so the repository
+    # settings are written where mod 88 can read them.
+    printf 'MOALGEBRY_REPO_URL=%s\nMOALGEBRY_REPO_SUITE=%s\n' \
+        "${MOALGEBRY_REPO_URL:-}" "${MOALGEBRY_REPO_SUITE:-stable}" \
+        > /tmp/moalgebry-repo.env
+    sudo cp /tmp/moalgebry-repo.env new_building_os/root/moalgebry-repo.env
 }
 
 function setup_apt() {

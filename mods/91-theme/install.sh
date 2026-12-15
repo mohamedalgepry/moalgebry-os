@@ -9,19 +9,46 @@ set -u
 # apt route is what a real user will use once it is.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 shopt -s nullglob
+if [[ -f /root/moalgebry-repo.env ]]; then
+    # shellcheck disable=SC1091
+    . /root/moalgebry-repo.env
+fi
+# Every package this mod installs, in one list, so both routes install the same
+# set and the archive route can be read as exactly what a user's machine does.
+theme_packages=(
+    moalgebry-gtk-theme
+    moalgebry-icons-win11
+    moalgebry-icons-win10
+    moalgebry-icons-fluent
+    moalgebry-icons-flat
+    moalgebry-wallpapers
+    moalgebry-fonts
+    moalgebry-desktop-defaults
+)
 # The theme packages live once, in the repository's packages/ directory, which
 # the builder copies into the chroot. The mod-local directory is kept as a
 # fallback for building a single mod outside the full image.
 vendored=(/root/packages/moalgebry-*.deb "$here"/packages/*.deb)
 
-if [[ ${#vendored[@]} -gt 0 ]]; then
+# moalgebry-desktop-defaults needs dconf-cli for its own postinst, and the base
+# does not carry it. Both routes need it, so it comes first either way.
+if ! command -v dconf >/dev/null 2>&1; then
+    apt update
+    apt install -y dconf-cli
+fi
+
+if [[ -n "${MOALGEBRY_REPO_URL:-}" ]]; then
+    print_ok "Installing the theme packages from our own archive..."
+    apt update
+    apt install -y "${theme_packages[@]}"
+    judge "Install the theme packages from the moalgebry archive"
+    # Say where they came from, so the build log answers the question later.
+    for pkg in "${theme_packages[@]}"; do
+        origin=$(apt-cache policy "$pkg" | awk '/Installed:/{print $2}')
+        printf '  %s %s\n' "$pkg" "$origin"
+    done
+elif [[ ${#vendored[@]} -gt 0 ]]; then
     print_ok "Installing ${#vendored[@]} vendored theme packages..."
-    # moalgebry-desktop-defaults needs dconf-cli for its own postinst, and the
-    # base does not carry it.
-    if ! command -v dconf >/dev/null 2>&1; then
-        apt update
-        apt install -y dconf-cli
-    fi
     # Dependency order is handled by dpkg's own unpack/configure pass: unpack
     # everything, then configure, so a package that names another in Depends is
     # satisfied regardless of filename order.

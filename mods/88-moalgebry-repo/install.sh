@@ -3,6 +3,12 @@ set -e
 set -o pipefail
 set -u
 
+# The builder writes this file because a chroot cannot inherit its environment.
+if [[ -f /root/moalgebry-repo.env ]]; then
+    # shellcheck disable=SC1091
+    . /root/moalgebry-repo.env
+fi
+
 # Our own apt repository carries only what is ours. The base, security and
 # everything else stay on the Ubuntu archive, which the builder configures
 # before the mods run. With MOALGEBRY_REPO_URL empty the image is built with no
@@ -54,3 +60,14 @@ Pin: origin "Moalgebry"
 Pin-Priority: 1001
 EOF
 judge "Write the moalgebry apt pin"
+
+# Prove the archive works from inside the image before anything relies on it:
+# apt must reach the signed index and accept the signature. A failure here fails
+# the build, because a source line that cannot be used is worse than none.
+apt update
+judge "apt update against the moalgebry archive"
+if ! apt-cache policy moalgebry-gtk-theme | grep -q 'Moalgebry'; then
+    echo "FATAL: our archive answered but its packages are not visible to apt" >&2
+    exit 1
+fi
+print_ok "Our archive is reachable and signed; moalgebry packages come from it."

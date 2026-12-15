@@ -8,7 +8,12 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
-      - run: bash ci/plain-build.sh
+      - name: Build the image
+        run: bash ci/plain-build.sh
+        env:
+          # The shipped-image route: our own signed archive, not the copies in
+          # the tree. The run fails if the image cannot use it.
+          MOALGEBRY_REPO_URL: https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo
       - name: Upload frames
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
