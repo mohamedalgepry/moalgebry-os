@@ -9,6 +9,10 @@ set -u                  # treat unset variable as error
 SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
 export SCRIPT_DIR
 
+# What this build was asked for, said out loud in the log. A setting that never
+# reaches the build is invisible otherwise.
+echo "[BUILD] repository='${MOALGEBRY_REPO_URL:-}' ci-install='${MOALGEBRY_CI_INSTALL:-}' ci-showcase='${MOALGEBRY_CI_SHOWCASE:-}'"
+
 source "$SCRIPT_DIR/shared.sh"
 source "$SCRIPT_DIR/args.sh"
 
@@ -205,7 +209,17 @@ function apply_anduinos_mods() {
     print_warn "============================================"
     print_warn "   The following will run in chroot ENV!"
     print_warn "============================================"
-    sudo chroot new_building_os /usr/bin/env DEBIAN_FRONTEND="${DEBIAN_FRONTEND:-readline}" /root/mods/install_all_mods.sh -
+    # The mods run inside a chroot, which does not inherit this environment, so
+    # the settings that decide what the image is built with are passed on the
+    # command line as well as written to a file. Belt and braces on purpose: the
+    # file alone was empty for every build so far and nothing said so.
+    sudo chroot new_building_os /usr/bin/env \
+        DEBIAN_FRONTEND="${DEBIAN_FRONTEND:-readline}" \
+        MOALGEBRY_REPO_URL="${MOALGEBRY_REPO_URL:-}" \
+        MOALGEBRY_REPO_SUITE="${MOALGEBRY_REPO_SUITE:-stable}" \
+        MOALGEBRY_CI_INSTALL="${MOALGEBRY_CI_INSTALL:-0}" \
+        MOALGEBRY_CI_SHOWCASE="${MOALGEBRY_CI_SHOWCASE:-0}" \
+        /root/mods/install_all_mods.sh -
     print_warn "============================================"
     print_warn "   chroot ENV execution completed!"
     print_warn "============================================"

@@ -145,17 +145,19 @@ export APKG_SERVER=""
 # Our own package repository. Empty means the image is built with the Ubuntu
 # archive only, which is the state until the repository exists. Ubuntu keeps
 # the base and security updates; our repository only ever carries our packages.
-export MOALGEBRY_REPO_URL=""
+# A value already in the environment wins: this file supplies the default, and a
+# plain assignment here silently threw away every setting the workflow passed in.
+export MOALGEBRY_REPO_URL="${MOALGEBRY_REPO_URL:-}"
 export MOALGEBRY_REPO_SUITE="stable"
-export MOALGEBRY_REPO_KEY_URL=""
+export MOALGEBRY_REPO_KEY_URL="${MOALGEBRY_REPO_KEY_URL:-}"
 
 # The visual identity, as packages. Empty means the interim identity is used.
 # The theme deliverable fills these in: a package from our repository plus the
 # names of the GTK theme, icon theme, cursor, colour scheme and wallpaper it
 # installs, so nothing about the identity is hard-coded in the builder.
-export MOALGEBRY_THEME_PACKAGE=""
+export MOALGEBRY_THEME_PACKAGE="${MOALGEBRY_THEME_PACKAGE:-}"
 export MOALGEBRY_GTK_THEME="Moalgebry"
-export MOALGEBRY_ICON_THEME="Moalgebry-Fluent"
+export MOALGEBRY_ICON_THEME="${MOALGEBRY_ICON_THEME:-Moalgebry-Fluent}"
 export MOALGEBRY_CURSOR_THEME="Adwaita"
 export MOALGEBRY_COLOR_SCHEME="prefer-dark"
 export MOALGEBRY_WALLPAPER="/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png"
@@ -164,3 +166,7 @@ export MOALGEBRY_WALLPAPER="/usr/share/backgrounds/moalgebry/moalgebry-wallpaper
 # The cert is fetched from: $APKG_SERVER/artifacts/certs/$APKG_CERT_NAME
 # unused on the plain-Ubuntu base
 export APKG_CERT_NAME_UNUSED="anduinos"
+
+# The build switches the workflows set. Same rule: an environment value wins.
+export MOALGEBRY_CI_INSTALL="${MOALGEBRY_CI_INSTALL:-0}"
+export MOALGEBRY_CI_SHOWCASE="${MOALGEBRY_CI_SHOWCASE:-0}"
