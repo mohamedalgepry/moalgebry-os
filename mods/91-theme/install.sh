@@ -166,6 +166,16 @@ for candidate in /run/user/1000/gdm/Xauthority /run/user/1000/.Xauthority; do
 done
 echo "=== session ==="
 echo "user: $(id -un)  display: ${DISPLAY:-none}  wayland: ${WAYLAND_DISPLAY:-none}"
+echo "=== boot timing ==="
+# Numbers, not impressions. Firmware/loader/kernel/userspace, then what took the
+# time, then how long the machine had been up when this report ran.
+systemd-analyze 2>&1 || true
+echo "--- blame ---"
+systemd-analyze blame 2>&1 | head -20 || true
+echo "--- critical chain ---"
+systemd-analyze critical-chain 2>&1 | tail -20 || true
+echo "--- uptime at report ---"
+cat /proc/uptime || true
 echo "=== extensions ==="
 # Root has no session bus, so ask the live user's session directly; the empty
 # answer from root's own environment looked like "no extensions enabled".
