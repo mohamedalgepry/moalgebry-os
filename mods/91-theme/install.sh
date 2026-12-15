@@ -12,7 +12,13 @@ shopt -s nullglob
 vendored=("$here"/packages/*.deb)
 
 if [[ ${#vendored[@]} -gt 0 ]]; then
-    print_ok "Installing ${#vendored[@]} vendored theme packages in name order..."
+    print_ok "Installing ${#vendored[@]} vendored theme packages..."
+    # moalgebry-desktop-defaults needs dconf-cli for its own postinst, and the
+    # base does not carry it.
+    if ! command -v dconf >/dev/null 2>&1; then
+        apt update
+        apt install -y dconf-cli
+    fi
     # Dependency order is handled by dpkg's own unpack/configure pass: unpack
     # everything, then configure, so a package that names another in Depends is
     # satisfied regardless of filename order.
