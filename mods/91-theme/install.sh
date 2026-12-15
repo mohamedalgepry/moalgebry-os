@@ -231,6 +231,14 @@ if [ -e /etc/moalgebry-showcase ]; then
     echo "=== welcome shown ==="
     pkill -u live -f moalgebry-welcome || true
     sleep 3
+    # The software store, to see which sources it actually shows in this image.
+    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+        gnome-software >/dev/null 2>&1 &
+    sleep 25
+    echo "=== software shown ==="
+    pkill -u live -f gnome-software || true
+    sleep 3
     # GNOME 50 keeps About inside the System panel; the old standalone id is kept
     # as a second attempt. Whatever it says on stderr goes to the serial console,
     # because a control center that starts and draws nothing has to explain

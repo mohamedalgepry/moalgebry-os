@@ -48,6 +48,9 @@ if resolution:
 else:
     cmd += ["-vga", "std"]
 cmd += [
+    # User-mode networking: a store with no network shows nothing, and the
+    # point of photographing it is to see whether all three sources appear.
+    "-nic", "user,model=virtio-net-pci",
     "-display", "none",
     "-qmp", f"unix:{qmp},server=on,wait=off",
     "-serial", "file:" + str(serial),
@@ -130,6 +133,7 @@ try:
         # branding has to be seen where a user meets it, not just in a picture
         # of an empty desktop.
         for marker, name, wait in (("=== welcome shown ===", "welcome.png", 90),
+                                   ("=== software shown ===", "software.png", 120),
                                    ("=== about shown ===", "about.png", 90),
                                    ("=== locked ===", "lock-screen.png", 120)):
             if not (out / "showcase").exists():
