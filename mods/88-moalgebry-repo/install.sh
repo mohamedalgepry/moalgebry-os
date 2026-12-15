@@ -66,8 +66,11 @@ judge "Write the moalgebry apt pin"
 # the build, because a source line that cannot be used is worse than none.
 apt update
 judge "apt update against the moalgebry archive"
-if ! apt-cache policy moalgebry-gtk-theme | grep -q 'Moalgebry'; then
-    echo "FATAL: our archive answered but its packages are not visible to apt" >&2
+# The proof that matters is where apt would fetch the package from, not that a
+# name appears in a policy listing: --print-uris names the archive it would use.
+if ! apt-get install -y --print-uris moalgebry-gtk-theme 2>/dev/null | grep -q "${MOALGEBRY_REPO_URL%/}/"; then
+    apt-get install -y --print-uris moalgebry-gtk-theme || true
+    echo "FATAL: our archive answered but apt would not fetch our packages from it" >&2
     exit 1
 fi
-print_ok "Our archive is reachable and signed; moalgebry packages come from it."
+print_ok "Our archive is reachable, signed, and apt would fetch our packages from it."
