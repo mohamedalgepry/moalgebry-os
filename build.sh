@@ -224,6 +224,13 @@ function prepare_live_grub_font() {
 
 function prepare_live_grub_theme() {
     local source_dir="new_building_os/usr/share/grub/themes/moalgebry-grub-theme"
+    # The theme is a design deliverable that does not exist yet. Until it does,
+    # the Live ISO uses GRUB's own menu: that is a missing feature, not a broken
+    # image, so it must not fail the build.
+    if [ ! -d "$source_dir" ]; then
+        print_warn "No GRUB theme installed; the Live menu will use GRUB defaults."
+        return 0
+    fi
     if [ ! -s "$source_dir/theme.txt" ] || [ ! -s "$source_dir/background.png" ] || [ ! -s "$source_dir/live-grub.cfg" ]; then
         print_error "Installed GRUB theme package is incomplete: $source_dir"
         exit 1
