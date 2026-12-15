@@ -49,3 +49,12 @@ rm -f /etc/machine-id
 touch /etc/machine-id
 rm -rf /var/lib/ubuntu-advantage /var/lib/cloud
 judge "Reset first-boot state"
+
+# The first-run welcome is Ubuntu's, and on a hand-made live user it appears
+# every boot. Mark setup as done for the live user and drop the autostart entry.
+print_ok "Suppressing the first-run welcome in the live session..."
+install -d -m 0700 -o live -g live /home/live/.config
+: > /home/live/.config/gnome-initial-setup-done
+chown live:live /home/live/.config/gnome-initial-setup-done
+rm -f /etc/xdg/autostart/gnome-initial-setup-first-login.desktop
+judge "Suppress the first-run welcome"
