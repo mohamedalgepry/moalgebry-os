@@ -231,6 +231,15 @@ if [ -e /etc/moalgebry-showcase ]; then
     echo "=== welcome shown ==="
     pkill -u live -f moalgebry-welcome || true
     sleep 3
+    # Settings > Appearance, which is where he asked for the dark switch, the
+    # icon set and the wallpaper to be reachable without us.
+    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+        gnome-control-center appearance >/dev/null 2>&1 &
+    sleep 18
+    echo "=== settings shown ==="
+    pkill -u live -f gnome-control-center || true
+    sleep 3
     # The software store, to see which sources it actually shows in this image.
     sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
         DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \

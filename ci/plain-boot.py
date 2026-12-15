@@ -133,6 +133,7 @@ try:
         # branding has to be seen where a user meets it, not just in a picture
         # of an empty desktop.
         for marker, name, wait in (("=== welcome shown ===", "welcome.png", 90),
+                                   ("=== settings shown ===", "settings.png", 120),
                                    ("=== software shown ===", "software.png", 120),
                                    ("=== about shown ===", "about.png", 90),
                                    ("=== locked ===", "lock-screen.png", 120)):
