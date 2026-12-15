@@ -41,7 +41,10 @@ cmd = [
 resolution = os.environ.get("MOALGEBRY_CI_RESOLUTION", "").strip()
 if resolution:
     width, height = resolution.lower().split("x")
-    cmd += ["-device", f"virtio-gpu-pci,xres={width},yres={height}"]
+    # virtio-vga rather than virtio-gpu-pci: it keeps a VGA-compatible mode when
+    # the guest has no virtio-gpu driver, so a missing module costs resolution
+    # instead of the whole desktop.
+    cmd += ["-device", f"virtio-vga,xres={width},yres={height}"]
 else:
     cmd += ["-vga", "std"]
 cmd += [
