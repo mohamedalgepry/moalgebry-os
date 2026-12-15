@@ -19,6 +19,8 @@ import pngcheck
 iso = Path(sys.argv[1]).resolve()
 out = Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
+if os.environ.get("MOALGEBRY_CI_SHOWCASE") == "1":
+    (out / "showcase").write_text("1")
 disk = out / "disk.img"
 with disk.open("wb") as handle:
     handle.truncate(20 * 1024 * 1024 * 1024)
@@ -96,6 +98,27 @@ try:
                 "the live session never reported itself on the serial console within "
                 f"{wait}s, so no desktop can be claimed"
             )
+        # Test-only showcase frames: the About panel and the lock screen. They
+        # are taken from the same run, after the desktop frame, because the
+        # branding has to be seen where a user meets it, not just in a picture
+        # of an empty desktop.
+        for marker, name, wait in (("=== about shown ===", "about.png", 90),
+                                   ("=== locked ===", "lock-screen.png", 120)):
+            if not (out / "showcase").exists():
+                break
+            waited = 0
+            while marker not in text and waited < wait:
+                time.sleep(5)
+                waited += 5
+                text = serial.read_text(errors="replace") if serial.exists() else ""
+            if marker not in text:
+                print(f"{name}: marker never appeared")
+                continue
+            time.sleep(8)
+            target = out / name
+            send({"execute": "screendump",
+                  "arguments": {"filename": str(target), "format": "png"}})
+            print(f"{name}: {pngcheck.size(target)} {pngcheck.distinct_colours(target)} colours")
 finally:
     process.terminate()
     try:

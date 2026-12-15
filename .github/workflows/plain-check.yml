@@ -14,6 +14,9 @@ jobs:
           # The shipped-image route: our own signed archive, not the copies in
           # the tree. The run fails if the image cannot use it.
           MOALGEBRY_REPO_URL: https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo
+          # Test-only: the session opens the About panel and the lock screen so
+          # the branding can be photographed where a user meets it.
+          MOALGEBRY_CI_SHOWCASE: "1"
       - name: Upload frames
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -21,6 +24,7 @@ jobs:
           name: base-frames
           path: |
             test-screenshots/*
+            test-results/boot/*.png
             test-results/boot/serial.log
             test-results/boot/qemu.log
           if-no-files-found: ignore

@@ -114,6 +114,11 @@ color-scheme='${MOALGEBRY_COLOR_SCHEME:-prefer-dark}'
 # edge next to our bottom bar. One dock, and it is ours.
 disabled-extensions=['ubuntu-dock@ubuntu.com']
 
+[org/gnome/shell/extensions/dash-to-panel]
+# The app grid button at the far left of the bar carries our emblem instead of
+# GNOME's dot grid. It is an SVG, so it scales to the button without stretching.
+show-apps-icon-file='/usr/share/pixmaps/moalgebry-emblem.svg'
+
 [org/gnome/desktop/background]
 picture-uri='file://${MOALGEBRY_WALLPAPER:-/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png}'
 picture-uri-dark='file://${MOALGEBRY_WALLPAPER:-/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png}'
@@ -155,6 +160,21 @@ journalctl -b -u gdm -o cat --no-pager | tail -30 || true
 echo "=== gnome-shell log ==="
 journalctl -b -o cat --no-pager | grep -iE 'gnome-shell|js error|extension' | tail -40 || true
 echo "=== end report ==="
+# Test-only showcase: the frames main asked for. The About panel and the lock
+# screen are opened from inside the session, and each step is announced on the
+# serial console so the harness knows when to take the picture.
+if [ -e /etc/moalgebry-showcase ]; then
+    export DISPLAY=:0
+    export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+    sleep 5
+    sudo -u live gnome-control-center info-overview >/dev/null 2>&1 &
+    sleep 15
+    echo "=== about shown ==="
+    pkill -u live -f gnome-control-center || true
+    sleep 5
+    loginctl lock-sessions || true
+    echo "=== locked ==="
+fi
 EOF
 chmod 0755 /usr/local/bin/moalgebry-ci-report
 cat > /etc/xdg/autostart/moalgebry-ci-report.desktop <<'EOF'
@@ -165,4 +185,7 @@ Exec=sudo -n /usr/local/bin/moalgebry-ci-report
 X-GNOME-Autostart-enabled=true
 NoDisplay=true
 EOF
+if grep -qs '^MOALGEBRY_CI_SHOWCASE=1$' /root/moalgebry-ci.env; then
+    install -m 0644 /dev/null /etc/moalgebry-showcase
+fi
 judge "Add the session report"
