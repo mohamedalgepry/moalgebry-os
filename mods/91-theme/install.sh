@@ -166,13 +166,30 @@ echo "=== end report ==="
 if [ -e /etc/moalgebry-showcase ]; then
     export DISPLAY=:0
     export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+    # A program started as root cannot talk to the session's display without the
+    # session's own authority file, which is why the first attempt opened
+    # nothing: gnome-control-center exited before it drew a window.
+    for candidate in /run/user/1000/gdm/Xauthority /run/user/1000/.Xauthority /root/.Xauthority; do
+        if [ -f "$candidate" ]; then export XAUTHORITY="$candidate"; break; fi
+    done
     sleep 5
-    sudo -u live gnome-control-center info-overview >/dev/null 2>&1 &
-    sleep 15
+    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+        gnome-control-center info-overview >/dev/null 2>&1 &
+    about_pid=$!
+    sleep 25
     echo "=== about shown ==="
-    pkill -u live -f gnome-control-center || true
+    echo "about pid $about_pid still running: $(ps -p "$about_pid" >/dev/null 2>&1 && echo yes || echo no)"
+    kill "$about_pid" 2>/dev/null || true
     sleep 5
-    loginctl lock-sessions || true
+    # Lock through the session's own bus, as the session's own user.
+    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+        gdbus call --session --dest org.gnome.ScreenSaver \
+        --object-path /org/gnome/ScreenSaver \
+        --method org.gnome.ScreenSaver.Lock >/dev/null 2>&1 \
+        || loginctl lock-sessions || true
+    sleep 5
     echo "=== locked ==="
 fi
 EOF
