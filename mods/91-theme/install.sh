@@ -219,6 +219,12 @@ if [ -e /etc/moalgebry-showcase ]; then
     sleep 5
     echo "=== locked ==="
 fi
+# Test-only: run the unattended install from here, because this report is the
+# one thing the session is known to run. The installer announces itself on the
+# serial console, which is what the harness waits for.
+if [ -e /etc/moalgebry-ci-install ]; then
+    /usr/local/bin/moalgebry-ci-install
+fi
 EOF
 chmod 0755 /usr/local/bin/moalgebry-ci-report
 cat > /etc/xdg/autostart/moalgebry-ci-report.desktop <<'EOF'
