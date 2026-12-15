@@ -99,6 +99,13 @@ else
     fi
 fi
 
+# The accent override is a gschema override, and it only takes effect once it is
+# compiled. The package's postinst does that, and this repeats it here because a
+# chroot install can leave the compiled cache stale.
+if command -v glib-compile-schemas >/dev/null 2>&1; then
+    glib-compile-schemas /usr/share/glib-2.0/schemas || true
+fi
+
 print_ok "Applying the theme defaults..."
 install -d -m 0755 /etc/dconf/db/local.d /etc/dconf/profile
 # The profile must list the system database or nothing below takes effect.
