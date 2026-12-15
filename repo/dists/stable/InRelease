@@ -8,26 +8,26 @@ Codename: stable
 Architectures: amd64
 Components: main
 Description: Moalgebry packages
-Date: Tue, 15 Dec 2026 18:37:59 +0000
+Date: Tue, 15 Dec 2026 22:15:09 +0000
 MD5Sum:
- 99106c88ab1ad8da5ec79f4c94949104 4290 main/binary-amd64/Packages
- e749036cce9134243b560c1a07b096d6 1619 main/binary-amd64/Packages.gz
+ a49376c0e50bdaac0af58187382fbf70 4783 main/binary-amd64/Packages
+ 8c51b51c72241cc0941cf4c01ea038d2 1749 main/binary-amd64/Packages.gz
 SHA256:
- 245980e28f8e486dcd9097d51f98b8343fe6b35e569fd9eebcd5fe8efd06e666 4290 main/binary-amd64/Packages
- cea0be5388c8d2be4ace85b69d715e3ae6ca729795b973daf6239ec3085a298f 1619 main/binary-amd64/Packages.gz
+ 6e80d58a862a1cc3b0b1540d5d651f8b47efbcb3c8d87eeda580a3d0d263cb5b 4783 main/binary-amd64/Packages
+ f893c256707dcc05aa4b985ad4a370aeb8edbe8d07d71ecd8c4ca59add541bd3 1749 main/binary-amd64/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEEVNKtcKCOlJ9b/qFB5mONn17BkTcFAmshiQcACgkQ5mONn17B
-kTeRdhAAs8k9grY9kEkkPzbDX6eING3xVncOTAAvp6geMeOgDAuQUCaty5aj+1Fb
-Ua3APWVcoXLGtBMAh9yFuSmTB4ypb7xkwXUszrODHKzKTP2fFr8MrdYNhzKZxpYl
-ReywZDdD7kHnjd8Kxl9PsF1jpQREYLuxaD59j1yyW3vVD5JjplNBlfDYTz+zBei7
-CkzG0CVL+8JPxPqyMxCgqom8/6DGxN71kciFMyxRwfTW3Jw8pBrU1tdQ0G4Oc0Ho
-B8AtdJsDphsLrGoiqulub43HaWOVPi9j4TsybThZmglWemHEM9QgbWGVHxYS/wSJ
-qShVEXNtLLeIlQzgeicA4DcZ7bfQVEeGL327z7/vhvdOHmvAi7ubuq8g4jRFDYYl
-FRsE5fneMXSZWMb9wqy4r4bY+EG41XfeYlSQ4x/o80hV1f/CqcXX10cpt9acJiBy
-vEMZP0i0o41WUwbQZ0ebigZZMsiCeOajAwyP49NFZWM+jpvwq7t3MeuCfEQpay1R
-O8OgrsFOioz74NOG1dDW11Qb1P9q11xaXn7Kx3zWrFyRDi7yel0XwEiDZjk9YYHe
-uXpS/g/27X2IubTauxpOKh8UmnnaEHYQxou8R+EZ7aFlrDyLPT8Bv8lIJDkOp1tC
-y2G8BlGb4UfrykNK9fBDxs7YEKS4ZbOa42wtnkGFRPcCAzrVCdg=
-=xg/+
+iQIzBAEBCgAdFiEEVNKtcKCOlJ9b/qFB5mONn17BkTcFAmshu+0ACgkQ5mONn17B
+kTfabRAAj+7mXngfrPAX94WmHYPXWG0rQr90ulvZo4JitmuEitLZbnoeXW8WiO1R
+UEJ5/yc5NeaZ/XgBAJAHwZHnmX8ZHmHvWbZglaVL+jMUdjg3hlWaj23+9vOH7vfE
+NRZE2yCZUvXqAI/X9gZjC2zItDTC+TmfGJ6Ppr61x3rvi6yjj9ZWqbC7yVgxuyKo
+EGKpkRG5L4uZSCTvFh8YJg/MK6pMFgo6e27ZgPtWuJmI2nfKyHyZS81lwCyRmuxe
+gdHckcoSAIjzdcZPAAPinMYGjlAEJHjc2utQyhxpoNEqdOokBuUzfexaXf/6hyet
+BXmVPZHu59os3z7fANxW/nWozM6LrQaI43kjK3eY0dqEJ84xuKb3LFHr6kPqIX9Q
+2aTsB6UvaZu+oeR2WrH02dPbDAs6QilBUP8q7wix/D12R+zvKFtME95cwUPJ1G26
+GRVAnuYmIfs+gK38czkpT+Lnh0YMPxyBAzLdBief6dApt/LSY9P6EPaDH2SZrcnn
+IO/H9xfyYCvVw7xDaDVb1RNSjRtiroBpIj3OtPG5cEZThUK9got+plT05ozSCnsT
+qApQ+03q9/BpHBz8xs5FBdyYxDtAXUAYes2cpEFmWc2BGYXfAr+M1v0Ndf/pgXkD
+UukEo3YND4BDrdGy5YcTjKOtBonuGwhGaiKDiqbltCcyZfJeUjU=
+=VhJT
 -----END PGP SIGNATURE-----

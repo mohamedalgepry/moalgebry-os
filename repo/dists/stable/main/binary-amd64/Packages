@@ -54,6 +54,20 @@ Size: 2172
 MD5sum: 40281ba7782de4ddccb00915d7fa88a9
 SHA256: 8d59ff8b51292b086ea20074f47407601161933a7e7cb11c681b98510e6ff772
 
+Package: moalgebry-icons-clear
+Version: 1.0.5
+Architecture: all
+Maintainer: Moalgebry OS <packages@moalgebry.os>
+Section: x11
+Priority: optional
+Depends: moalgebry-icons-fluent
+Installed-Size: 1572
+Description: Moalgebry's own icon theme: transparent, coloured silhouettes, inheriting Moalgebry-Fluent
+Filename: packages/moalgebry-icons-clear_1.0.5_all-7ac060c1.deb
+Size: 35800
+MD5sum: 1fa2612ec666fab1bd9890f30b9dd02d
+SHA256: 3545f0bf5f94fc394c46172cc1adec9e701b611ced72392f78629ccad8284ce1
+
 Package: moalgebry-icons-flat
 Version: 1.0.2
 Architecture: all

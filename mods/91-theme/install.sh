@@ -27,6 +27,9 @@ theme_packages=(
     # picked without a download, and it inherits from Fluent rather than from
     # either Windows set.
     moalgebry-icons-fluent
+    # The alternative icon set he picked, so the choice in Settings and in the
+    # welcome window is real rather than a dropdown entry that falls back.
+    moalgebry-icons-clear
     moalgebry-icons-flat
     # The login screen's own identity. GDM reads a separate dconf database, so
     # this is its own package rather than keys in the session defaults.
