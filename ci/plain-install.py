@@ -35,6 +35,9 @@ cmd = [
     "-cdrom", str(iso),
     "-boot", "d", "-vga", "std",
     "-display", "none",
+    # A guest that resets itself must not look like a slow install: with this
+    # QEMU exits and the reason is in its log.
+    "-no-reboot",
     "-qmp", f"unix:{qmp},server=on,wait=off",
     "-serial", "file:" + str(serial),
 ]
@@ -113,7 +116,9 @@ try:
             break
         if process.poll() is not None:
             print(serial_text()[-6000:])
-            raise SystemExit(f"QEMU exited during the install (rc={process.returncode})")
+            raise SystemExit(
+                "QEMU exited during the install (rc={}): the guest reset or died "
+                "instead of finishing the install".format(process.returncode))
         time.sleep(15)
     else:
         print(serial_text()[-8000:])

@@ -122,12 +122,34 @@ judge "Apply the theme defaults"
 # The proof that the extension loaded, not merely installed: the running session
 # writes its extension list to the serial console, where the harness reads it.
 print_ok "Adding the session report for the boot check..."
-install -d /etc/xdg/autostart
+# The report has to reach the serial console, which belongs to root: run as the
+# live user, writing to /dev/ttyS0 fails with permission denied and the harness
+# then has no way to tell a session from a black screen.
+install -d /etc/xdg/autostart /usr/local/bin
+cat > /usr/local/bin/moalgebry-ci-report <<'EOF'
+#!/bin/sh
+# Test-only evidence: what the running session actually is. Everything here is
+# read from the session itself, so a desktop that fails to paint cannot pass.
+sleep 20
+exec >/dev/ttyS0 2>&1
+echo "=== session ==="
+echo "user: $(id -un)  display: ${DISPLAY:-none}  wayland: ${WAYLAND_DISPLAY:-none}"
+echo "=== extensions ==="
+gnome-extensions list --enabled || true
+echo "=== shell ==="
+gnome-shell --version || true
+echo "=== gdm ==="
+journalctl -b -u gdm -o cat --no-pager | tail -30 || true
+echo "=== gnome-shell log ==="
+journalctl -b -o cat --no-pager | grep -iE 'gnome-shell|js error|extension' | tail -40 || true
+echo "=== end report ==="
+EOF
+chmod 0755 /usr/local/bin/moalgebry-ci-report
 cat > /etc/xdg/autostart/moalgebry-ci-report.desktop <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=Moalgebry CI report
-Exec=sh -c "sleep 20; { echo '=== extensions ==='; gnome-extensions list --enabled; echo '=== shell ==='; gnome-shell --version; } > /dev/ttyS0 2>&1 || true"
+Exec=sudo -n /usr/local/bin/moalgebry-ci-report
 X-GNOME-Autostart-enabled=true
 NoDisplay=true
 EOF
