@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""Moalgebry Welcome: the first things a person needs, without a terminal.
+
+Every button here calls a supported backend: dconf for the desktop's own
+settings, systemd and apt through a polkit helper for anything that needs root,
+and GNOME's own Settings panel for fingerprint enrolment, which is fprintd's
+supported front end. Nothing in this window runs a shell script as root.
+"""
+import os
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+
+APP_ID = "org.moalgebry.Welcome"
+HELPER = "/usr/libexec/moalgebry-welcome-helper"
+EMBLEM = "/usr/share/pixmaps/moalgebry-emblem.svg"
+DONE_FLAG = os.path.join(GLib.get_user_config_dir(), "moalgebry", "welcome-done")
+WALLPAPERS = "/usr/share/backgrounds/moalgebry"
+THEMES = ("Moalgebry",)
+ICON_SETS = ("Moalgebry-Fluent", "Moalgebry-Clear", "Moalgebry-Flat")
+
+
+def run(argv, timeout=120):
+    """Run a command and return (ok, output). Never raises."""
+    try:
+        result = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+        return result.returncode == 0, (result.stdout + result.stderr).strip()
+    except (OSError, subprocess.SubprocessError) as error:
+        return False, str(error)
+
+
+def helper(action, *args):
+    """Privileged actions go through pkexec to our own polkit-protected helper."""
+    return run(["pkexec", HELPER, action, *args], timeout=1800)
+
+
+def gset(schema, key, value):
+    return run(["gsettings", "set", schema, key, value])
+
+
+def gget(schema, key):
+    ok, out = run(["gsettings", "get", schema, key])
+    return out.strip().strip("'") if ok else ""
+
+
+class Welcome(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        self.window = None
+
+    def do_activate(self):
+        if not self.window:
+            self.window = WelcomeWindow(application=self)
+        self.window.present()
+
+
+class WelcomeWindow(Adw.ApplicationWindow):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.set_title("Welcome to Moalgebry")
+        self.set_default_size(760, 720)
+
+        toolbar = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        header.set_show_title(False)
+        toolbar.add_top_bar(header)
+
+        self.toast_overlay = Adw.ToastOverlay()
+        self.toast_overlay.set_child(toolbar)
+        self.set_content(self.toast_overlay)
+
+        page = Adw.PreferencesPage()
+        toolbar.set_content(page)
+        page.add(self.build_welcome())
+        page.add(self.build_language())
+        page.add(self.build_network())
+        page.add(self.build_updates())
+        page.add(self.build_software())
+        page.add(self.build_memory())
+        page.add(self.build_appearance())
+        page.add(self.build_fingerprint())
+        page.add(self.build_finish())
+
+    # ---- pieces -------------------------------------------------------
+    def toast(self, message):
+        self.toast_overlay.add_toast(Adw.Toast.new(message))
+
+    def row(self, title, subtitle, button_label=None, callback=None):
+        row = Adw.ActionRow(title=title, subtitle=subtitle)
+        row.set_subtitle_lines(2)
+        if button_label:
+            button = Gtk.Button(label=button_label, valign=Gtk.Align.CENTER)
+            if callback:
+                button.connect("clicked", callback)
+            row.add_suffix(button)
+        return row
+
+    def build_welcome(self):
+        group = Adw.PreferencesGroup()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        box.set_margin_top(18)
+        box.set_margin_bottom(18)
+        if os.path.exists(EMBLEM):
+            picture = Gtk.Picture.new_for_filename(EMBLEM)
+            picture.set_content_fit(Gtk.ContentFit.CONTAIN)
+            picture.set_size_request(96, 96)
+            box.append(picture)
+        title = Gtk.Label(label="Welcome to Moalgebry")
+        title.add_css_class("title-1")
+        box.append(title)
+        subtitle = Gtk.Label(
+            label="A few things to set up first. Everything here can be changed "
+                  "later from Settings, and this window is in the applications menu.")
+        subtitle.add_css_class("dim-label")
+        subtitle.set_wrap(True)
+        subtitle.set_justify(Gtk.Justification.CENTER)
+        box.append(subtitle)
+        # A preferences group only accepts preference rows, so the emblem and the
+        # heading live inside one.
+        row = Adw.PreferencesRow()
+        row.set_child(box)
+        row.set_activatable(False)
+        group.add(row)
+        return group
+
+    def build_language(self):
+        group = Adw.PreferencesGroup(title="Language")
+        self.language_value = Gtk.Label(label=self.current_language())
+        self.language_value.add_css_class("dim-label")
+
+        dropdown = Gtk.DropDown.new_from_strings(["English", "العربية"])
+        dropdown.set_selected(0 if not self.current_language().startswith("ar") else 1)
+        dropdown.connect("changed", self.on_language)
+        row = Adw.ActionRow(title="Language and region",
+                            subtitle="The language of the system menus and the keyboard")
+        row.add_suffix(dropdown)
+        group.add(row)
+        return group
+
+    def current_language(self):
+        ok, out = run(["localectl", "status"])
+        if ok:
+            for line in out.splitlines():
+                if "System Locale" in line:
+                    return line.split("=", 1)[-1].strip()
+        return os.environ.get("LANG", "en_US.UTF-8")
+
+    def on_language(self, dropdown, _param):
+        locale = "en_US.UTF-8" if dropdown.get_selected() == 0 else "ar_EG.UTF-8"
+        ok, out = helper("locale", locale)
+        self.toast(f"Language set to {locale}" if ok else f"Could not set it: {out}")
+
+    def build_network(self):
+        group = Adw.PreferencesGroup(title="Network")
+        state = "unknown"
+        ok, out = run(["nmcli", "-t", "-f", "STATE", "general"])
+        if ok and out:
+            state = out.strip()
+        group.add(self.row("Connection", f"NetworkManager reports: {state}",
+                           "Open network settings", self.open_network))
+        return group
+
+    def open_network(self, _button):
+        run(["gnome-control-center", "wifi"])
+
+    def build_updates(self):
+        group = Adw.PreferencesGroup(title="Updates")
+        group.add(self.row("System updates",
+                           "Checks the Ubuntu archive and our own for newer packages",
+                           "Install updates", self.install_updates))
+        return group
+
+    def install_updates(self, button):
+        button.set_sensitive(False)
+        button.set_label("Working...")
+
+        def work():
+            ok, out = helper("update")
+            GLib.idle_add(finish, ok, out)
+            return False
+
+        def finish(ok, out):
+            button.set_sensitive(True)
+            button.set_label("Install updates")
+            self.toast("Updates installed" if ok else f"Update failed: {out.splitlines()[-1] if out else 'no output'}")
+            return False
+
+        import threading
+        threading.Thread(target=work, daemon=True).start()
+
+    def build_software(self):
+        group = Adw.PreferencesGroup(title="Software")
+        group.add(self.row("Flathub",
+                           "The main Flatpak store, so applications can be installed from it",
+                           "Add Flathub", self.add_flathub))
+        return group
+
+    def add_flathub(self, button):
+        ok, out = helper("flathub")
+        self.toast("Flathub added" if ok else f"Could not add it: {out}")
+
+    def build_memory(self):
+        group = Adw.PreferencesGroup(title="Memory")
+        enabled = os.path.exists("/etc/systemd/zram-generator.conf") or os.path.exists("/etc/default/zramswap")
+        group.add(self.row("Compressed swap (zram)",
+                           "Keeps the machine responsive with little memory by compressing "
+                           "swap in RAM instead of using the disk. On by default.",
+                           "Turn off" if enabled else "Turn on",
+                           self.toggle_zram))
+        return group
+
+    def toggle_zram(self, button):
+        turning_off = button.get_label() == "Turn off"
+        ok, out = helper("zram", "off" if turning_off else "on")
+        if ok:
+            button.set_label("Turn on" if turning_off else "Turn off")
+            self.toast("Compressed swap turned off" if turning_off else "Compressed swap turned on")
+        else:
+            self.toast(f"Could not change it: {out}")
+
+    def build_appearance(self):
+        group = Adw.PreferencesGroup(title="Appearance")
+
+        scheme = Gtk.DropDown.new_from_strings(["Dark", "Light"])
+        scheme.set_selected(0 if gget("org.gnome.desktop.interface", "color-scheme") == "prefer-dark" else 1)
+        scheme.connect("changed", lambda d, _p: (
+            gset("org.gnome.desktop.interface", "color-scheme",
+                 "'prefer-dark'" if d.get_selected() == 0 else "'default'"),
+            self.toast("Dark scheme" if d.get_selected() == 0 else "Light scheme")))
+        row = Adw.ActionRow(title="Dark or light", subtitle="Applies to everything at once")
+        row.add_suffix(scheme)
+        group.add(row)
+
+        icons = Gtk.DropDown.new_from_strings(list(ICON_SETS))
+        current = gget("org.gnome.desktop.interface", "icon-theme")
+        if current in ICON_SETS:
+            icons.set_selected(ICON_SETS.index(current))
+        icons.connect("changed", lambda d, _p: (
+            gset("org.gnome.desktop.interface", "icon-theme",
+                 f"'{ICON_SETS[d.get_selected()]}'"),
+            self.toast(f"Icons: {ICON_SETS[d.get_selected()]}")))
+        row = Adw.ActionRow(title="Icon set", subtitle="Fluent is the default, Clear is the alternative")
+        row.add_suffix(icons)
+        group.add(row)
+
+        wallpapers = [name for name in ("moalgebry-wallpaper-dark.png", "moalgebry-wallpaper-light.png")
+                      if os.path.exists(os.path.join(WALLPAPERS, name))]
+        if wallpapers:
+            choice = Gtk.DropDown.new_from_strings([w.replace("moalgebry-wallpaper-", "").replace(".png", "")
+                                                    for w in wallpapers])
+            choice.connect("changed", lambda d, _p: (
+                gset("org.gnome.desktop.background", "picture-uri",
+                     f"'file://{os.path.join(WALLPAPERS, wallpapers[d.get_selected()])}'"),
+                gset("org.gnome.desktop.background", "picture-uri-dark",
+                     f"'file://{os.path.join(WALLPAPERS, wallpapers[d.get_selected()])}'"),
+                self.toast("Wallpaper changed")))
+            row = Adw.ActionRow(title="Wallpaper", subtitle="The ones that ship with the system")
+            row.add_suffix(choice)
+            group.add(row)
+
+        theme = Gtk.DropDown.new_from_strings(list(THEMES))
+        theme.connect("changed", lambda d, _p: (
+            gset("org.gnome.desktop.interface", "gtk-theme", f"'{THEMES[d.get_selected()]}'"),
+            self.toast(f"Theme: {THEMES[d.get_selected()]}")))
+        row = Adw.ActionRow(title="Theme", subtitle="How windows are drawn")
+        row.add_suffix(theme)
+        group.add(row)
+        return group
+
+    def build_fingerprint(self):
+        group = Adw.PreferencesGroup(title="Fingerprint")
+        group.add(self.row("Fingerprint sign-in",
+                           "Enrolled from the system's own Users panel, which is where the "
+                           "fingerprint reader is set up",
+                           "Open Users", lambda _b: run(["gnome-control-center", "user-accounts"])))
+        return group
+
+    def build_finish(self):
+        group = Adw.PreferencesGroup()
+        button = Gtk.Button(label="Finish")
+        button.add_css_class("suggested-action")
+        button.set_halign(Gtk.Align.CENTER)
+        button.connect("clicked", self.finish)
+        row = Adw.PreferencesRow()
+        row.set_child(button)
+        row.set_activatable(False)
+        group.add(row)
+        return group
+
+    def finish(self, _button):
+        os.makedirs(os.path.dirname(DONE_FLAG), exist_ok=True)
+        with open(DONE_FLAG, "w", encoding="utf-8") as handle:
+            handle.write("done\n")
+        self.get_application().quit()
+
+
+def main():
+    app = Welcome()
+    if "--autostart" in sys.argv and os.path.exists(DONE_FLAG):
+        return 0
+    return app.run(sys.argv[:1])
+
+
+if __name__ == "__main__":
+    sys.exit(main())
