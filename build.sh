@@ -341,7 +341,7 @@ function generate_live_grub_config() {
     local try_text="Try or Install $TARGET_BUSINESS_NAME"
     local togo_text="$TARGET_BUSINESS_NAME To Go (Persistent on USB)"
     # Our Live checker owns media verification; do not enable rd.live.check.
-    local live_boot_args="root=live:CDLABEL=$LIVE_MEDIA_LABEL rd.live.dir=LiveOS rd.live.squashimg=rootfs.squashfs rd.overlay rd.moalgebry.live=1"
+    local live_boot_args="root=live:CDLABEL=$LIVE_MEDIA_LABEL rd.live.dir=LiveOS rd.live.squashimg=rootfs.squashfs rd.overlay rd.moalgebry.live=1 console=ttyS0,115200"
     local verified_boot_args="$live_boot_args rd.moalgebry.media-check=1"
     local regional_entries=""
     local region_count=0

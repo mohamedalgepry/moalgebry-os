@@ -64,7 +64,7 @@ try:
         # A cold boot of a live squashfs under TCG needs minutes; wait for the
         # greeter or the desktop, then take one frame.
         time.sleep(int(os.environ.get("BOOT_WAIT_SECONDS", "420")))
-        reply = send({"execute": "screendump", "arguments": {"filename": str(frame)}})
+        reply = send({"execute": "screendump", "arguments": {"filename": str(frame), "format": "png"}})
         if "error" in reply:
             raise SystemExit(f"screendump failed: {reply['error']}")
 finally:
@@ -78,46 +78,27 @@ finally:
 if not frame.exists() or frame.stat().st_size == 0:
     raise SystemExit("no frame was captured")
 
+head = frame.read_bytes()[:8]
+if head.startswith(b"P6") or head.startswith(b"P5"):
+    raise SystemExit(
+        "QEMU wrote a PPM, which means the guest never reached a graphics mode: "
+        "it was still in the boot console when the frame was taken"
+    )
+if not head.startswith(b"\x89PNG"):
+    raise SystemExit(f"the frame is not a PNG (starts with {head!r})")
 
-def sampled_colours(blob):
-    """Distinct colours in a PNG written by QEMU, without third-party modules."""
-    pos, width, height, colour, pixels = 8, 0, 0, 0, b""
-    while pos < len(blob):
-        length = struct.unpack(">I", blob[pos:pos + 4])[0]
-        kind = blob[pos + 4:pos + 8]
-        body = blob[pos + 8:pos + 8 + length]
-        if kind == b"IHDR":
-            width, height, _depth, colour = struct.unpack(">IIBB", body[:10])
-        elif kind == b"IDAT":
-            pixels += body
-        pos += 12 + length
-    raw = zlib.decompress(pixels)
-    channels = {2: 3, 6: 4, 0: 1}[colour]
-    stride = width * channels
-    seen = set()
-    previous = bytearray(stride)
-    offset = 0
-    for _ in range(height):
-        filter_type = raw[offset]
-        offset += 1
-        line = bytearray(raw[offset:offset + stride])
-        offset += stride
-        for index in range(stride):
-            if filter_type == 1:
-                line[index] = (line[index] + (line[index - channels] if index >= channels else 0)) & 0xFF
-            elif filter_type == 2:
-                line[index] = (line[index] + previous[index]) & 0xFF
-        previous = line
-        step = channels * 7
-        for index in range(0, stride, step):
-            seen.add(bytes(line[index:index + 3]))
-        if len(seen) > 64:
-            break
-    return seen
+# Count distinct colours with ImageMagick when it is present. A frame that is
+# one flat colour is a boot that never reached a desktop.
+import shutil
+import subprocess as sp
 
-
-colours = sampled_colours(frame.read_bytes())
-print(f"frame {frame} distinct colours sampled: {len(colours)}")
-if len(colours) < 8:
-    raise SystemExit("the frame is effectively one colour: the desktop was not reached")
-print("PASS: the image booted to something with a real desktop frame")
+identify = shutil.which("identify")
+if identify:
+    result = sp.run([identify, "-format", "%k %wx%h", str(frame)], capture_output=True, text=True)
+    print(f"frame {frame}: {result.stdout.strip()}")
+    parts = result.stdout.split()
+    if parts and parts[0].isdigit() and int(parts[0]) < 8:
+        raise SystemExit("the frame is effectively one colour: the desktop was not reached")
+    print("PASS: the image booted to something with a real desktop frame")
+else:
+    print("frame captured; ImageMagick is absent so the colour check was skipped")

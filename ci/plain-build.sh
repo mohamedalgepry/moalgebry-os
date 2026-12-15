@@ -59,5 +59,11 @@ fi
 for frame in test-results/boot/*.png; do
     [[ -f $frame ]] && cp -- "$frame" test-screenshots/
 done
+# The serial console is the only place an early boot failure says anything,
+# so it goes into the log even when no frame was produced.
+if [[ -f test-results/boot/serial.log ]]; then
+    printf '\n=== last 120 lines of the guest serial console ===\n'
+    tail -n 120 test-results/boot/serial.log || true
+fi
 printf 'screenshots collected: %s\n' "$(find test-screenshots -name '*.png' | wc -l)"
 [[ $failures == 0 ]]

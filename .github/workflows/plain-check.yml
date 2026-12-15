@@ -14,6 +14,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: base-frames
-          path: test-screenshots/*.png
+          path: |
+            test-screenshots/*
+            test-results/boot/serial.log
+            test-results/boot/qemu.log
           if-no-files-found: ignore
           retention-days: 1
