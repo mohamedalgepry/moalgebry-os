@@ -149,6 +149,17 @@ export MOALGEBRY_REPO_URL=""
 export MOALGEBRY_REPO_SUITE="stable"
 export MOALGEBRY_REPO_KEY_URL=""
 
+# The visual identity, as packages. Empty means the interim identity is used.
+# The theme deliverable fills these in: a package from our repository plus the
+# names of the GTK theme, icon theme, cursor, colour scheme and wallpaper it
+# installs, so nothing about the identity is hard-coded in the builder.
+export MOALGEBRY_THEME_PACKAGE=""
+export MOALGEBRY_GTK_THEME=""
+export MOALGEBRY_ICON_THEME=""
+export MOALGEBRY_CURSOR_THEME=""
+export MOALGEBRY_COLOR_SCHEME=""
+export MOALGEBRY_WALLPAPER=""
+
 # GPG certificate name on the APKG server (used to download and verify the repo).
 # The cert is fetched from: $APKG_SERVER/artifacts/certs/$APKG_CERT_NAME
 # unused on the plain-Ubuntu base
