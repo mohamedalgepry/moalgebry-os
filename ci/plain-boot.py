@@ -61,12 +61,35 @@ try:
                     return message
 
         send({"execute": "qmp_capabilities"})
-        # A cold boot of a live squashfs under TCG needs minutes; wait for the
-        # greeter or the desktop, then take one frame.
-        time.sleep(int(os.environ.get("BOOT_WAIT_SECONDS", "420")))
-        reply = send({"execute": "screendump", "arguments": {"filename": str(frame), "format": "png"}})
-        if "error" in reply:
-            raise SystemExit(f"screendump failed: {reply['error']}")
+
+        def png_size(path):
+            """Width and height from the PNG header, or None."""
+            try:
+                head = path.read_bytes()[:24]
+            except OSError:
+                return None
+            if not head.startswith(b"\x89PNG"):
+                return None
+            return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+        # A cold boot of a live squashfs under TCG takes minutes, and the exact
+        # moment the display switches to a real mode varies between runs. Take a
+        # frame repeatedly and only accept one that is wider than the placeholder
+        # QEMU returns before the guest sets a graphics mode.
+        wait = int(os.environ.get("BOOT_WAIT_SECONDS", "300"))
+        deadline = time.monotonic() + wait
+        attempts = 0
+        while time.monotonic() < deadline:
+            attempts += 1
+            reply = send({"execute": "screendump",
+                          "arguments": {"filename": str(frame), "format": "png"}})
+            if "error" in reply:
+                raise SystemExit(f"screendump failed: {reply['error']}")
+            size = png_size(frame)
+            print(f"attempt {attempts}: frame {size}")
+            if size and size[0] >= 1024 and size[1] >= 700:
+                break
+            time.sleep(20)
 finally:
     process.terminate()
     try:
@@ -97,6 +120,10 @@ if identify:
     result = sp.run([identify, "-format", "%k %wx%h", str(frame)], capture_output=True, text=True)
     print(f"frame {frame}: {result.stdout.strip()}")
     parts = result.stdout.split()
+    if "x" in result.stdout and result.stdout.split()[-1].split("x")[0].isdigit():
+        width = int(result.stdout.split()[-1].split("x")[0])
+        if width < 1024:
+            raise SystemExit(f"the frame is {width}px wide: the guest never set a desktop mode")
     if parts and parts[0].isdigit() and int(parts[0]) < 8:
         raise SystemExit("the frame is effectively one colour: the desktop was not reached")
     print("PASS: the image booted to something with a real desktop frame")
