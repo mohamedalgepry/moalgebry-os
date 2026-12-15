@@ -124,15 +124,15 @@ MD5sum: 7c84dfe52579aa11c4ac4e97144e4ea5
 SHA256: 14e3c0dc458a86cf2c3a55aecaf5457de2bb6ba8bd283605326cd88569cfd781
 
 Package: moalgebry-wallpapers
-Version: 1.0.0
+Version: 1.0.10
 Architecture: all
 Maintainer: Moalgebry OS <packages@moalgebry.os>
 Section: x11
 Priority: optional
-Installed-Size: 3708
+Installed-Size: 3928
 Description: Moalgebry wallpaper, emblem and background chooser entry
-Filename: packages/moalgebry-wallpapers_1.0.0_all-6aa37368.deb
-Size: 3621714
-MD5sum: afda1ab0cbf0c0113cd462029f169fa5
-SHA256: df4d5f47d8d43c81aafb3df5148160092fbd44598609f62f657968db473282f0
+Filename: packages/moalgebry-wallpapers_1.0.10_all-7b211810.deb
+Size: 3804332
+MD5sum: 0ba29f6062b3003c95808643fb4480a6
+SHA256: bf540f7c190c990269e4e2970aebd4c186ab5e263f3ed900125cdbba183ec6ca
 

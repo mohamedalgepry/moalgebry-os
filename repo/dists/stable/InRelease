@@ -8,26 +8,26 @@ Codename: stable
 Architectures: amd64
 Components: main
 Description: Moalgebry packages
-Date: Tue, 15 Dec 2026 22:15:09 +0000
+Date: Tue, 15 Dec 2026 22:19:29 +0000
 MD5Sum:
- a49376c0e50bdaac0af58187382fbf70 4783 main/binary-amd64/Packages
- 8c51b51c72241cc0941cf4c01ea038d2 1749 main/binary-amd64/Packages.gz
+ b0490762d20d4762562744e8256b5e4c 4785 main/binary-amd64/Packages
+ 0dfbc8f41d6b1728adb656a7c90735b9 1752 main/binary-amd64/Packages.gz
 SHA256:
- 6e80d58a862a1cc3b0b1540d5d651f8b47efbcb3c8d87eeda580a3d0d263cb5b 4783 main/binary-amd64/Packages
- f893c256707dcc05aa4b985ad4a370aeb8edbe8d07d71ecd8c4ca59add541bd3 1749 main/binary-amd64/Packages.gz
+ cdb9a2e40fe8842740f03909c3fe324c964189eb7dc03ef04c0fef03b0f36ce3 4785 main/binary-amd64/Packages
+ 9c131089c9440960f86b27b6a2ef813ede2e1e6c0f4b14ce3923d2c6336c0e0d 1752 main/binary-amd64/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEEVNKtcKCOlJ9b/qFB5mONn17BkTcFAmshu+0ACgkQ5mONn17B
-kTfabRAAj+7mXngfrPAX94WmHYPXWG0rQr90ulvZo4JitmuEitLZbnoeXW8WiO1R
-UEJ5/yc5NeaZ/XgBAJAHwZHnmX8ZHmHvWbZglaVL+jMUdjg3hlWaj23+9vOH7vfE
-NRZE2yCZUvXqAI/X9gZjC2zItDTC+TmfGJ6Ppr61x3rvi6yjj9ZWqbC7yVgxuyKo
-EGKpkRG5L4uZSCTvFh8YJg/MK6pMFgo6e27ZgPtWuJmI2nfKyHyZS81lwCyRmuxe
-gdHckcoSAIjzdcZPAAPinMYGjlAEJHjc2utQyhxpoNEqdOokBuUzfexaXf/6hyet
-BXmVPZHu59os3z7fANxW/nWozM6LrQaI43kjK3eY0dqEJ84xuKb3LFHr6kPqIX9Q
-2aTsB6UvaZu+oeR2WrH02dPbDAs6QilBUP8q7wix/D12R+zvKFtME95cwUPJ1G26
-GRVAnuYmIfs+gK38czkpT+Lnh0YMPxyBAzLdBief6dApt/LSY9P6EPaDH2SZrcnn
-IO/H9xfyYCvVw7xDaDVb1RNSjRtiroBpIj3OtPG5cEZThUK9got+plT05ozSCnsT
-qApQ+03q9/BpHBz8xs5FBdyYxDtAXUAYes2cpEFmWc2BGYXfAr+M1v0Ndf/pgXkD
-UukEo3YND4BDrdGy5YcTjKOtBonuGwhGaiKDiqbltCcyZfJeUjU=
-=VhJT
+iQIzBAEBCgAdFiEEVNKtcKCOlJ9b/qFB5mONn17BkTcFAmshvPEACgkQ5mONn17B
+kTfZyw/6Ar0hgGO1Lujs/ZyvUrBnukQ6HNQsaYgYIlBx/IyZslj3TiLLSAxjDzQn
+hmkQwIrqvzbkM7re2YOL+02saiscZktEaa45g0vuVKIzoABbmblPTcpOFOxVntFB
+70egppUQSIvyntilM/WjynZEFrQkk44MOE7b35hbFJ9xZiYt4VDKHflA82M+7OX5
+7JW8JmqZ9WiY+JFD/Q1ujo6IlDGLQ7/ndBaRG2PLlqvK8aG2WzkJf78zAjwmQD9c
+ZsIDeOWsWVVdBrW8BYMob6de/qs+lXzfRVJtii14tFanH9r7MuUBytSedoR97zJe
+gzeABeiTlSpqv+EuX81wqFNZIDwOjdi1fuNk87HASi11bUNHcelbRDJoT7V2J9Lo
+LqMQ0/Tx1E//Fo6rQm3atLbjmObcp8kqsgzE+bEF2bmVY0tsQyIcjkhPEcW/wSq/
+Tc7XsK0sopNv1c4Cwl6YE9rIxFmLNVL9MFNU9MA2p18VXmZnbPEV/cLMmbBRJBGX
+ueejW3foW36ZYPi0UqSrhTvjGsx0QOhKgu2QxXqlxc3CTffeIXJ6T9dm40fp4F6E
+cYLhbg8ekr9PWaeJhBccaXEL6KtTsNrZgRyAXDt7aRWy7Bp+4T8msfnHwr8UVORN
+11dauqVXLxLiUr2fsL/sNpxIXoEU1/Is8d/pxLIVur1VC25IgGI=
+=X70a
 -----END PGP SIGNATURE-----
