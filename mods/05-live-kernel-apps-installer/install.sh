@@ -44,6 +44,8 @@ apt install -y \
     ubuntu-session \
     gdm3 \
     sudo \
+    curl \
+    gnupg \
     zram-tools \
     --install-recommends
 judge "Install Arabic, input methods, driver tooling and session defaults"

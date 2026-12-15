@@ -6,6 +6,12 @@ set -u
 # Brave is the default browser, from Brave's own apt repository. Firefox is not
 # installed as a deb and is not the default; it stays available through the
 # snap store, which this image carries.
+# curl is part of the base, but do not depend on it silently.
+if ! command -v curl >/dev/null 2>&1; then
+    apt update
+    apt install -y curl
+fi
+
 print_ok "Adding Brave's official apt repository..."
 keyring=/usr/share/keyrings/brave-browser-archive-keyring.gpg
 curl --fail --show-error --location \
