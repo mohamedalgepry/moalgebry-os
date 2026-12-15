@@ -36,6 +36,47 @@ else
     exit 0
 fi
 
+# Dash to Panel is ours to carry: it is not in the Ubuntu archive, and the
+# desktop defaults enable its uuid. Built here from the vendored upstream
+# release so the package is ours and reproducible.
+dash_dir="$here/dash-to-panel"
+if [[ -d $dash_dir ]]; then
+    print_ok "Building gnome-shell-extension-dashtopanel from vendored upstream..."
+    if ! command -v glib-compile-schemas >/dev/null 2>&1; then
+        apt update
+        apt install -y libglib2.0-bin
+    fi
+    ext_id="dash-to-panel@jderose9.github.com"
+    stage=$(mktemp -d)
+    ext="$stage/usr/share/gnome-shell/extensions/$ext_id"
+    install -d "$ext"
+    cp -r "$dash_dir"/src/. "$ext"/
+    cp -r "$dash_dir"/ui "$ext"/ui
+    cp -r "$dash_dir"/schemas "$ext"/schemas
+    cp "$dash_dir"/metadata.json "$dash_dir"/COPYING "$ext"/
+    glib-compile-schemas "$ext/schemas"
+    install -d "$stage/usr/share/doc/gnome-shell-extension-dashtopanel"
+    cp "$dash_dir"/COPYING "$stage/usr/share/doc/gnome-shell-extension-dashtopanel/copyright"
+    install -d "$stage/DEBIAN"
+    cat > "$stage/DEBIAN/control" <<EOF
+Package: gnome-shell-extension-dashtopanel
+Version: 74
+Architecture: all
+Maintainer: Moalgebry OS maintainers
+Section: gnome
+Priority: optional
+Depends: gnome-shell (>= 46)
+Description: Dash to Panel, packaged for Moalgebry
+ Built from the upstream v74 release, which declares support for GNOME Shell
+ 46 to 51; this image runs GNOME Shell 50. Upstream is GPL-2.0 and the licence
+ is installed with the package.
+EOF
+    dpkg-deb --root-owner-group --build "$stage" "$here/dash-to-panel.deb"
+    dpkg -i "$here/dash-to-panel.deb"
+    rm -rf "$stage"
+    judge "Build and install Dash to Panel"
+fi
+
 print_ok "Applying the theme defaults..."
 install -d -m 0755 /etc/dconf/db/local.d /etc/dconf/profile
 # The profile must list the system database or nothing below takes effect.
@@ -62,3 +103,17 @@ if command -v dconf >/dev/null 2>&1; then
     dconf update || true
 fi
 judge "Apply the theme defaults"
+
+# The proof that the extension loaded, not merely installed: the running session
+# writes its extension list to the serial console, where the harness reads it.
+print_ok "Adding the session report for the boot check..."
+install -d /etc/xdg/autostart
+cat > /etc/xdg/autostart/moalgebry-ci-report.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Moalgebry CI report
+Exec=sh -c "sleep 20; { echo '=== extensions ==='; gnome-extensions list --enabled; echo '=== shell ==='; gnome-shell --version; } > /dev/ttyS0 2>&1 || true"
+X-GNOME-Autostart-enabled=true
+NoDisplay=true
+EOF
+judge "Add the session report"

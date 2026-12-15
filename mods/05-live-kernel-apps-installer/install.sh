@@ -47,6 +47,11 @@ apt install -y \
     curl \
     gnupg \
     zram-tools \
+    gnome-terminal \
+    gnome-text-editor \
+    gnome-calendar \
+    gnome-software \
+    nautilus \
     --install-recommends
 judge "Install Arabic, input methods, driver tooling and session defaults"
 
