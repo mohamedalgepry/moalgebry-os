@@ -17,6 +17,10 @@ fi
 # set and the archive route can be read as exactly what a user's machine does.
 theme_packages=(
     moalgebry-gtk-theme
+    # The Shell stylesheet that rounds the taskbar corners. It depends on the
+    # user-theme extension, which apt brings in with it, and desktop-defaults
+    # enables that extension so the stylesheet is actually applied.
+    moalgebry-shell-theme
     # Win10 and Win11 icon sets reproduce Microsoft's designs and have no licence
     # for us to give them away, so they are not installed and not published.
     # Fluent is the default; Flat is the second option, installed so it can be
