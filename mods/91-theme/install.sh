@@ -19,9 +19,9 @@ theme_packages=(
     moalgebry-gtk-theme
     # Win10 and Win11 icon sets reproduce Microsoft's designs and have no licence
     # for us to give them away, so they are not installed and not published. The
-    # image uses Fluent, with Flat as the second option.
+    # image uses Fluent. Flat is not installed either: it is an 18 KB overlay
+    # that depends on the Win11 set, so it cannot work without it.
     moalgebry-icons-fluent
-    moalgebry-icons-flat
     moalgebry-wallpapers
     moalgebry-fonts
     moalgebry-desktop-defaults

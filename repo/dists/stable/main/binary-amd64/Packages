@@ -23,10 +23,10 @@ Priority: optional
 Depends: dconf-cli
 Installed-Size: 24
 Description: Moalgebry desktop defaults: dark scheme, theme and icon names, Win11 taskbar layout
-Filename: packages/moalgebry-desktop-defaults_1.0.0_all-4aa42d68.deb
-Size: 1726
-MD5sum: 8440fe2b0aba785eec7b7854511ed4c1
-SHA256: 67f8b2d6a714ff6b6f03f40fd73e7e20300b43a1fc060528f288ded7d2070fbf
+Filename: packages/moalgebry-desktop-defaults_1.0.0_all-9f52d476.deb
+Size: 1652
+MD5sum: 63f1abb83b0ca8af5466a63fd6c2f677
+SHA256: e475850a9f87030a906013a47371424b175b26db9248b3a06fde11de80091129
 
 Package: moalgebry-fonts
 Version: 1.0.0
@@ -80,32 +80,6 @@ Filename: packages/moalgebry-icons-fluent_1.0.0_all-af7cb3c6.deb
 Size: 7999676
 MD5sum: 98bc3720e51c3d68f44d1e6d1e70bd6b
 SHA256: 28dca368183d2c71d79780909b441892c63dfeda98414e147de4cb21bd3f6cd4
-
-Package: moalgebry-icons-win10
-Version: 1.0.0
-Architecture: all
-Maintainer: Moalgebry OS <packages@moalgebry.os>
-Section: x11
-Priority: optional
-Installed-Size: 57872
-Description: Windows 10 style icon theme (GPL-3.0, Brave in place of the Edge mark)
-Filename: packages/moalgebry-icons-win10_1.0.0_all-16ea295b.deb
-Size: 4878386
-MD5sum: f9efb1af7a9ae6f263a37b2aadb8978e
-SHA256: a03d6306a89a951566ee76a94e356581a1cc751b5791da8a441e17beeb7ca56e
-
-Package: moalgebry-icons-win11
-Version: 1.0.0
-Architecture: all
-Maintainer: Moalgebry OS <packages@moalgebry.os>
-Section: x11
-Priority: optional
-Installed-Size: 83560
-Description: Windows 11 style icon theme (GPL-3.0, Brave in place of the Edge mark)
-Filename: packages/moalgebry-icons-win11_1.0.0_all-85c5f260.deb
-Size: 9524814
-MD5sum: c6291937f6f1477e7cc8484265e61d5c
-SHA256: 38c994774f44b1507ae9ece7ba382385128a3f5b17548408e44de860ff7b9e7a
 
 Package: moalgebry-wallpapers
 Version: 1.0.0
