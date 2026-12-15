@@ -228,3 +228,20 @@ Sandboxed applications installed from Flathub.
 - `net.ankiweb.Anki` — Flatpak from Flathub.
 - `org.freecad.FreeCAD` — Flatpak from Flathub.
 
+
+## Our apt repository
+
+One repository, as decided: this one. `packages/` holds our .debs and
+`ci/build-repo.sh` generates the index under `repo/`, whose `Filename` entries
+point back at `packages/` so nothing is stored twice. The image installs from
+that repository with MOALGEBRY_REPO_URL pointing at wherever the tree is served;
+Ubuntu keeps the base and security, and the pin in `mods/88-moalgebry-repo` makes
+sure only names we own can come from us.
+
+Signing is the open decision: `APT_SIGNING_KEY` makes the script sign `Release`
+and produce `InRelease`, and without it the index is unsigned and the script
+says so loudly. An unsigned index is fine while the only consumer is a
+disposable CI image; it must not be what a shipped image trusts, because anyone
+who can serve the tree could then hand that image packages. The signing key
+needs an owner and a home before release, and that is the user's decision, not
+the builder's.

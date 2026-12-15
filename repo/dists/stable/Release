@@ -1,0 +1,14 @@
+Origin: Moalgebry
+Label: Moalgebry
+Suite: stable
+Codename: stable
+Architectures: amd64
+Components: main
+Description: Moalgebry packages
+Date: Tue, 15 Dec 2026 10:02:29 +0000
+MD5Sum:
+ 80e5f37f79ea0db568c5e668c04246c8 3561 main/binary-amd64/Packages
+ 5ce01f93513c5aca94da5003d6a7cc86 1269 main/binary-amd64/Packages.gz
+SHA256:
+ 8e9a89a5fcd2aca1d21d02c9fe4537c884cba7dc9a52fc8f7d9b349e9fd65cc6 3561 main/binary-amd64/Packages
+ dc665b7d6dc807179fb9448229e69caa28ee515734da3c99f3c80a4f98f6ed27 1269 main/binary-amd64/Packages.gz

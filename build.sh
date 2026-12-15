@@ -152,6 +152,11 @@ function mount_folders() {
     sudo cp -r "$SCRIPT_DIR/mods" new_building_os/root/mods
     sudo cp "$SCRIPT_DIR/args.sh" new_building_os/root/mods/args.sh
     sudo cp "$SCRIPT_DIR/shared.sh" new_building_os/root/mods/shared.sh
+    # Our own packages live once, in packages/, and the mods install from there
+    # rather than from a second copy inside the mod directory.
+    if [ -d "$SCRIPT_DIR/packages" ]; then
+        sudo cp -r "$SCRIPT_DIR/packages" new_building_os/root/packages
+    fi
 }
 
 function setup_apt() {

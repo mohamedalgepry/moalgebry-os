@@ -9,7 +9,10 @@ set -u
 # apt route is what a real user will use once it is.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 shopt -s nullglob
-vendored=("$here"/packages/*.deb)
+# The theme packages live once, in the repository's packages/ directory, which
+# the builder copies into the chroot. The mod-local directory is kept as a
+# fallback for building a single mod outside the full image.
+vendored=(/root/packages/moalgebry-*.deb "$here"/packages/*.deb)
 
 if [[ ${#vendored[@]} -gt 0 ]]; then
     print_ok "Installing ${#vendored[@]} vendored theme packages..."
