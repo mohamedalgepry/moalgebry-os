@@ -9,7 +9,10 @@ print_ok "Installing Calamares..."
 # The cleanup mod wipes the apt lists before the later mods run, so refresh
 # them before installing anything here.
 apt update
-apt install -y calamares --install-recommends
+# calamares-data carries /usr/share/calamares/qml, without which Calamares
+# refuses to start at all: "Cowardly refusing to continue startup without a QML
+# directory". Named explicitly rather than trusted to be pulled in.
+apt install -y calamares calamares-data --install-recommends
 judge "Install Calamares"
 
 print_ok "Building the Moalgebry Calamares settings package..."
@@ -50,6 +53,12 @@ if grep -qs '^MOALGEBRY_CI_INSTALL=1$' /root/moalgebry-ci.env; then
     rm -rf /etc/calamares-ci
     cp -r /etc/calamares /etc/calamares-ci
     cp -r /root/calamares-ci/. /etc/calamares-ci/
+    # -c makes the config directory the application data directory too, and
+    # Calamares refuses to start without a qml/ inside it. The real one lives in
+    # /usr/share/calamares, so it is linked rather than copied.
+    if [ ! -e /etc/calamares-ci/qml ] && [ -d /usr/share/calamares/qml ]; then
+        ln -s /usr/share/calamares/qml /etc/calamares-ci/qml
+    fi
     install -m 0755 /root/calamares-ci/run-install.sh /usr/local/bin/moalgebry-ci-install
     # A flag rather than a second autostart entry: the session report is known to
     # run, and a second .desktop in the same directory did not. One launcher,
