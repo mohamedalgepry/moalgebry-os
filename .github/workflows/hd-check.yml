@@ -10,6 +10,8 @@ jobs:
     env:
       MOALGEBRY_REPO_URL: https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo
       MOALGEBRY_CI_RESOLUTION: 1920x1080
+      # The file manager frame is wanted at this size too.
+      MOALGEBRY_CI_SHOWCASE: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}

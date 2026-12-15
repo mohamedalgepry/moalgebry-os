@@ -130,6 +130,7 @@ try:
         # branding has to be seen where a user meets it, not just in a picture
         # of an empty desktop.
         for marker, name, wait in (("=== about shown ===", "about.png", 90),
+                                   ("=== nautilus shown ===", "nautilus.png", 120),
                                    ("=== locked ===", "lock-screen.png", 120)):
             if not (out / "showcase").exists():
                 break
