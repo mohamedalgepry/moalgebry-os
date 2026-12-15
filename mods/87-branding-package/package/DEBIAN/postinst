@@ -47,7 +47,7 @@ divert /usr/share/pixmaps/ubuntu-logo-text-dark.svg \
     /usr/share/pixmaps/moalgebry-logo-text-dark.svg
 # Generic system emblem, if anything draws it.
 divert /usr/share/pixmaps/ubuntu-logo.svg \
-    /usr/share/pixmaps/moalgebry-emblem.svg
+    /usr/share/pixmaps/moalgebry-emblem-branding.svg
 
 # Apply the dconf defaults so the desktop picks up our wallpaper and identity.
 if command -v dconf >/dev/null 2>&1; then
