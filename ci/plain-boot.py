@@ -114,6 +114,11 @@ try:
             if marker not in text:
                 print(f"{name}: marker never appeared")
                 continue
+            # A locked session blanks the display, so a frame taken then is
+            # black. Any input wakes the screen and leaves the lock screen up.
+            if name == "lock-screen.png":
+                send({"execute": "send-key",
+                      "arguments": {"keys": [{"type": "qcode", "data": "spc"}]}})
             time.sleep(8)
             target = out / name
             send({"execute": "screendump",

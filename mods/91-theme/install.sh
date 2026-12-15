@@ -177,8 +177,13 @@ if [ -e /etc/moalgebry-showcase ]; then
         DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
         gnome-control-center info-overview >/dev/null 2>&1 &
     about_pid=$!
-    sleep 25
+    sleep 45
     echo "=== about shown ==="
+    # What the screen actually contains, so a window that never mapped can be
+    # told apart from one that is simply off screen.
+    command -v xwininfo >/dev/null 2>&1 && \
+        sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" xwininfo -root -tree 2>&1 | head -20
+    true
     echo "about pid $about_pid still running: $(ps -p "$about_pid" >/dev/null 2>&1 && echo yes || echo no)"
     kill "$about_pid" 2>/dev/null || true
     sleep 5
