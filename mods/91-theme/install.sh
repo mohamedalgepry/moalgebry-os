@@ -173,11 +173,25 @@ if [ -e /etc/moalgebry-showcase ]; then
         if [ -f "$candidate" ]; then export XAUTHORITY="$candidate"; break; fi
     done
     sleep 5
+    # GNOME 50 keeps About inside the System panel; the old standalone id is kept
+    # as a second attempt. Whatever it says on stderr goes to the serial console,
+    # because a control center that starts and draws nothing has to explain
+    # itself rather than leave a blank desktop in the artifact.
     sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
         DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-        gnome-control-center info-overview >/dev/null 2>&1 &
+        gnome-control-center system &
     about_pid=$!
-    sleep 45
+    sleep 20
+    if command -v xwininfo >/dev/null 2>&1 && \
+        ! sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" xwininfo -root -tree 2>/dev/null | grep -qi 'control'; then
+        echo "no control center window after the System panel; trying info-overview"
+        kill "$about_pid" 2>/dev/null || true
+        sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+            DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+            gnome-control-center info-overview &
+        about_pid=$!
+    fi
+    sleep 20
     echo "=== about shown ==="
     # What the screen actually contains, so a window that never mapped can be
     # told apart from one that is simply off screen.
@@ -187,6 +201,14 @@ if [ -e /etc/moalgebry-showcase ]; then
     echo "about pid $about_pid still running: $(ps -p "$about_pid" >/dev/null 2>&1 && echo yes || echo no)"
     kill "$about_pid" 2>/dev/null || true
     sleep 5
+    # A blanked display is a black frame. Keep the screen awake so the lock
+    # screen can actually be photographed.
+    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+        gsettings set org.gnome.desktop.session idle-delay 0 >/dev/null 2>&1 || true
+    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+        gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type nothing >/dev/null 2>&1 || true
     # Lock through the session's own bus, as the session's own user.
     sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
         DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
