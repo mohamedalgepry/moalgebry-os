@@ -22,7 +22,13 @@ EMBLEM = "/usr/share/pixmaps/moalgebry-emblem.svg"
 DONE_FLAG = os.path.join(GLib.get_user_config_dir(), "moalgebry", "welcome-done")
 WALLPAPERS = "/usr/share/backgrounds/moalgebry"
 THEMES = ("Moalgebry",)
-ICON_SETS = ("Moalgebry-Fluent", "Moalgebry-Clear", "Moalgebry-Flat")
+# Only icon sets that are actually installed are offered. A dropdown entry whose
+# theme is missing falls back to Adwaita without saying so, which is worse than
+# not offering it.
+ICON_SETS = tuple(
+    name for name in ("Moalgebry-Fluent", "Moalgebry-Clear", "Moalgebry-Flat")
+    if os.path.isdir(os.path.join("/usr/share/icons", name))
+) or ("Moalgebry-Fluent",)
 
 
 def run(argv, timeout=120):
@@ -176,21 +182,48 @@ class WelcomeWindow(Adw.ApplicationWindow):
         return group
 
     def install_updates(self, button):
+        import threading
+
         button.set_sensitive(False)
-        button.set_label("Working...")
+        button.set_label("Updating...")
+        row = button.get_parent()
+        self.progress = Gtk.Label(label="Starting...")
+        self.progress.add_css_class("dim-label")
+        self.progress.set_ellipsize(3)  # Pango.EllipsizeMode.END
+        self.progress.set_xalign(0)
+        if isinstance(row, Adw.ActionRow):
+            row.set_subtitle("Starting...")
+
+        def pump(stream):
+            """apt's own last line, so a person can see it moving."""
+            for line in stream:
+                text = line.strip()
+                if text and isinstance(row, Adw.ActionRow):
+                    GLib.idle_add(row.set_subtitle, text[-160:])
 
         def work():
-            ok, out = helper("update")
-            GLib.idle_add(finish, ok, out)
+            try:
+                process = subprocess.Popen(
+                    ["pkexec", HELPER, "update"],
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                pump(process.stdout)
+                ok = process.wait() == 0
+            except (OSError, subprocess.SubprocessError) as error:
+                ok = False
+            GLib.idle_add(finish, ok)
             return False
 
-        def finish(ok, out):
+        def finish(ok):
             button.set_sensitive(True)
             button.set_label("Install updates")
-            self.toast("Updates installed" if ok else f"Update failed: {out.splitlines()[-1] if out else 'no output'}")
+            if ok and isinstance(row, Adw.ActionRow):
+                row.set_subtitle("Up to date.")
+                self.toast("Updates installed")
+            elif isinstance(row, Adw.ActionRow):
+                row.set_subtitle("The update did not finish. See the last line above.")
+                self.toast("Update failed")
             return False
 
-        import threading
         threading.Thread(target=work, daemon=True).start()
 
     def build_software(self):
