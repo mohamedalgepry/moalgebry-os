@@ -15,7 +15,7 @@ MD5sum: 26afdeddd80d57e7a3cba9a13fa7eaa1
 SHA256: c54bec7acb8c721f1dcb049e1eebd9591f0da80244215921380b35c9a35be225
 
 Package: moalgebry-desktop-defaults
-Version: 1.0.0
+Version: 1.0.1
 Architecture: all
 Maintainer: Moalgebry OS <packages@moalgebry.os>
 Section: x11
@@ -23,10 +23,10 @@ Priority: optional
 Depends: dconf-cli
 Installed-Size: 24
 Description: Moalgebry desktop defaults: dark scheme, theme and icon names, Win11 taskbar layout
-Filename: packages/moalgebry-desktop-defaults_1.0.0_all-9f52d476.deb
-Size: 1652
-MD5sum: 63f1abb83b0ca8af5466a63fd6c2f677
-SHA256: e475850a9f87030a906013a47371424b175b26db9248b3a06fde11de80091129
+Filename: packages/moalgebry-desktop-defaults_1.0.1_all-bbb54946.deb
+Size: 1724
+MD5sum: 39dc24872c26a759d04dc6eb3927bf29
+SHA256: ef2c87030749cbfbd8dd45b7fd7a20eda59288b147defbe40f9f40bb25563bbd
 
 Package: moalgebry-fonts
 Version: 1.0.0
@@ -54,32 +54,18 @@ Size: 2180
 MD5sum: 3caa66e8cfaabecfce8f4f1df964aaf3
 SHA256: c09eb40b054fdad0864bf7f9deeba090795106e782e8308ce13967f5bfa9160c
 
-Package: moalgebry-icons-flat
-Version: 1.0.0
-Architecture: all
-Maintainer: Moalgebry OS <packages@moalgebry.os>
-Section: x11
-Priority: optional
-Depends: moalgebry-icons-win11
-Installed-Size: 524
-Description: Moalgebry flat colourful icon theme, inheriting the Windows 11 shapes
-Filename: packages/moalgebry-icons-flat_1.0.0_all-32b047dd.deb
-Size: 23008
-MD5sum: 5b3f5178feb04b68f7a655411be00fe8
-SHA256: bd65347c704c6c4d1b6e8137ba86f60c7559526f76cb96c2f44d4c91a2772b22
-
 Package: moalgebry-icons-fluent
-Version: 1.0.0
+Version: 1.0.1
 Architecture: all
 Maintainer: Moalgebry OS <packages@moalgebry.os>
 Section: x11
 Priority: optional
-Installed-Size: 86780
+Installed-Size: 86068
 Description: Fluent icon theme as shipped by AnduinOS (GPL-3.0)
-Filename: packages/moalgebry-icons-fluent_1.0.0_all-af7cb3c6.deb
-Size: 7999676
-MD5sum: 98bc3720e51c3d68f44d1e6d1e70bd6b
-SHA256: 28dca368183d2c71d79780909b441892c63dfeda98414e147de4cb21bd3f6cd4
+Filename: packages/moalgebry-icons-fluent_1.0.1_all-8ffb5f9b.deb
+Size: 7837142
+MD5sum: 064f384300de050502305cf8321e17ec
+SHA256: 48706281bde3d615f41824028ba810286dd9ce63fdee2aba413d9c8ee94ec219
 
 Package: moalgebry-wallpapers
 Version: 1.0.0
