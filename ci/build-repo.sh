@@ -59,11 +59,28 @@ gzip -9 -k -f "$binary/Packages"
 } > "$out/dists/$suite/Release"
 
 if [[ -n ${APT_SIGNING_KEY:-} ]]; then
-    gpg --batch --yes --local-user "$APT_SIGNING_KEY" --armor --detach-sign \
+    # The key is passphrase protected on purpose: the private key is only ever
+    # present as a CI secret, and a stolen copy is useless without the phrase.
+    # Loopback pinentry lets gpg read the phrase from the environment instead of
+    # asking a terminal that does not exist in CI.
+    signing=(--batch --yes --pinentry-mode loopback --local-user "$APT_SIGNING_KEY")
+    if [[ -n ${APT_SIGNING_KEY_PASSPHRASE:-} ]]; then
+        signing+=(--passphrase "$APT_SIGNING_KEY_PASSPHRASE")
+    fi
+    gpg "${signing[@]}" --armor --detach-sign \
         --output "$out/dists/$suite/Release.gpg" "$out/dists/$suite/Release"
-    gpg --batch --yes --local-user "$APT_SIGNING_KEY" --clearsign \
+    gpg "${signing[@]}" --clearsign \
         --output "$out/dists/$suite/InRelease" "$out/dists/$suite/Release"
     echo "Release signed with $APT_SIGNING_KEY"
+    # A published index whose signature does not verify is worse than no index,
+    # so verify it here with the public keyring the image ships, not the signer's.
+    keyring=${APT_KEYRING:-archive/moalgebry-archive-keyring.gpg}
+    if [[ -f $keyring ]]; then
+        gpg --batch --no-default-keyring --keyring "$keyring" \
+            --verify "$out/dists/$suite/InRelease" >/dev/null 2>&1 \
+            && echo "InRelease verifies against $keyring" \
+            || { echo "InRelease does NOT verify against $keyring" >&2; exit 3; }
+    fi
 else
     echo "WARNING: Release is UNSIGNED. Interim only: an image that trusts this" >&2
     echo "repository without a key can be given packages by anyone who can serve it." >&2

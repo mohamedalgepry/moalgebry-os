@@ -13,35 +13,44 @@ if [[ -z "${MOALGEBRY_REPO_URL:-}" ]]; then
 fi
 
 print_ok "Wiring the moalgebry apt repository ($MOALGEBRY_REPO_URL)..."
+# The keyring ships in the image, from the repository's own archive/ directory,
+# rather than being fetched at install time: the image must not have to trust a
+# network answer about which key to trust.
 keyring=/usr/share/keyrings/moalgebry-archive-keyring.gpg
-if [[ -n "${MOALGEBRY_REPO_KEY_URL:-}" ]]; then
+install -d -m 0755 /usr/share/keyrings
+if [[ -f /root/archive/moalgebry-archive-keyring.gpg ]]; then
+    install -m 0644 /root/archive/moalgebry-archive-keyring.gpg "$keyring"
+elif [[ -n "${MOALGEBRY_REPO_KEY_URL:-}" ]]; then
     curl --fail --show-error --location "$MOALGEBRY_REPO_KEY_URL" |
         sed '1s/^\xEF\xBB\xBF//' | gpg --dearmor > "$keyring"
     judge "Fetch the moalgebry archive keyring"
+else
+    echo "FATAL: no archive keyring to trust the repository with" >&2
+    exit 1
 fi
+judge "Install the moalgebry archive keyring"
 mkdir -p /etc/apt/sources.list.d
-cat > /etc/apt/sources.list.d/moalgebry.sources <<EOF
-Types: deb
-URIs: $MOALGEBRY_REPO_URL
-Suites: ${MOALGEBRY_REPO_SUITE:-stable}
-Components: main
-Architectures: $(dpkg --print-architecture)
-Signed-By: $keyring
-EOF
+# signed-by, never trusted=yes: this key may only vouch for this archive, not
+# for the Ubuntu archive or anything else apt talks to.
+printf 'deb [signed-by=%s] %s %s %s\n' \
+    "$keyring" "$MOALGEBRY_REPO_URL" "${MOALGEBRY_REPO_SUITE:-stable}" main \
+    > /etc/apt/sources.list.d/moalgebry.list
 judge "Write the moalgebry apt source"
 
 # Pin only the names we own to our repository, and nothing else. Ubuntu keeps
 # the default priority for every other package, so a stale copy of an Ubuntu
 # package can never shadow the archive and security updates keep coming from
 # Ubuntu.
-repo_host=$(printf '%s' "$MOALGEBRY_REPO_URL" | sed -E 's#^[a-z]+://([^/:]+).*#\1#')
+# Pin by the archive's own Origin field, not by hostname: Origin comes from the
+# signed Release, so a different server serving our index still matches, and a
+# random host serving something else does not.
 cat > /etc/apt/preferences.d/moalgebry <<EOF
 Package: moalgebry-*
-Pin: origin "$repo_host"
+Pin: origin "Moalgebry"
 Pin-Priority: 1001
 
 Package: moalgebry
-Pin: origin "$repo_host"
+Pin: origin "Moalgebry"
 Pin-Priority: 1001
 EOF
 judge "Write the moalgebry apt pin"

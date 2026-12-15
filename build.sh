@@ -157,6 +157,10 @@ function mount_folders() {
     if [ -d "$SCRIPT_DIR/packages" ]; then
         sudo cp -r "$SCRIPT_DIR/packages" new_building_os/root/packages
     fi
+    # The archive keyring travels with the image, from the same tree.
+    if [ -d "$SCRIPT_DIR/archive" ]; then
+        sudo cp -r "$SCRIPT_DIR/archive" new_building_os/root/archive
+    fi
 }
 
 function setup_apt() {

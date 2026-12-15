@@ -238,10 +238,28 @@ that repository with MOALGEBRY_REPO_URL pointing at wherever the tree is served;
 Ubuntu keeps the base and security, and the pin in `mods/88-moalgebry-repo` makes
 sure only names we own can come from us.
 
-Signing is the open decision: `APT_SIGNING_KEY` makes the script sign `Release`
-and produce `InRelease`, and without it the index is unsigned and the script
-says so loudly. An unsigned index is fine while the only consumer is a
-disposable CI image; it must not be what a shipped image trusts, because anyone
-who can serve the tree could then hand that image packages. The signing key
-needs an owner and a home before release, and that is the user's decision, not
-the builder's.
+Signing is settled: the archive has one dedicated key, passphrase protected,
+whose private half exists only as the repository's CI secrets
+(`APT_SIGNING_KEY`, `APT_SIGNING_KEY_PASSPHRASE`) and never in git or in the
+image. The public key is committed twice: `archive/moalgebry-archive-keyring.gpg`
+is the keyring the image ships at /usr/share/keyrings/moalgebry-archive-keyring.gpg,
+and `archive/public.asc` is the same key in text form for anyone to compare.
+`ci/build-repo.sh` signs Release into Release.gpg and InRelease and then verifies
+InRelease against the committed keyring, so a build with a broken key fails
+instead of publishing an index nothing can check.
+
+The image trusts it with `signed-by=`, never `trusted=yes`, so this key can only
+vouch for this archive. The source line is:
+
+    deb [signed-by=/usr/share/keyrings/moalgebry-archive-keyring.gpg] https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo stable main
+
+`ci/publish-repo.sh` publishes the index and the packages to the `repo` branch of
+this repository, which is what raw.githubusercontent.com serves.
+
+Key: `Moalgebry Archive (package signing) <archive@moalgebry.invalid>`,
+id `E6638D9F5EC19137`,
+fingerprint `54D2AD70A08E949F5BFEA141E6638D9F5EC19137`.
+
+Losing the private key means no further updates for anyone who installed from
+this archive; they would have to re-add a new key by hand. That is why the key id
+and fingerprint are written down here.
