@@ -11,7 +11,7 @@ export SCRIPT_DIR
 
 # What this build was asked for, said out loud in the log. A setting that never
 # reaches the build is invisible otherwise.
-echo "[BUILD] repository='${MOALGEBRY_REPO_URL:-}' ci-install='${MOALGEBRY_CI_INSTALL:-}' ci-showcase='${MOALGEBRY_CI_SHOWCASE:-}'"
+echo "[BUILD] repository='${MOALGEBRY_REPO_URL:-}' ci-install='${MOALGEBRY_CI_INSTALL:-}' ci-showcase='${MOALGEBRY_CI_SHOWCASE:-}' ci-greeter='${MOALGEBRY_CI_GREETER:-}'"
 
 source "$SCRIPT_DIR/shared.sh"
 source "$SCRIPT_DIR/args.sh"
@@ -173,8 +173,9 @@ function mount_folders() {
     sudo cp /tmp/moalgebry-repo.env new_building_os/root/moalgebry-repo.env
     # The install test needs an installer that asks nothing. It is staged only
     # when the builder asks for it, so a shipped image never carries it.
-    printf 'MOALGEBRY_CI_INSTALL=%s\nMOALGEBRY_CI_SHOWCASE=%s\n' \
+    printf 'MOALGEBRY_CI_INSTALL=%s\nMOALGEBRY_CI_SHOWCASE=%s\nMOALGEBRY_CI_GREETER=%s\n' \
         "${MOALGEBRY_CI_INSTALL:-0}" "${MOALGEBRY_CI_SHOWCASE:-0}" \
+        "${MOALGEBRY_CI_GREETER:-0}" \
         > /tmp/moalgebry-ci.env
     sudo cp /tmp/moalgebry-ci.env new_building_os/root/moalgebry-ci.env
     if [ "${MOALGEBRY_CI_INSTALL:-0}" = 1 ] && [ -d "$SCRIPT_DIR/ci/calamares-ci" ]; then
@@ -219,6 +220,7 @@ function apply_anduinos_mods() {
         MOALGEBRY_REPO_SUITE="${MOALGEBRY_REPO_SUITE:-stable}" \
         MOALGEBRY_CI_INSTALL="${MOALGEBRY_CI_INSTALL:-0}" \
         MOALGEBRY_CI_SHOWCASE="${MOALGEBRY_CI_SHOWCASE:-0}" \
+        MOALGEBRY_CI_GREETER="${MOALGEBRY_CI_GREETER:-0}" \
         /root/mods/install_all_mods.sh -
     print_warn "============================================"
     print_warn "   chroot ENV execution completed!"

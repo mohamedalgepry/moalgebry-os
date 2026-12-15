@@ -1,0 +1,27 @@
+name: Login screen frame
+# Run by hand, not on every push: it builds the image with autologin off and
+# photographs the greeter, which is the only way to see what a user sees first.
+on: {workflow_dispatch: {}}
+permissions: {contents: read}
+jobs:
+  greeter:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+    env:
+      MOALGEBRY_CI_GREETER: "1"
+      MOALGEBRY_REPO_URL: https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - name: Build the image
+        run: bash ci/plain-build.sh
+      - name: Upload frames and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: greeter-frames
+          path: |
+            test-screenshots/*
+            test-results/boot/serial.log
+          if-no-files-found: ignore
+          retention-days: 1

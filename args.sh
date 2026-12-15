@@ -170,3 +170,4 @@ export APKG_CERT_NAME_UNUSED="anduinos"
 # The build switches the workflows set. Same rule: an environment value wins.
 export MOALGEBRY_CI_INSTALL="${MOALGEBRY_CI_INSTALL:-0}"
 export MOALGEBRY_CI_SHOWCASE="${MOALGEBRY_CI_SHOWCASE:-0}"
+export MOALGEBRY_CI_GREETER="${MOALGEBRY_CI_GREETER:-0}"

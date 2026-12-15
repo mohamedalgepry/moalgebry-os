@@ -69,6 +69,9 @@ try:
         # A cold boot of a live squashfs under TCG takes minutes, and the moment
         # the session is up varies between runs. Both the picture and the
         # session's own report have to agree before this counts.
+        # The greeter test has no user session, so nothing reports itself on the
+        # serial console: the frame itself is the evidence.
+        greeter = os.environ.get("MOALGEBRY_CI_GREETER") == "1"
         wait = int(os.environ.get("BOOT_WAIT_SECONDS", "900"))
         deadline = time.monotonic() + wait
         attempts = 0
@@ -80,7 +83,7 @@ try:
             if "error" in reply:
                 raise SystemExit(f"screendump failed: {reply['error']}")
             text = serial.read_text(errors="replace") if serial.exists() else ""
-            session_up = "=== shell ===" in text
+            session_up = greeter or "=== shell ===" in text
             colours = pngcheck.distinct_colours(frame)
             print(f"attempt {attempts}: frame {pngcheck.size(frame)} colours {colours} "
                   f"session {'up' if session_up else 'not up'}")

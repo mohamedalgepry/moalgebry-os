@@ -34,19 +34,13 @@ for f in /usr/lib/os-release /etc/os-release; do
 done
 judge "Set the system identity"
 
-# The login screen shows our emblem instead of Ubuntu's, for the greeter and for
-# the lock screen. The greeter reads the gdm dconf database; the lock screen
-# shows the user's avatar, so the live user gets the emblem as theirs.
-print_ok "Putting the emblem on the login screen..."
-install -d -m 0755 /etc/dconf/db/gdm.d /etc/gdm3
-cat > /etc/dconf/db/gdm.d/50-moalgebry <<'EOF'
-[org/gnome/login-screen]
-logo='/usr/share/pixmaps/moalgebry-emblem.svg'
-EOF
-cat > /etc/gdm3/greeter.dconf-defaults <<'EOF'
-[org/gnome/login-screen]
-logo='/usr/share/pixmaps/moalgebry-emblem.svg'
-EOF
+# The login screen's wallpaper and colours come from moalgebry-login-defaults,
+# which writes GDM's own greeter database. The old org/gnome/login-screen "logo"
+# key does not exist in GNOME 50 (branding moved to com.ubuntu.login-screen), so
+# nothing here writes it: the emblem reaches the login screen through the
+# wallpaper. The lock screen shows the user's avatar, so the live user gets the
+# emblem as theirs.
+print_ok "Putting the emblem on the lock screen..."
 if [[ -f /usr/share/icons/hicolor/128x128/apps/moalgebry-emblem.png ]]; then
     install -d -m 0755 /var/lib/AccountsService/icons /var/lib/AccountsService/users
     install -m 0644 /usr/share/icons/hicolor/128x128/apps/moalgebry-emblem.png \
@@ -60,4 +54,4 @@ fi
 if command -v dconf >/dev/null 2>&1; then
     dconf update || true
 fi
-judge "Put the emblem on the login screen"
+judge "Put the emblem on the lock screen"

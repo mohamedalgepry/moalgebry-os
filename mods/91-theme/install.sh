@@ -28,6 +28,9 @@ theme_packages=(
     # either Windows set.
     moalgebry-icons-fluent
     moalgebry-icons-flat
+    # The login screen's own identity. GDM reads a separate dconf database, so
+    # this is its own package rather than keys in the session defaults.
+    moalgebry-login-defaults
     moalgebry-wallpapers
     moalgebry-fonts
     moalgebry-desktop-defaults

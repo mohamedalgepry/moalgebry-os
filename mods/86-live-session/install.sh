@@ -39,6 +39,18 @@ TimedLoginEnable=false
 EOF
 judge "Enable automatic login"
 
+# Test-only: an image that stops at the greeter, so the login screen can be
+# photographed. Autologin is off, nothing else changes.
+if grep -qs '^MOALGEBRY_CI_GREETER=1$' /root/moalgebry-ci.env; then
+    print_ok "Test-only: disabling automatic login so the greeter stays up..."
+    cat > /etc/gdm3/custom.conf <<'EOF'
+[daemon]
+AutomaticLoginEnable=false
+TimedLoginEnable=false
+EOF
+    judge "Disable automatic login for the greeter test"
+fi
+
 print_ok "Setting the live hostname..."
 echo moalgebry-live > /etc/hostname
 judge "Set the live hostname"
