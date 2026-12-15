@@ -167,6 +167,14 @@ function mount_folders() {
         "${MOALGEBRY_REPO_URL:-}" "${MOALGEBRY_REPO_SUITE:-stable}" \
         > /tmp/moalgebry-repo.env
     sudo cp /tmp/moalgebry-repo.env new_building_os/root/moalgebry-repo.env
+    # The install test needs an installer that asks nothing. It is staged only
+    # when the builder asks for it, so a shipped image never carries it.
+    printf 'MOALGEBRY_CI_INSTALL=%s\n' "${MOALGEBRY_CI_INSTALL:-0}" \
+        > /tmp/moalgebry-ci.env
+    sudo cp /tmp/moalgebry-ci.env new_building_os/root/moalgebry-ci.env
+    if [ "${MOALGEBRY_CI_INSTALL:-0}" = 1 ] && [ -d "$SCRIPT_DIR/ci/calamares-ci" ]; then
+        sudo cp -r "$SCRIPT_DIR/ci/calamares-ci" new_building_os/root/calamares-ci
+    fi
 }
 
 function setup_apt() {

@@ -54,6 +54,20 @@ Size: 2180
 MD5sum: 3caa66e8cfaabecfce8f4f1df964aaf3
 SHA256: c09eb40b054fdad0864bf7f9deeba090795106e782e8308ce13967f5bfa9160c
 
+Package: moalgebry-icons-flat
+Version: 1.0.2
+Architecture: all
+Maintainer: Moalgebry OS <packages@moalgebry.os>
+Section: x11
+Priority: optional
+Depends: moalgebry-icons-fluent
+Installed-Size: 476
+Description: Moalgebry flat colourful icon theme, inheriting Moalgebry-Fluent
+Filename: packages/moalgebry-icons-flat_1.0.2_all-e58f4492.deb
+Size: 18350
+MD5sum: 7dc03a1bb764eabe85511f5259b867bb
+SHA256: 9f890e63f3cdd06c5165370242ff750fc57ddcdcad3a5760aa4ba70e0966233a
+
 Package: moalgebry-icons-fluent
 Version: 1.0.1
 Architecture: all

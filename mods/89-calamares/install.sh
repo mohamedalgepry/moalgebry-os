@@ -41,3 +41,23 @@ judge "Install the Moalgebry Calamares settings"
 # package owns. The live session starts it through the desktop entry the
 # framework ships; no autostart file of ours is needed.
 print_ok "Calamares configured with our branding and our install flow."
+
+# Test-only: the same installer with no questions, so ci/plain-install.py can
+# install the image without a person at the keyboard. Only present when the
+# builder set MOALGEBRY_CI_INSTALL=1, which never happens for a shipped image.
+if grep -qs '^MOALGEBRY_CI_INSTALL=1$' /root/moalgebry-ci.env; then
+    print_ok "Installing the test-only unattended install configuration..."
+    rm -rf /etc/calamares-ci
+    cp -r /etc/calamares /etc/calamares-ci
+    cp -r /root/calamares-ci/. /etc/calamares-ci/
+    install -m 0755 /root/calamares-ci/run-install.sh /usr/local/bin/moalgebry-ci-install
+    cat > /etc/xdg/autostart/moalgebry-ci-install.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Moalgebry CI install
+Exec=sudo -n /usr/local/bin/moalgebry-ci-install
+X-GNOME-Autostart-enabled=true
+NoDisplay=true
+EOF
+    judge "Install the test-only install configuration"
+fi

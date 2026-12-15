@@ -11,6 +11,11 @@ if [[ ${1:-} == --check ]]; then
     echo 'Static checks passed; no ISO or VM was run.'
     exit 0
 fi
+build_only=0
+if [[ ${1:-} == --build-only ]]; then
+    build_only=1
+    shift
+fi
 [[ $# == 0 && ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]] || {
     echo 'Run this build only on a disposable GitHub-hosted runner.' >&2; exit 2;
 }
@@ -53,6 +58,11 @@ for package in snapd flatpak; do
 done
 
 mkdir -p test-results test-screenshots
+if [[ $build_only == 1 ]]; then
+    echo "build-only: $iso"
+    echo "ISO_PATH=$iso" >> "${GITHUB_ENV:-/dev/null}"
+    exit $failures
+fi
 if ! python3 ci/plain-boot.py "$iso" test-results/boot 2>&1 | tee test-results/boot.log; then
     failures=$((failures + 1))
 fi

@@ -1,0 +1,30 @@
+name: Install and boot from disk
+on: {push: {branches: [ubuntu-base]}}
+permissions: {contents: read}
+jobs:
+  install:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+    env:
+      # The installer in this image asks nothing: the test drives it end to end
+      # and the image is thrown away with the runner.
+      MOALGEBRY_CI_INSTALL: "1"
+      MOALGEBRY_REPO_URL: https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - name: Build the image
+        run: bash ci/plain-build.sh --build-only
+      - name: Install onto a disposable disk and boot it
+        run: python3 ci/plain-install.py "$ISO_PATH" test-results/install
+      - name: Upload frames and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: install-frames
+          path: |
+            test-results/install/*.png
+            test-results/install/serial.log
+            test-results/install/qemu.log
+          if-no-files-found: ignore
+          retention-days: 1
