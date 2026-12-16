@@ -186,11 +186,31 @@ try:
         "0.755,0.845", "0.830,0.845",
     )
 
+    def press_alt(sender, key, label):
+        """Alt plus a letter: the button's own mnemonic, which does not move.
+
+        The installer's buttons carry mnemonics - &Next, &Install - so Alt+N and
+        Alt+I reach them wherever the footer has drifted to. This is the way to
+        press a button that cannot be found by its coordinates.
+        """
+        reply = sender({"execute": "send-key", "arguments": {"keys": [
+            {"type": "qcode", "data": "alt_l"},
+            {"type": "qcode", "data": key}]}})
+        print(f"forward button: Alt+{key.upper()} ({label}) -> {reply.get('error') or 'sent'}")
+        time.sleep(1.5)
+
     def click_next(sender, nudge=0):
-        """Click where the installer's forward button is, trying each place it
-        has been seen until one of them starts the install."""
+        """Start the install, by mnemonic first and by position second.
+
+        The footer moves with the page and with how tall the summary is, and two
+        runs were lost to one guessed coordinate. Alt+I is the Install button's
+        own accelerator and Alt+N the Next button's, so they land wherever the
+        button is; the coordinate is kept only as a last resort.
+        """
+        press_alt(sender, "i", "Install")
+        press_alt(sender, "n", "Next")
         spot = FORWARD_CANDIDATES[nudge % len(FORWARD_CANDIDATES)]
-        print(f"forward button: trying {spot}")
+        print(f"forward button: also clicking {spot}")
         click_at(sender, spot)
 
     # 1. The live desktop has to come up before the installer can be trusted to.
