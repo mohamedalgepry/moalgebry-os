@@ -250,9 +250,30 @@ if [ -e /etc/moalgebry-showcase ]; then
     }
     hold_window() { sleep 25; }
 
+    # The screen blanks after a few idle minutes, and a blanked screen is a black
+    # picture: settings.png came back as a single colour while the window tree
+    # taken at the same moment listed Settings mapped at 1030x690. Keeping the
+    # display awake is done here, before the first picture, not at the end.
+    as_live gsettings set org.gnome.desktop.session idle-delay 0 >/dev/null 2>&1 || true
+    as_live gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type nothing >/dev/null 2>&1 || true
+    as_live xset s off -dpms >/dev/null 2>&1 || true
+
     # Our own welcome window: the second milestone has to open from a real
     # session and look like ours, not like a terminal.
-    as_live /usr/local/bin/moalgebry-welcome &
+    echo "--- welcome before launch ---"
+    ps -u live -o pid,etime,cmd --no-headers | grep -i 'moalgebry-welcome' | grep -v grep || echo "(none running)"
+    pkill -u live -f moalgebry-welcome || true
+    sleep 2
+    # A window that never appears has to say where it stopped. The watchdog dumps
+    # every thread's stack after 45s and exits, so the console shows whether the
+    # app reached its main loop without a window or is stuck inside a call.
+    as_live env PYTHONUNBUFFERED=1 timeout 120 python3 -c '
+import faulthandler, sys
+faulthandler.dump_traceback_later(45, repeat=False)
+sys.argv = ["moalgebry-welcome"]
+path = "/usr/local/bin/moalgebry-welcome"
+exec(compile(open(path).read(), path, "exec"))
+' 2>&1 | tail -60 &
     welcome_pid=$!
     wait_window 'moalgebry|welcome' 120 \
         || ps -u live -o pid,stat,etime,cmd --no-headers | grep -i welcome | grep -v grep
@@ -279,7 +300,10 @@ if [ -e /etc/moalgebry-showcase ]; then
     sleep 3
     # The software store, to see which sources it actually shows in this image.
     as_live gnome-software &
-    wait_window 'software' 180
+    wait_window 'software' 300 \
+        || { echo "--- gnome-software process ---"; \
+             ps -u live -o pid,etime,cmd --no-headers | grep -i software | grep -v grep; \
+             journalctl -b -o cat --no-pager | grep -i 'gnome-software' | tail -20; }
     echo "=== software shown ==="
     hold_window
     pkill -u live -f gnome-software || true
