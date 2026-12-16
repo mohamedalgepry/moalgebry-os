@@ -57,12 +57,13 @@ enabled-extensions=['dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell
 show-apps-button=false
 panel-position='BOTTOM'
 panel-size=44
-# The taskbar sits in the middle of the bar rather than against the left edge, and
-# ArcMenu's button is added to the same centre box (position-in-panel below), so
-# Start and the running apps are centred together as one group. The clock and the
-# status icons stay at the right. This is Dash to Panel's own element layout, per
-# monitor, in the form it stores it.
-panel-element-positions='{"0":[{"element":"showAppsButton","visible":false,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"stackedTL"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"centerBox","visible":true,"position":"stackedBR"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":true,"position":"stackedBR"}]}'
+# The centre box and the taskbar are given the same position and listed next to
+# each other, so Dash to Panel treats them as one group and centres the pair on the
+# monitor: ArcMenu's button lives in the centre box, so Start ends up at the left
+# edge of the running apps rather than alone at the far left or off to the right,
+# which is where it landed when the centre box was still on the right. The clock
+# and the status icons stay at the right.
+panel-element-positions='{"0":[{"element":"showAppsButton","visible":false,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"stackedTL"},{"element":"centerBox","visible":true,"position":"centerMonitor"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":true,"position":"stackedBR"}]}'
 
 [org/gnome/shell/extensions/arcmenu]
 # 'redmond' is the Windows 10 shape: the app list and tiles, with the power

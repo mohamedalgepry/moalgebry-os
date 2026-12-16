@@ -148,14 +148,25 @@ try:
         # click opens the power control inside it, so the frames show the thing he
         # asked for rather than a claim that it works.
         if os.environ.get("STARTMENU_FRAMES") == "1":
+            # Super first, because that is how he will open it, and a click on the
+            # button second, because a key that no one grabs is not evidence that
+            # the menu cannot open.
             send({"execute": "send-key",
                   "arguments": {"keys": [{"type": "qcode", "data": "meta_l"}]}})
             time.sleep(8)
+            key_frame = out / "startmenu-key.png"
+            send({"execute": "screendump",
+                  "arguments": {"filename": str(key_frame), "format": "png"}})
+            print(f"startmenu-key: {pngcheck.size(key_frame)} {pngcheck.distinct_colours(key_frame)} colours")
+
+            click_at(send, os.environ.get("START_CLICK", "0.40,0.985"))
+            time.sleep(6)
             menu = out / "startmenu.png"
             send({"execute": "screendump",
                   "arguments": {"filename": str(menu), "format": "png"}})
             print(f"startmenu: {pngcheck.size(menu)} {pngcheck.distinct_colours(menu)} colours")
-            click_at(send, os.environ.get("POWER_CLICK", "0.10,0.93"))
+
+            click_at(send, os.environ.get("POWER_CLICK", "0.38,0.90"))
             time.sleep(6)
             power = out / "startmenu-power.png"
             send({"execute": "screendump",
