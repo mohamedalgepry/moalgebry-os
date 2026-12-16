@@ -152,7 +152,10 @@ try:
             if name == "lock-screen.png":
                 send({"execute": "send-key",
                       "arguments": {"keys": [{"type": "qcode", "data": "spc"}]}})
-            time.sleep(8)
+            # The guest holds the window open for 25s after announcing it, so a
+            # short settle here lands the frame while the window is up rather
+            # than after the guest has closed it.
+            time.sleep(5)
             target = out / name
             send({"execute": "screendump",
                   "arguments": {"filename": str(target), "format": "png"}})

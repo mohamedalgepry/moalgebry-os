@@ -222,80 +222,86 @@ echo "=== end report ==="
 # serial console so the harness knows when to take the picture.
 if [ -e /etc/moalgebry-showcase ]; then
     sleep 5
+    # Each step below has the same shape: start the program, wait until its
+    # window is really on the screen, announce it, then hold it there. The
+    # picture is taken after the announcement, so a window killed the moment it
+    # is announced is photographed as an empty desktop, which is what the last
+    # run's frames were: the window tree at the end shows Settings mapped at
+    # 1030x690 while settings.png shows no window at all.
+    as_live() {
+        sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+            DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" "$@"
+    }
+    window_tree() {
+        as_live xwininfo -root -tree 2>/dev/null
+    }
+    wait_window() {
+        pattern="$1"; limit="${2:-120}"; waited=0
+        while [ "$waited" -lt "$limit" ]; do
+            hit=$(window_tree | grep -iE "$pattern" | head -2)
+            if [ -n "$hit" ]; then
+                echo "window up after ${waited}s: $(echo "$hit" | head -1)"
+                return 0
+            fi
+            sleep 5; waited=$((waited + 5))
+        done
+        echo "no window matched /$pattern/ within ${limit}s"
+        return 1
+    }
+    hold_window() { sleep 25; }
+
     # Our own welcome window: the second milestone has to open from a real
     # session and look like ours, not like a terminal.
-    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
-        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-        /usr/local/bin/moalgebry-welcome &
-    sleep 30
+    as_live /usr/local/bin/moalgebry-welcome &
+    welcome_pid=$!
+    wait_window 'moalgebry|welcome' 120 \
+        || ps -u live -o pid,stat,etime,cmd --no-headers | grep -i welcome | grep -v grep
     echo "=== welcome shown ==="
-    # If it failed, its own words are on this console rather than discarded.
-    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
-        xwininfo -root -tree 2>/dev/null | grep -iE 'moalgebry|welcome' || echo "(no welcome window in the tree)"
+    hold_window
+    kill "$welcome_pid" 2>/dev/null || true
     pkill -u live -f moalgebry-welcome || true
     sleep 3
-    # Settings > Appearance, which is where he asked for the dark switch, the
-    # icon set and the wallpaper to be reachable without us.
-    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
-        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-        gnome-control-center appearance &
-    sleep 30
+    # Settings, which is where he asked for the dark switch, the icon set and the
+    # wallpaper to be reachable without us. GNOME 50 does not keep the old
+    # "appearance" panel id, so the list it accepts is printed rather than
+    # guessed at again.
+    echo "--- control center panels ---"
+    as_live gnome-control-center --list 2>&1 | head -40 || true
+    as_live gnome-control-center background &
+    sleep 20
+    if ! window_tree | grep -qi control; then
+        as_live gnome-control-center appearance &
+    fi
+    wait_window 'control' 120
     echo "=== settings shown ==="
+    hold_window
     pkill -u live -f gnome-control-center || true
     sleep 3
     # The software store, to see which sources it actually shows in this image.
-    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
-        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-        gnome-software &
-    sleep 60
+    as_live gnome-software &
+    wait_window 'software' 180
     echo "=== software shown ==="
+    hold_window
     pkill -u live -f gnome-software || true
     sleep 3
-    # GNOME 50 keeps About inside the System panel; the old standalone id is kept
-    # as a second attempt. Whatever it says on stderr goes to the serial console,
-    # because a control center that starts and draws nothing has to explain
-    # itself rather than leave a blank desktop in the artifact.
-    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
-        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-        gnome-control-center system &
-    about_pid=$!
-    sleep 20
-    if command -v xwininfo >/dev/null 2>&1 && \
-        ! sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" xwininfo -root -tree 2>/dev/null | grep -qi 'control'; then
-        echo "no control center window after the System panel; trying info-overview"
-        kill "$about_pid" 2>/dev/null || true
-        sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
-            DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-            gnome-control-center info-overview &
-        about_pid=$!
-    fi
-    sleep 20
+    # About lives in the System panel on GNOME 50.
+    as_live gnome-control-center system &
+    wait_window 'control' 120
     echo "=== about shown ==="
-    # What the screen actually contains, so a window that never mapped can be
-    # told apart from one that is simply off screen.
-    command -v xwininfo >/dev/null 2>&1 && \
-        sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" xwininfo -root -tree 2>&1 | head -20
-    true
-    echo "about pid $about_pid still running: $(ps -p "$about_pid" >/dev/null 2>&1 && echo yes || echo no)"
-    kill "$about_pid" 2>/dev/null || true
+    hold_window
+    pkill -u live -f gnome-control-center || true
     sleep 5
     # A blanked display is a black frame. Keep the screen awake so the lock
     # screen can actually be photographed.
-    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
-        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-        gsettings set org.gnome.desktop.session idle-delay 0 >/dev/null 2>&1 || true
-    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
-        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-        gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type nothing >/dev/null 2>&1 || true
-    # Lock through the session's own bus, as the session's own user.
-    sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
-        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-        gdbus call --session --dest org.gnome.ScreenSaver \
+    as_live gsettings set org.gnome.desktop.session idle-delay 0 >/dev/null 2>&1 || true
+    as_live gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type nothing >/dev/null 2>&1 || true
+    as_live gdbus call --session --dest org.gnome.ScreenSaver \
         --object-path /org/gnome/ScreenSaver \
         --method org.gnome.ScreenSaver.Lock >/dev/null 2>&1 \
         || loginctl lock-sessions || true
-    sleep 5
+    sleep 8
     echo "=== locked ==="
+    sleep 10
 fi
 # Test-only: run the unattended install from here, because this report is the
 # one thing the session is known to run. The installer announces itself on the
