@@ -61,13 +61,25 @@ cmd += [
     "-device", "virtio-keyboard-pci", "-device", "virtio-tablet-pci",
 ]
 def click_at(sender, fractions):
-    """Click at a fraction of the screen, e.g. "0.10,0.93", in absolute units."""
+    """Move the pointer, then press, as two separate events.
+
+    Sent as one batch, the motion and the press were coalesced and only the motion
+    landed: the pointer hovered (the last frame shows a Files tooltip under it) and
+    nothing was ever clicked. A short gap between the two gives the guest a chance to
+    process the move before the button goes down.
+    """
     fx, fy = (float(part) for part in fractions.split(","))
     x, y = int(fx * 32767), int(fy * 32767)
     sender({"execute": "input-send-event", "arguments": {"events": [
         {"type": "abs", "data": {"axis": "x", "value": x}},
         {"type": "abs", "data": {"axis": "y", "value": y}},
+    ]}})
+    time.sleep(0.4)
+    sender({"execute": "input-send-event", "arguments": {"events": [
         {"type": "btn", "data": {"down": True, "button": "left"}},
+    ]}})
+    time.sleep(0.12)
+    sender({"execute": "input-send-event", "arguments": {"events": [
         {"type": "btn", "data": {"down": False, "button": "left"}},
     ]}})
 

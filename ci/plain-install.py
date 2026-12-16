@@ -122,13 +122,23 @@ try:
         return serial.read_text(errors="replace")
 
     def click_at(sender, fractions):
-        """Click at a fraction of the screen, e.g. "0.33,0.44", in absolute units."""
+        """Move the pointer, then press, as two separate events.
+
+        Sent as one batch, the motion and the press were coalesced and only the
+        motion landed, so the pointer hovered and nothing was clicked.
+        """
         fx, fy = (float(part) for part in fractions.split(","))
         x, y = int(fx * 32767), int(fy * 32767)
         sender({"execute": "input-send-event", "arguments": {"events": [
             {"type": "abs", "data": {"axis": "x", "value": x}},
             {"type": "abs", "data": {"axis": "y", "value": y}},
+        ]}})
+        time.sleep(0.4)
+        sender({"execute": "input-send-event", "arguments": {"events": [
             {"type": "btn", "data": {"down": True, "button": "left"}},
+        ]}})
+        time.sleep(0.12)
+        sender({"execute": "input-send-event", "arguments": {"events": [
             {"type": "btn", "data": {"down": False, "button": "left"}},
         ]}})
 
