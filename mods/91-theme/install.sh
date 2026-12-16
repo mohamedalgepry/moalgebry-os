@@ -222,109 +222,72 @@ echo "=== end report ==="
 # serial console so the harness knows when to take the picture.
 if [ -e /etc/moalgebry-showcase ]; then
     sleep 5
-    # Each step below has the same shape: start the program, wait until its
-    # window is really on the screen, announce it, then hold it there. The
-    # picture is taken after the announcement, so a window killed the moment it
-    # is announced is photographed as an empty desktop, which is what the last
-    # run's frames were: the window tree at the end shows Settings mapped at
-    # 1030x690 while settings.png shows no window at all.
+    # Every window photographed below is started as a Wayland client of the live
+    # session, not as an X client on :0. The difference is visible in the frames:
+    # launched through Xwayland the windows map with the right size and are never
+    # painted, and the shell marks them unresponsive five seconds later, which is
+    # what "Welcome to Moalgebry is not responding" over an empty desktop was.
+    wayland_socket=$(ls /run/user/1000/wayland-* 2>/dev/null | head -1)
     as_live() {
-        sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
-            DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" "$@"
+        sudo -u live env \
+            XDG_RUNTIME_DIR=/run/user/1000 \
+            WAYLAND_DISPLAY="$(basename "${wayland_socket:-wayland-0}")" \
+            DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+            "$@"
     }
-    window_tree() {
-        as_live xwininfo -root -tree 2>/dev/null
+    echo "--- showcase environment ---"
+    printf 'wayland socket: %s\n' "${wayland_socket:-none}"
+    printf 'session type: %s\n' "$(loginctl show-session "$(loginctl list-sessions --no-legend | awk '$3=="live"{print $1; exit}')" -p Type --value 2>/dev/null)"
+    show() {
+        name="$1"; wait_for="$2"; shift 2
+        "$@" &
+        pid=$!
+        sleep "$wait_for"
+        echo "=== $name shown ==="
+        sleep 25
+        kill "$pid" 2>/dev/null || true
+        sleep 4
     }
-    wait_window() {
-        pattern="$1"; limit="${2:-120}"; waited=0
-        while [ "$waited" -lt "$limit" ]; do
-            hit=$(window_tree | grep -iE "$pattern" | head -2)
-            if [ -n "$hit" ]; then
-                echo "window up after ${waited}s: $(echo "$hit" | head -1)"
-                return 0
-            fi
-            sleep 5; waited=$((waited + 5))
-        done
-        echo "no window matched /$pattern/ within ${limit}s"
-        return 1
-    }
-    hold_window() { sleep 25; }
 
     # The screen blanks after a few idle minutes, and a blanked screen is a black
-    # picture: settings.png came back as a single colour while the window tree
-    # taken at the same moment listed Settings mapped at 1030x690. Keeping the
-    # display awake is done here, before the first picture, not at the end.
+    # picture. This goes on before the first picture, not after the last.
     as_live gsettings set org.gnome.desktop.session idle-delay 0 >/dev/null 2>&1 || true
     as_live gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type nothing >/dev/null 2>&1 || true
-    as_live xset s off -dpms >/dev/null 2>&1 || true
 
-    # Our own welcome window: the second milestone has to open from a real
-    # session and look like ours, not like a terminal.
     echo "--- welcome before launch ---"
     ps -u live -o pid,etime,cmd --no-headers | grep -i 'moalgebry-welcome' | grep -v grep || echo "(none running)"
     pkill -u live -f moalgebry-welcome || true
     sleep 2
-    # A window that never appears has to say where it stopped. The watchdog dumps
-    # every thread's stack after 45s and exits, so the console shows whether the
-    # app reached its main loop without a window or is stuck inside a call.
+    # The watchdog stays: if the window never appears again, its stack says why
+    # rather than leaving a blank desktop to be interpreted.
     as_live env PYTHONUNBUFFERED=1 timeout 120 python3 -c '
 import faulthandler, sys
 faulthandler.dump_traceback_later(45, repeat=False)
 sys.argv = ["moalgebry-welcome"]
 path = "/usr/local/bin/moalgebry-welcome"
 exec(compile(open(path).read(), path, "exec"))
-' 2>&1 | tail -60 &
+' 2>&1 | tail -40 &
     welcome_pid=$!
-    wait_window 'moalgebry|welcome' 120 \
-        || ps -u live -o pid,stat,etime,cmd --no-headers | grep -i welcome | grep -v grep
+    sleep 25
     echo "=== welcome shown ==="
-    hold_window
+    sleep 25
     kill "$welcome_pid" 2>/dev/null || true
     pkill -u live -f moalgebry-welcome || true
-    sleep 3
-    # Settings, which is where he asked for the dark switch, the icon set and the
-    # wallpaper to be reachable without us. GNOME 50 does not keep the old
-    # "appearance" panel id, so the list it accepts is printed rather than
-    # guessed at again.
-    # Which program owns the first-run window, so it is named rather than guessed
-    # from its picture, and whether the suppression actually held.
+    sleep 4
+
+    # Which program owns the first-run window, and whether the suppression held.
     echo "--- first-run processes ---"
-    ps -u live -o pid,cmd --no-headers | grep -iE 'initial-setup|tour|welcome' | grep -v grep || echo "(none)"
-    ls /etc/xdg/autostart/*.desktop 2>/dev/null | tr '\n' ' '; echo
-    ls /etc/systemd/user/ 2>/dev/null | tr '\n' ' '; echo
+    ps -u live -o pid,cmd --no-headers | grep -iE 'initial-setup|tour' | grep -v grep || echo "(none)"
     echo "--- control center panels ---"
     as_live gnome-control-center --list 2>&1 | head -40 || true
-    as_live gnome-control-center background &
-    sleep 20
-    if ! window_tree | grep -qi control; then
-        as_live gnome-control-center appearance &
-    fi
-    wait_window 'control' 120
-    echo "=== settings shown ==="
-    hold_window
-    pkill -u live -f gnome-control-center || true
-    sleep 3
-    # The software store, to see which sources it actually shows in this image.
-    as_live gnome-software &
-    wait_window 'software' 300 \
-        || { echo "--- gnome-software process ---"; \
-             ps -u live -o pid,etime,cmd --no-headers | grep -i software | grep -v grep; \
-             journalctl -b -o cat --no-pager | grep -i 'gnome-software' | tail -20; }
-    echo "=== software shown ==="
-    hold_window
-    pkill -u live -f gnome-software || true
-    sleep 3
-    # About lives in the System panel on GNOME 50.
-    as_live gnome-control-center system &
-    wait_window 'control' 120
-    echo "=== about shown ==="
-    hold_window
-    pkill -u live -f gnome-control-center || true
-    sleep 5
+
+    show settings 40 gnome-control-center background
+    show software 150 gnome-software
+    show about 40 gnome-control-center system
+
     # A blanked display is a black frame. Keep the screen awake so the lock
     # screen can actually be photographed.
     as_live gsettings set org.gnome.desktop.session idle-delay 0 >/dev/null 2>&1 || true
-    as_live gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type nothing >/dev/null 2>&1 || true
     as_live gdbus call --session --dest org.gnome.ScreenSaver \
         --object-path /org/gnome/ScreenSaver \
         --method org.gnome.ScreenSaver.Lock >/dev/null 2>&1 \
