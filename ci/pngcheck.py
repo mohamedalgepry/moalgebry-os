@@ -168,50 +168,41 @@ def accent_centroid(path, y_from_fraction=0.96):
 
     The Start button carries the emblem, which is the only cyan in the panel, so
     finding the accent finds the button without anyone guessing coordinates.
+
+    Leftmost cluster, not the average of everything cyan: once the welcome window
+    was open, its running entry in the taskbar carried the same emblem, and the
+    average of the two emblems landed between them - on empty panel, so the click
+    did nothing and the run had no Start menu.
     """
-    if not rows(path):
-        return None
     data = list(rows(path))
     if not data:
         return None
-    height = data[-1][0] + 1
-    width = len(data[0][1]) // data[0][2]
-    start = int(height * y_from_fraction)
-    xs, ys = [], []
+    height = len(data)
+    first = int(height * y_from_fraction)
+    columns = {}
     for y, line, channels in data:
-        if y < start:
+        if y < first:
             continue
-        for x in range(width):
-            i = x * channels
-            r, g, b = line[i], line[i + 1], line[i + 2]
-            # Only the emblem's own colour: the panel is translucent, so a loose
-            # test matches the whole strip and its centroid lands in the middle of
-            # the screen, which is where two clicks went instead of the button.
-            if r < 80 and g > 190 and b > 210:
-                xs.append(x)
-                ys.append(y)
-    if not xs:
+        for x in range(0, len(line), channels):
+            r, g, b = line[x], line[x + 1], line[x + 2]
+            # Our accent is a saturated cyan: strong blue and green, weak red.
+            if b > 180 and g > 140 and r < 120:
+                columns.setdefault(x // channels, []).append(y)
+    if not columns:
         return None
-    return (sum(xs) / len(xs) / width, sum(ys) / len(ys) / height)
-
-
-def changed_fraction(a, b, step=8):
-    """How much of the picture changed between two frames, as a fraction 0..1.
-
-    A dropdown that opened changes a visible block of the screen; a pointer that
-    moved changes a few pixels. Comparing the two frames is how the harness tells
-    "the click did nothing" from "the click opened the thing" without anyone
-    looking at the picture during the run.
-    """
-    ra, rb = rows(a), rows(b)
-    if not ra or not rb:
-        return 0.0
-    total = changed = 0
-    for (ya, la, ca), (_yb, lb, cb) in zip(ra, rb):
-        if ca != cb:
-            return 0.0
-        for x in range(0, len(la), ca * step):
-            total += 1
-            if la[x:x + ca] != lb[x:x + cb]:
-                changed += 1
-    return changed / total if total else 0.0
+    xs = sorted(columns)
+    # Group the hits into clusters that are close together, then take the first.
+    clusters = [[xs[0]]]
+    for x in xs[1:]:
+        if x - clusters[-1][-1] <= 40:
+            clusters[-1].append(x)
+        else:
+            clusters.append([x])
+    cluster = clusters[0]
+    ys = [y for x in cluster for y in columns[x]]
+    # The frame's own width, not the rightmost cyan pixel: dividing by that put
+    # the button at 0.41 of the width when it sits at 0.38.
+    _y, first_line, channels = data[0]
+    width = (len(first_line) // channels) or 1
+    height_total = height or 1
+    return (sum(cluster) / len(cluster) / width, sum(ys) / len(ys) / height_total)

@@ -205,6 +205,10 @@ class WelcomeWindow(Adw.ApplicationWindow):
         manager = Adw.StyleManager.get_default()
         self.apply_scheme(manager)
         manager.connect("notify::dark", lambda *_: self.apply_scheme(manager))
+        # And the setting changing under us, which is how the appearance switch in
+        # this window and in Settings both take effect immediately.
+        Gio.Settings.new("org.gnome.desktop.interface").connect(
+            "changed::color-scheme", lambda *_: self.apply_scheme(manager))
 
         header = Adw.HeaderBar()
         header.set_show_title(False)
@@ -240,7 +244,14 @@ class WelcomeWindow(Adw.ApplicationWindow):
 
     # ---- scheme -------------------------------------------------------
     def apply_scheme(self, manager):
-        if manager.get_dark():
+        # The style manager answers through the desktop portal, and on a first
+        # boot it can answer "light" before the portal has published anything: one
+        # run photographed this window white on a dark desktop. The setting itself
+        # is right there, so it is read directly and either source saying dark is
+        # enough.
+        interface = Gio.Settings.new("org.gnome.desktop.interface")
+        dark = manager.get_dark() or interface.get_string("color-scheme") == "prefer-dark"
+        if dark:
             self.remove_css_class("light")
         else:
             self.add_css_class("light")

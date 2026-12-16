@@ -171,6 +171,10 @@ gtk-theme='${MOALGEBRY_GTK_THEME:-Moalgebry}'
 icon-theme='${MOALGEBRY_ICON_THEME:-Moalgebry-Fluent}'
 cursor-theme='${MOALGEBRY_CURSOR_THEME:-Adwaita}'
 color-scheme='${MOALGEBRY_COLOR_SCHEME:-prefer-dark}'
+# libadwaita takes switches, selections and focus rings from the desktop's accent
+# setting, not from the accent colour in our stylesheet. Nobody had ever set it,
+# so every switch in our own apps was Ubuntu's orange.
+accent-color='teal'
 
 [org/gnome/shell]
 # Ubuntu's own dock is on by default and would draw a second dock down the left
@@ -268,6 +272,11 @@ echo "=== gdm ==="
 journalctl -b -u gdm -o cat --no-pager | tail -30 || true
 echo "=== gnome-shell log ==="
 journalctl -b -o cat --no-pager | grep -iE 'gnome-shell|js error|extension' | tail -40 || true
+echo "=== what the session thinks the desktop looks like ==="
+for key in color-scheme accent-color gtk-theme icon-theme font-name; do
+    printf '%s: %s\n' "$key" \
+        "$(sudo -u live env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus dconf read "/org/gnome/desktop/interface/$key" 2>&1 | head -1)"
+done
 echo "=== dash-to-panel settings ==="
 # The values the session actually has, not the defaults we wrote: if the panel is
 # laid out wrong at some screen size, the first question is which numbers it used.
