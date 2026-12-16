@@ -28,19 +28,20 @@ qmp = out / "qmp-install.sock"
 serial = out / "serial.log"
 serial.write_text("")
 log = (out / "qemu.log").open("wb")
-cmd = [
+# The machine, the disk and the inputs are the same for the install and for the
+# boot from the installed disk; only what it boots from changes. They are two
+# separate QEMU processes because the install one runs with -no-reboot, and a
+# guest reset then ends QEMU instead of rebooting into the new system - which is
+# what happened the first time an install ever completed: rc=0, the ISO ejected,
+# and the harness lost the machine mid-handover.
+common = [
     "qemu-system-x86_64", "-machine", "q35", "-accel", "tcg,thread=multi",
     # An install is heavier than a desktop: Calamares, unpackfs and the live
     # session at once. The desktop check runs in 4 GB; this gets 6.
     "-m", "6144", "-smp", "2", "-nodefaults",
     "-drive", f"file={disk},format=raw,if=virtio",
-    "-cdrom", str(iso),
-    "-boot", "d", "-vga", "std",
+    "-vga", "std",
     "-display", "none",
-    # A guest that resets itself must not look like a slow install: with this
-    # QEMU exits and the reason is in its log.
-    "-no-reboot",
-    "-qmp", f"unix:{qmp},server=on,wait=off",
     "-serial", "file:" + str(serial),
     # -nodefaults also removes the PS/2 keyboard and mouse, so every key this
     # harness sent went nowhere: the install pages never advanced and the lock
@@ -48,6 +49,8 @@ cmd = [
     # absolute pointer events somewhere to land.
     "-device", "virtio-keyboard-pci", "-device", "virtio-tablet-pci",
 ]
+cmd = common + ["-cdrom", str(iso), "-boot", "d", "-no-reboot",
+                "-qmp", f"unix:{qmp},server=on,wait=off"]
 def type_text(sender, text):
     """Type lower-case text and spaces into the focused field."""
     keys = []
@@ -62,24 +65,22 @@ def type_text(sender, text):
         sender({"execute": "send-key", "arguments": {"keys": [key]}})
         time.sleep(0.05)
 
-process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
-
-
-
-try:
+def start(args, socket_path):
+    """Start QEMU and return its process and a sender for its control socket."""
+    proc = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT)
     deadline = time.monotonic() + 120
-    while not qmp.exists() and time.monotonic() < deadline:
-        if process.poll() is not None:
+    while not socket_path.exists() and time.monotonic() < deadline:
+        if proc.poll() is not None:
             log.flush()
             print((out / "qemu.log").read_text(errors="replace")[-4000:])
-            raise SystemExit(f"QEMU exited before its control socket appeared (rc={process.returncode})")
+            raise SystemExit(f"QEMU exited before its control socket appeared (rc={proc.returncode})")
         time.sleep(0.2)
     conn = socket.socket(socket.AF_UNIX)
     conn.settimeout(60)
-    conn.connect(str(qmp))
+    conn.connect(str(socket_path))
     stream = conn.makefile("rwb")
 
-    def send(payload):
+    def sender(payload):
         stream.write(json.dumps(payload).encode() + b"\n")
         stream.flush()
         while True:
@@ -90,7 +91,13 @@ try:
             if "return" in message or "error" in message:
                 return message
 
-    send({"execute": "qmp_capabilities"})
+    sender({"execute": "qmp_capabilities"})
+    return proc, sender
+
+
+process, send = start(cmd, qmp)
+
+try:
 
     def frame_to(path):
         reply = send({"execute": "screendump",
@@ -258,8 +265,22 @@ try:
     if not ejected:
         raise SystemExit("could not eject the ISO, so a reboot would prove nothing")
 
+    # Hand over to a second machine that boots the disk and nothing else. The
+    # install machine runs with -no-reboot, so a reset ends it rather than
+    # rebooting into the system it just wrote.
+    try:
+        send({"execute": "quit"})
+    except RuntimeError:
+        pass
+    try:
+        process.wait(timeout=90)
+    except subprocess.TimeoutExpired:
+        process.kill()
     serial.write_text("")
-    send({"execute": "system_reset"})
+    qmp_boot = out / "qmp-boot.sock"
+    process, send = start(common + ["-boot", "c",
+                                    "-qmp", f"unix:{qmp_boot},server=on,wait=off"],
+                          qmp_boot)
 
     # 4. The installed system has to boot on its own and show a desktop. Its
     #    hostname is the preseeded one, which the live image never uses, so the
