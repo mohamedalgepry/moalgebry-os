@@ -1,3 +1,19 @@
+Package: gnome-shell-extension-arcmenu
+Version: 74
+Architecture: all
+Maintainer: Moalgebry OS maintainers
+Section: gnome
+Priority: optional
+Depends: gnome-shell (>= 45), gir1.2-gmenu-3.0, gnome-menus
+Description: ArcMenu, packaged for Moalgebry
+ Built from the upstream v74 release, which declares support for GNOME
+ Shell 45 to 51; this image runs GNOME Shell 50. Upstream is GPL-2.0 and the
+ licence is installed with the package.
+Filename: packages/gnome-shell-extension-arcmenu_74_all.deb
+Size: 433694
+MD5sum: 06a8d8602dafdc6e5d73313459cafd4a
+SHA256: fb1f5450ab703cef7fa88143f6ac14ee9d83c15a35423f07b71e2ab64c5360d8
+
 Package: gnome-shell-extension-dashtopanel
 Version: 74
 Architecture: all
