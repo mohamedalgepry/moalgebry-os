@@ -159,14 +159,14 @@ try:
                   "arguments": {"filename": str(key_frame), "format": "png"}})
             print(f"startmenu-key: {pngcheck.size(key_frame)} {pngcheck.distinct_colours(key_frame)} colours")
 
-            click_at(send, os.environ.get("START_CLICK", "0.40,0.985"))
+            click_at(send, os.environ.get("START_CLICK", "0.362,0.985"))
             time.sleep(6)
             menu = out / "startmenu.png"
             send({"execute": "screendump",
                   "arguments": {"filename": str(menu), "format": "png"}})
             print(f"startmenu: {pngcheck.size(menu)} {pngcheck.distinct_colours(menu)} colours")
 
-            click_at(send, os.environ.get("POWER_CLICK", "0.38,0.90"))
+            click_at(send, os.environ.get("POWER_CLICK", "0.37,0.925"))
             time.sleep(6)
             power = out / "startmenu-power.png"
             send({"execute": "screendump",
