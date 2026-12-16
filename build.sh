@@ -173,9 +173,9 @@ function mount_folders() {
     sudo cp /tmp/moalgebry-repo.env new_building_os/root/moalgebry-repo.env
     # The install test needs an installer that asks nothing. It is staged only
     # when the builder asks for it, so a shipped image never carries it.
-    printf 'MOALGEBRY_CI_INSTALL=%s\nMOALGEBRY_CI_SHOWCASE=%s\nMOALGEBRY_CI_GREETER=%s\n' \
+    printf 'MOALGEBRY_CI_INSTALL=%s\nMOALGEBRY_CI_SHOWCASE=%s\nMOALGEBRY_CI_GREETER=%s\nMOALGEBRY_STARTMENU=%s\n' \
         "${MOALGEBRY_CI_INSTALL:-0}" "${MOALGEBRY_CI_SHOWCASE:-0}" \
-        "${MOALGEBRY_CI_GREETER:-0}" \
+        "${MOALGEBRY_CI_GREETER:-0}" "${MOALGEBRY_STARTMENU:-0}" \
         > /tmp/moalgebry-ci.env
     sudo cp /tmp/moalgebry-ci.env new_building_os/root/moalgebry-ci.env
     if [ "${MOALGEBRY_CI_INSTALL:-0}" = 1 ] && [ -d "$SCRIPT_DIR/ci/calamares-ci" ]; then

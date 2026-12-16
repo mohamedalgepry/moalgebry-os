@@ -60,6 +60,17 @@ cmd += [
     # absolute pointer events somewhere to land.
     "-device", "virtio-keyboard-pci", "-device", "virtio-tablet-pci",
 ]
+def click_at(sender, fractions):
+    """Click at a fraction of the screen, e.g. "0.10,0.93", in absolute units."""
+    fx, fy = (float(part) for part in fractions.split(","))
+    x, y = int(fx * 32767), int(fy * 32767)
+    sender({"execute": "input-send-event", "arguments": {"events": [
+        {"type": "abs", "data": {"axis": "x", "value": x}},
+        {"type": "abs", "data": {"axis": "y", "value": y}},
+        {"type": "btn", "data": {"down": True, "button": "left"}},
+        {"type": "btn", "data": {"down": False, "button": "left"}},
+    ]}})
+
 process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
 try:
     deadline = time.monotonic() + 60
@@ -133,6 +144,24 @@ try:
                 "the live session never reported itself on the serial console within "
                 f"{wait}s, so no desktop can be claimed"
             )
+        # Test-only: the Windows-shaped desktop. Super opens the Start menu, and a
+        # click opens the power control inside it, so the frames show the thing he
+        # asked for rather than a claim that it works.
+        if os.environ.get("STARTMENU_FRAMES") == "1":
+            send({"execute": "send-key",
+                  "arguments": {"keys": [{"type": "qcode", "data": "meta_l"}]}})
+            time.sleep(8)
+            menu = out / "startmenu.png"
+            send({"execute": "screendump",
+                  "arguments": {"filename": str(menu), "format": "png"}})
+            print(f"startmenu: {pngcheck.size(menu)} {pngcheck.distinct_colours(menu)} colours")
+            click_at(send, os.environ.get("POWER_CLICK", "0.10,0.93"))
+            time.sleep(6)
+            power = out / "startmenu-power.png"
+            send({"execute": "screendump",
+                  "arguments": {"filename": str(power), "format": "png"}})
+            print(f"startmenu-power: {pngcheck.size(power)} {pngcheck.distinct_colours(power)} colours")
+
         # Test-only showcase frames: the About panel and the lock screen. They
         # are taken from the same run, after the desktop frame, because the
         # branding has to be seen where a user meets it, not just in a picture
