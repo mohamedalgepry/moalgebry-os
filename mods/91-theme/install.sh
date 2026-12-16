@@ -112,6 +112,11 @@ fi
 print_ok "Installing the small-size emblem and the calendar launcher..."
 here_files="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/files"
 install -m 0644 "$here_files/moalgebry-emblem-small.svg" /usr/share/pixmaps/moalgebry-emblem-small.svg
+# A raster copy as well: a symbolic SVG handed to a shell widget is recoloured to
+# the theme's foreground, which turned the Start button grey. A PNG keeps its own
+# colours.
+install -m 0644 "$here_files/moalgebry-emblem-small-48.png" /usr/share/pixmaps/moalgebry-emblem-small-48.png
+install -m 0644 "$here_files/moalgebry-emblem-small-64.png" /usr/share/pixmaps/moalgebry-emblem-small-64.png
 install -m 0644 "$here_files/moalgebry-calendar.svg" /usr/share/pixmaps/moalgebry-calendar.svg
 # A launcher in /usr/local/share/applications wins over the packaged one, so the
 # Calendar entry can point at an icon with no date written on it without touching

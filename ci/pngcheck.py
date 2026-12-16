@@ -107,3 +107,86 @@ def is_desktop_frame(path, min_width=1024, min_height=700, min_colours=8):
     if count is None:
         return False
     return count >= min_colours
+
+
+def rows(path):
+    """Yield (y, row_bytes, channels) for every row of an 8-bit RGB/RGBA PNG."""
+    try:
+        data = open(path, "rb").read()
+    except OSError:
+        return
+    header, idat = None, bytearray()
+    for kind, body in _chunks(data):
+        if kind == b"IHDR":
+            header = struct.unpack(">IIBBBBB", body)
+        elif kind == b"IDAT":
+            idat += body
+        elif kind == b"IEND":
+            break
+    if not header:
+        return
+    width, height, depth, colour_type, _comp, _filt, interlace = header
+    if depth != 8 or interlace != 0 or colour_type not in (2, 6):
+        return
+    channels = 3 if colour_type == 2 else 4
+    stride = width * channels
+    try:
+        raw = zlib.decompress(bytes(idat))
+    except zlib.error:
+        return
+    previous = bytearray(stride)
+    pos = 0
+    for row in range(height):
+        if pos >= len(raw):
+            return
+        filter_type = raw[pos]
+        pos += 1
+        line = bytearray(raw[pos:pos + stride])
+        pos += stride
+        if filter_type == 1:
+            for i in range(channels, stride):
+                line[i] = (line[i] + line[i - channels]) & 0xFF
+        elif filter_type == 2:
+            for i in range(stride):
+                line[i] = (line[i] + previous[i]) & 0xFF
+        elif filter_type == 3:
+            for i in range(stride):
+                left = line[i - channels] if i >= channels else 0
+                line[i] = (line[i] + ((left + previous[i]) >> 1)) & 0xFF
+        elif filter_type == 4:
+            for i in range(stride):
+                left = line[i - channels] if i >= channels else 0
+                up = previous[i]
+                upleft = previous[i - channels] if i >= channels else 0
+                line[i] = (line[i] + _paeth(left, up, upleft)) & 0xFF
+        previous = line
+        yield row, line, channels
+
+
+def accent_centroid(path, y_from_fraction=0.94):
+    """Where our cyan accent sits in the bottom strip of the frame, as x/y fractions.
+
+    The Start button carries the emblem, which is the only cyan in the panel, so
+    finding the accent finds the button without anyone guessing coordinates.
+    """
+    if not rows(path):
+        return None
+    data = list(rows(path))
+    if not data:
+        return None
+    height = data[-1][0] + 1
+    width = len(data[0][1]) // data[0][2]
+    start = int(height * y_from_fraction)
+    xs, ys = [], []
+    for y, line, channels in data:
+        if y < start:
+            continue
+        for x in range(width):
+            i = x * channels
+            r, g, b = line[i], line[i + 1], line[i + 2]
+            if g > 150 and b > 150 and r < 140 and (g - r) > 60:
+                xs.append(x)
+                ys.append(y)
+    if not xs:
+        return None
+    return (sum(xs) / len(xs) / width, sum(ys) / len(ys) / height)

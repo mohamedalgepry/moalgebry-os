@@ -90,8 +90,10 @@ menu-button-appearance='Icon'
 # left of the screen.
 position-in-panel='Center'
 menu-button-position-offset=0
-# Our emblem, the same SVG the app grid button carried before.
-menu-button-icon='/usr/share/pixmaps/moalgebry-emblem.svg'
+# Our emblem, the same artwork the app grid button carries, as a PNG: a symbolic
+# SVG is recoloured by the shell to its foreground colour, which made the button
+# grey instead of our cyan.
+menu-button-icon='/usr/share/pixmaps/moalgebry-emblem-small-48.png'
 menu-button-icon-size=22
 # Super opens the menu, which is what a Windows user presses.
 arcmenu-hotkey=['Super_L']

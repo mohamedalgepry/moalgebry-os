@@ -159,7 +159,18 @@ try:
                   "arguments": {"filename": str(key_frame), "format": "png"}})
             print(f"startmenu-key: {pngcheck.size(key_frame)} {pngcheck.distinct_colours(key_frame)} colours")
 
-            click_at(send, os.environ.get("START_CLICK", "0.362,0.985"))
+            # Where the Start button is, read from the frame just taken rather than
+            # guessed: the button carries the emblem, which is the only saturated
+            # cyan in the panel strip. Two earlier runs clicked empty panel because
+            # the position was estimated instead of measured.
+            spot = pngcheck.accent_centroid(str(out / "live-desktop-late.png"), 0.94)
+            if spot:
+                start_click = f"{spot[0]:.4f},{spot[1]:.4f}"
+                print(f"Start button measured at {start_click}")
+            else:
+                start_click = os.environ.get("START_CLICK", "0.384,0.985")
+                print(f"no accent found in the panel; using {start_click}")
+            click_at(send, start_click)
             time.sleep(6)
             menu = out / "startmenu.png"
             send({"execute": "screendump",
