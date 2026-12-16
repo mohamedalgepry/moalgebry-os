@@ -57,6 +57,14 @@ judge "Set the live hostname"
 
 # The live image must not carry first-boot state that a real installed system
 # would have; the installer writes those files on the target.
+# The media is mounted at /run/initramfs/live by dracut, but the ISO's own paths
+# say /LiveOS and tools that were written against the media layout look there.
+# One symlink makes both true, so a path that works on the ISO works in the
+# running system.
+if [ -d /run/initramfs/live/LiveOS ]; then
+    ln -sfn /run/initramfs/live/LiveOS /LiveOS
+fi
+
 rm -f /etc/machine-id
 touch /etc/machine-id
 rm -rf /var/lib/ubuntu-advantage /var/lib/cloud

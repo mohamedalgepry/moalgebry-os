@@ -257,6 +257,15 @@ try:
                 frame_to(out / f"nudge-{nudges}-after.png")
             print(f"nudge {nudges}: serial now {len(serial_text())} bytes")
             last_change = time.monotonic()
+        if "ERROR: Installation failed" in text or "Installation failed:" in text:
+            # Calamares exits EXIT_SUCCESS even when it fails, so rc=0 proves
+            # nothing. The log says so first, and saying it here stops the run
+            # waiting out the whole install window for a process that has already
+            # given up.
+            line = [l for l in text.splitlines() if "Installation failed" in l][-1]
+            print(f"installer reported: {line.strip()}")
+            print(text[-6000:])
+            raise SystemExit(f"the installer failed: {line.strip()}")
         if marker in text:
             tail = text[text.rindex(marker):].splitlines()[0]
             print(tail)
