@@ -25,6 +25,7 @@ jobs:
           path: |
             test-results/install/*.png
             test-results/install/serial.log
+            test-results/install/serial-install.log
             test-results/install/qemu.log
           if-no-files-found: ignore
           retention-days: 1
