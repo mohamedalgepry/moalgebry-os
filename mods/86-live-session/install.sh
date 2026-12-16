@@ -91,4 +91,13 @@ done
 install -d -m 0755 /etc/skel/.config
 : > /etc/skel/.config/gnome-initial-setup-done
 chown -R root:root /etc/skel/.config
+# And the program itself, because it still ran: the last live session had
+# /usr/libexec/gnome-initial-setup --upgrade-user in the process list and its
+# launcher in the dock, carrying the Ubuntu logo. Diverting the binary is the
+# packaged way to keep a program from running without deleting a file the package
+# owns, and it survives an upgrade of that package.
+if [[ -x /usr/libexec/gnome-initial-setup ]]; then
+    dpkg-divert --package moalgebry --rename --add /usr/libexec/gnome-initial-setup >/dev/null
+    judge "Disable the first-run setup program"
+fi
 judge "Suppress the first-run welcome and the tour"

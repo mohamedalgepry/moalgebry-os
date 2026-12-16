@@ -109,6 +109,17 @@ if command -v glib-compile-schemas >/dev/null 2>&1; then
     glib-compile-schemas /usr/share/glib-2.0/schemas || true
 fi
 
+print_ok "Installing the small-size emblem and the calendar launcher..."
+here_files="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/files"
+install -m 0644 "$here_files/moalgebry-emblem-small.svg" /usr/share/pixmaps/moalgebry-emblem-small.svg
+install -m 0644 "$here_files/moalgebry-calendar.svg" /usr/share/pixmaps/moalgebry-calendar.svg
+# A launcher in /usr/local/share/applications wins over the packaged one, so the
+# Calendar entry can point at an icon with no date written on it without touching
+# the package that owns the original.
+install -d -m 0755 /usr/local/share/applications
+install -m 0644 "$here_files/org.gnome.Calendar.desktop" /usr/local/share/applications/org.gnome.Calendar.desktop
+judge "Install the small emblem and the calendar launcher"
+
 print_ok "Applying the theme defaults..."
 install -d -m 0755 /etc/dconf/db/local.d /etc/dconf/profile
 # The profile must list the system database or nothing below takes effect.
@@ -133,8 +144,10 @@ disabled-extensions=['ubuntu-dock@ubuntu.com']
 
 [org/gnome/shell/extensions/dash-to-panel]
 # The app grid button at the far left of the bar carries our emblem instead of
-# GNOME's dot grid. It is an SVG, so it scales to the button without stretching.
-show-apps-icon-file='/usr/share/pixmaps/moalgebry-emblem.svg'
+# GNOME's dot grid. It points at the small-size cut of the artwork, not the
+# display one: the mark is drawn as thin bands, and at 22px the thin cut reads as a
+# faint wireframe. The small cut is the same shape with heavier bands.
+show-apps-icon-file='/usr/share/pixmaps/moalgebry-emblem-small.svg'
 
 [org/gnome/desktop/background]
 picture-uri='file://${MOALGEBRY_WALLPAPER:-/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png}'
@@ -282,7 +295,26 @@ exec(compile(open(path).read(), path, "exec"))
     pkill -u live -f moalgebry-welcome || true
     sleep 4
 
-    # Which program owns the first-run window, and whether the suppression held.
+    # Every place the name a person meets is written down, with the exact string,
+    # so a disagreement between them is visible instead of argued about.
+    echo "--- identity strings ---"
+    for f in /etc/os-release /usr/lib/os-release; do
+        [ -f "$f" ] || continue
+        echo "[$f]"
+        grep -E '^(NAME|PRETTY_NAME|VERSION|VERSION_ID|ID|ID_LIKE|LOGO|HOME_URL|VERSION_CODENAME)=' "$f" || true
+    done
+    echo "[calamares branding]"
+    grep -E '^  (productName|shortProductName|version|versionedName|shortVersionedName|bootloaderEntryName):'         /etc/calamares/branding/moalgebry/branding.desc 2>/dev/null || echo "(no branding.desc)"
+    echo "[favourite apps]"
+    as_live gsettings get org.gnome.shell favorite-apps 2>/dev/null || true
+    echo "[launcher names]"
+    for entry in /usr/share/applications/*.desktop /usr/local/share/applications/*.desktop; do
+        name=$(sed -n 's/^Name=//p' "$entry" 2>/dev/null | head -1)
+        icon=$(sed -n 's/^Icon=//p' "$entry" 2>/dev/null | head -1)
+        case "$name" in *Moalgebry*|*Install*|*Ubuntu*|*Calendar*) echo "$(basename "$entry"): Name=$name Icon=$icon";; esac
+    done
+    echo "[processes in the session]"
+    ps -u live -o pid,cmd --no-headers | grep -vE 'grep|dbus|gvfs|xdg|gsd-|ibus|at-spi|pipewire|wireplumber|evolution|goa|tracker|localsearch|gjs|gnome-shell' | head -20
     echo "--- first-run processes ---"
     ps -u live -o pid,cmd --no-headers | grep -iE 'initial-setup|tour' | grep -v grep || echo "(none)"
     echo "--- control center panels ---"

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 16 16">
+  <!-- A calendar with nothing written on it. The icon set we ship draws a fixed
+       weekday and a fixed date on this icon, which is wrong on every day but one;
+       this replaces it for the Calendar launcher only. -->
+  <rect x="1.4" y="2.6" width="13.2" height="12" rx="1.9" fill="#2b7fd4"/>
+  <rect x="1.4" y="2.6" width="13.2" height="3.6" rx="1.9" fill="#5aa9ee"/>
+  <rect x="4.2" y="1.4" width="1.6" height="3" rx="0.8" fill="#e8f2fb"/>
+  <rect x="10.2" y="1.4" width="1.6" height="3" rx="0.8" fill="#e8f2fb"/>
+  <g fill="#e8f2fb">
+    <rect x="3.6" y="7.4" width="2.2" height="2.2" rx="0.5"/>
+    <rect x="6.9" y="7.4" width="2.2" height="2.2" rx="0.5"/>
+    <rect x="10.2" y="7.4" width="2.2" height="2.2" rx="0.5"/>
+    <rect x="3.6" y="10.6" width="2.2" height="2.2" rx="0.5"/>
+    <rect x="6.9" y="10.6" width="2.2" height="2.2" rx="0.5"/>
+  </g>
+</svg>
