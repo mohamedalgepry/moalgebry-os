@@ -173,19 +173,25 @@ try:
             {"type": "btn", "data": {"down": False, "button": "left"}},
         ]}})
 
-    def click_next(sender):
-        """Click the installer's forward button, in both places it lives.
+    # The installer's footer moves with the page and with how tall the summary is,
+    # and it has now moved twice: once when the button became Install, once when
+    # the guided layout added a swap partition and the summary grew. Guessing a
+    # single coordinate has cost two whole runs, so the forward button is searched
+    # for across a small grid of positions instead, one per nudge, until the log
+    # shows a job starting. The far right is left out on purpose: Cancel lives
+    # there.
+    FORWARD_CANDIDATES = (
+        "0.791,0.825", "0.791,0.845", "0.791,0.805",
+        "0.755,0.825", "0.830,0.825", "0.791,0.865",
+        "0.755,0.845", "0.830,0.845",
+    )
 
-        The page footer moves. On Locale, Keyboard, Partition and Users the button
-        sits at 0.789 of the height; on the Summary page, where it is called
-        Install rather than Next, it sits 29 pixels lower. Every install so far
-        clicked 29 pixels above Install, sat on the Summary page until the run
-        timed out, and that is the whole reason no install has ever completed.
-        Both are clicked: one of them is always the right one and the other lands
-        on the page body, where a click does nothing.
-        """
-        click_at(sender, "0.791,0.825")
-        click_at(sender, "0.797,0.789")
+    def click_next(sender, nudge=0):
+        """Click where the installer's forward button is, trying each place it
+        has been seen until one of them starts the install."""
+        spot = FORWARD_CANDIDATES[nudge % len(FORWARD_CANDIDATES)]
+        print(f"forward button: trying {spot}")
+        click_at(sender, spot)
 
     # 1. The live desktop has to come up before the installer can be trusted to.
     live = out / "live-desktop.png"
@@ -241,7 +247,7 @@ try:
             if nudges <= 3:
                 send({"execute": "send-key",
                       "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
-                click_next(send)
+                click_next(send, nudges)
                 print(f"no serial output for 25s; sent Enter and a click on Next "
                       f"(nudge {nudges})")
             else:
@@ -249,7 +255,7 @@ try:
                     click_at(send, field)
                     time.sleep(0.5)
                     type_text(send, os.environ.get("INSTALL_PASSWORD", "moalgebry"))
-                click_next(send)
+                click_next(send, nudges)
                 print(f"no serial output for 25s; typed the account password and "
                       f"clicked Next (nudge {nudges})")
             time.sleep(20)
