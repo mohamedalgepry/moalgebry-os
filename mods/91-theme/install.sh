@@ -140,6 +140,18 @@ install -d -m 0755 /usr/local/share/applications
 install -m 0644 "$here_files/org.gnome.Calendar.desktop" /usr/local/share/applications/org.gnome.Calendar.desktop
 judge "Install the small emblem and the calendar launcher"
 
+# The Dash to Panel version this image actually ships, read from the installed
+# extension rather than typed here: the notification compares it with the value
+# recorded in dconf, and a number that drifts from the package brings the
+# notification back.
+dtp_version="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*\([0-9]*\).*/\1/p' \
+    /usr/share/gnome-shell/extensions/dash-to-panel@jderose9.github.com/metadata.json 2>/dev/null | head -1)"
+if [[ -z "$dtp_version" ]]; then
+    dtp_version=74
+    print_warn "Dash to Panel is not installed; recording version $dtp_version anyway"
+fi
+print_ok "Recording Dash to Panel version $dtp_version so it does not announce itself"
+
 print_ok "Applying the theme defaults..."
 install -d -m 0755 /etc/dconf/db/local.d /etc/dconf/profile
 # The profile must list the system database or nothing below takes effect.
@@ -163,6 +175,12 @@ color-scheme='${MOALGEBRY_COLOR_SCHEME:-prefer-dark}'
 disabled-extensions=['ubuntu-dock@ubuntu.com']
 
 [org/gnome/shell/extensions/dash-to-panel]
+# Dash to Panel announces itself with "Dash to Panel has been updated!" whenever
+# the version it is running differs from the version recorded here, and a brand
+# new install has no record at all, so it fired on the first boot of every image.
+# The version is written from the installed extension itself, below, so this can
+# never drift from what is actually shipped.
+extension-version=${dtp_version:-74}
 # The app grid button at the far left of the bar carries our emblem instead of
 # GNOME's dot grid. It points at the small-size cut of the artwork, not the
 # display one: the mark is drawn as thin bands, and at 22px the thin cut reads as a

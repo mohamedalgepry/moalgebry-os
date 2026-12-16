@@ -74,11 +74,9 @@ panel-size=44
 panel-element-positions='{"0":[{"element":"showAppsButton","visible":false,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"stackedTL"},{"element":"centerBox","visible":true,"position":"centerMonitor"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":true,"position":"stackedBR"}]}'
 
 [org/gnome/shell/extensions/dash-to-panel]
-# Dash to Panel greets a new session with "Dash to Panel has been updated!" whenever
-# the version it is running differs from the version recorded here. A brand new
-# install has no record, so it always fired. Writing the version we ship makes the
-# first boot quiet.
-extension-version=74
+# The Dash to Panel version is recorded by the theme step for both layouts, from
+# the installed extension itself; writing it here as well would override that with
+# a number that can go stale.
 
 [org/gnome/shell/extensions/arcmenu]
 # 'redmond' is the Windows 10 shape: the app list and tiles, with the power
