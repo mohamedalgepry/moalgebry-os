@@ -82,6 +82,11 @@ panel-element-positions='{"0":[{"element":"showAppsButton","visible":false,"posi
 # 'redmond' is the Windows 10 shape: the app list and tiles, with the power
 # control inside the menu rather than in a status menu on the far right.
 menu-layout='redmond'
+# The app grid's cells are 80px wide in this layout, and names like "Advanced
+# Network Configuration" were cut to "Advanced Network ..." in them. A wider cell
+# and a two-line label let the name be read without renaming somebody else's app.
+icon-size-grid={'width': 124, 'height': 104, 'size': 40}
+multi-lined-labels=true
 menu-button-appearance='Icon'
 # Centred with the taskbar: ArcMenu adds its button to the panel's centre box, so
 # Start sits at the left edge of the centred group rather than alone at the far

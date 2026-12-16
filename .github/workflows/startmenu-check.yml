@@ -22,6 +22,11 @@ jobs:
       # The power entry inside the menu, so the five entries are photographed
       # rather than claimed.
       POWER_CLICK: "0.498,0.929"
+      # The quick settings menu, from the system status area at the right end of
+      # the panel: network and volume, next to the clock.
+      QS_CLICK: "0.940,0.985"
+      # Photograph the welcome window at 1920x1080 before closing it.
+      WELCOME_FRAME: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}

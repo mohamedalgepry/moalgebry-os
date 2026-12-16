@@ -60,8 +60,11 @@ CSS = """
 .welcome-progress progress { min-height: 3px; min-width: 0; background: #12D8EE;
                              border-radius: 2px; border: none; }
 .welcome.light .welcome-progress progress { background: #0096B4; }
-.welcome-bottombar { min-height: 64px; padding: 0 24px;
+.welcome-bottombar { min-height: 60px; padding: 0 24px;
                      border-top: 1px solid rgba(232,244,246,0.08); }
+/* Both buttons the same height, whatever the theme's button padding is. */
+.welcome button.welcome-primary, .welcome button.welcome-secondary {
+    min-height: 34px; padding: 0 18px; margin: 0; }
 .welcome.light .welcome-bottombar { border-top: 1px solid rgba(15,23,42,0.08); }
 button.welcome-primary { background: #12D8EE; color: #04141A; border-radius: 8px;
                          min-height: 36px; padding: 0 20px; font-weight: 600;
@@ -464,11 +467,16 @@ class WelcomeWindow(Adw.ApplicationWindow):
         later = Gtk.Button(label=t("later"))
         later.add_css_class("welcome-secondary")
         later.add_css_class("flat")
+        later.set_valign(Gtk.Align.CENTER)
         later.connect("clicked", self.finish)
         bar.append(later)
 
         primary = Gtk.Button(label=t("finish"))
         primary.add_css_class("welcome-primary")
+        # Centred, not filled: a button left at the default alignment stretches to
+        # the whole height of the bar, so the suggested action drew as a pill
+        # twice the height of the text inside it and of "Later" beside it.
+        primary.set_valign(Gtk.Align.CENTER)
         primary.connect("clicked", self.finish)
         bar.append(primary)
         outer.append(bar)

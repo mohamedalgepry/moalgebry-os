@@ -138,6 +138,9 @@ fi
 # the package that owns the original.
 install -d -m 0755 /usr/local/share/applications
 install -m 0644 "$here_files/org.gnome.Calendar.desktop" /usr/local/share/applications/org.gnome.Calendar.desktop
+# "GDebi Package Installer" is cut to "GDebi Package I..." in the app grid. The
+# short name is the one people use for it anyway, and this entry is ours to name.
+install -m 0644 "$here_files/gdebi.desktop" /usr/local/share/applications/gdebi.desktop
 judge "Install the small emblem and the calendar launcher"
 
 # The Dash to Panel version this image actually ships, read from the installed

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=GDebi
+GenericName=Package Installer
+Comment=Install a .deb package file
+Exec=gdebi-gtk %f
+Icon=gdebi
+Terminal=false
+Categories=System;PackageManager;
+MimeType=application/vnd.debian.binary-package;
+Keywords=deb;package;install;

@@ -213,8 +213,10 @@ try:
             # the session at all". This has to be asked before the Start button,
             # and it is asked once.
             # The welcome window is open on a first boot and sits over the middle
-            # of the screen, where the menu opens. Close it first, or the app list
-            # is photographed through another window.
+            # of the screen, where the menu opens. Photograph it at native size
+            # first, then close it, or the app list is shot through another window.
+            if os.environ.get("WELCOME_FRAME"):
+                shot("welcome-1920", 2)
             if os.environ.get("CLOSE_WELCOME"):
                 click_at(send, os.environ["CLOSE_WELCOME"], "close-welcome")
                 shot("startmenu-after-close", 10)
@@ -287,6 +289,16 @@ try:
             if os.environ.get("POWER_CLICK"):
                 click_at(send, os.environ["POWER_CLICK"], "power")
                 shot("startmenu-power", 12)
+
+            # The quick settings menu, opened the way a person opens it: the
+            # system status area at the right end of the panel, next to the clock.
+            if os.environ.get("QS_CLICK"):
+                for _ in range(2):
+                    send({"execute": "send-key",
+                          "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
+                    time.sleep(2)
+                click_at(send, os.environ["QS_CLICK"], "quick-settings")
+                shot("quick-settings", 18)
 
             # Last, so a window it opens cannot sit over anything else that is
             # being photographed: the Files icon in the taskbar, which must open a
