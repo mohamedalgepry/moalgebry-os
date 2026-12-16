@@ -197,6 +197,12 @@ echo "--- critical chain ---"
 systemd-analyze critical-chain 2>&1 | tail -20 || true
 echo "--- uptime at report ---"
 cat /proc/uptime || true
+echo "=== extensions on disk ==="
+ls -1 /usr/share/gnome-shell/extensions/ 2>/dev/null || echo "(none)"
+echo "=== extension settings in the image ==="
+grep -h 'enabled-extensions' /etc/dconf/db/local.d/* 2>/dev/null || echo "(no enabled-extensions)"
+echo "=== shell and extension errors this boot ==="
+journalctl -b -o cat --no-pager 2>/dev/null | grep -iE 'arcmenu|moalgebry-panel|JS ERROR|extension.*(error|failed)' | tail -25 || echo "(no shell errors)"
 echo "=== extensions ==="
 # Root has no session bus, so ask the live user's session directly; the empty
 # answer from root's own environment looked like "no extensions enabled".
@@ -217,18 +223,18 @@ echo "=== dash-to-panel settings ==="
 # laid out wrong at some screen size, the first question is which numbers it used.
 for key in panel-position panel-size panel-sizes panel-lengths taskbar-position appicon-margin; do
     printf '%s: %s\n' "$key" \
-        "$(sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+        "$(sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-$(ls /run/user/1000/.mutter-Xwaylandauth.* 2>/dev/null | head -1)}" \
             DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
             gsettings get org.gnome.shell.extensions.dash-to-panel "$key" 2>/dev/null)"
 done
 printf 'favorite-apps: %s\n' \
-    "$(sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+    "$(sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-$(ls /run/user/1000/.mutter-Xwaylandauth.* 2>/dev/null | head -1)}" \
         DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
         gsettings get org.gnome.shell favorite-apps 2>/dev/null)"
 echo "=== panel probe ==="
 # What the panel contains, and where. Zero children and children pushed off the
 # left edge are different bugs and a screenshot cannot tell them apart.
-sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-}" \
+sudo -u live env DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-$(ls /run/user/1000/.mutter-Xwaylandauth.* 2>/dev/null | head -1)}" \
     DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
     gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
     --method org.gnome.Shell.Eval \

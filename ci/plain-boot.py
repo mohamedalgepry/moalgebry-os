@@ -205,6 +205,16 @@ try:
                   "arguments": {"filename": str(power), "format": "png"}})
             print(f"startmenu-power: {pngcheck.size(power)} {pngcheck.distinct_colours(power)} colours")
 
+            # A click that must do something, to tell "the Start button did not
+            # respond" apart from "no click reaches the session at all". This is
+            # the Files icon in the taskbar.
+            click_at(send, os.environ.get("CONTROL_CLICK", "0.458,0.985"))
+            time.sleep(8)
+            control = out / "startmenu-clicktest.png"
+            send({"execute": "screendump",
+                  "arguments": {"filename": str(control), "format": "png"}})
+            print(f"clicktest: {pngcheck.size(control)} {pngcheck.distinct_colours(control)} colours")
+
         # Test-only showcase frames: the About panel and the lock screen. They
         # are taken from the same run, after the desktop frame, because the
         # branding has to be seen where a user meets it, not just in a picture
