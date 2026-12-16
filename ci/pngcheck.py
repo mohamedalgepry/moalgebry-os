@@ -163,7 +163,7 @@ def rows(path):
         yield row, line, channels
 
 
-def accent_centroid(path, y_from_fraction=0.94):
+def accent_centroid(path, y_from_fraction=0.96):
     """Where our cyan accent sits in the bottom strip of the frame, as x/y fractions.
 
     The Start button carries the emblem, which is the only cyan in the panel, so
@@ -184,7 +184,10 @@ def accent_centroid(path, y_from_fraction=0.94):
         for x in range(width):
             i = x * channels
             r, g, b = line[i], line[i + 1], line[i + 2]
-            if g > 150 and b > 150 and r < 140 and (g - r) > 60:
+            # Only the emblem's own colour: the panel is translucent, so a loose
+            # test matches the whole strip and its centroid lands in the middle of
+            # the screen, which is where two clicks went instead of the button.
+            if r < 80 and g > 190 and b > 210:
                 xs.append(x)
                 ys.append(y)
     if not xs:

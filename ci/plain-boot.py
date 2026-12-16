@@ -163,9 +163,11 @@ try:
             # guessed: the button carries the emblem, which is the only saturated
             # cyan in the panel strip. Two earlier runs clicked empty panel because
             # the position was estimated instead of measured.
-            spot = pngcheck.accent_centroid(str(out / "live-desktop-late.png"), 0.94)
+            spot = pngcheck.accent_centroid(str(out / "live-desktop-late.png"))
             if spot:
-                start_click = f"{spot[0]:.4f},{spot[1]:.4f}"
+                # Click the middle of the panel's height, not the middle of the
+                # emblem's pixels: the accent's own centroid sits high in the button.
+                start_click = f"{spot[0]:.4f},0.9850"
                 print(f"Start button measured at {start_click}")
             else:
                 start_click = os.environ.get("START_CLICK", "0.384,0.985")
