@@ -49,6 +49,30 @@ common = [
     # absolute pointer events somewhere to land.
     "-device", "virtio-keyboard-pci", "-device", "virtio-tablet-pci",
 ]
+# Which firmware the machine has decides everything downstream: whether Calamares
+# creates an EFI system partition, which grub target it installs, and whether the
+# disk boots from its first sector or from a FAT partition. The same image and the
+# same harness are run under both, so a failure can be attributed to one of them
+# instead of argued about.
+firmware = os.environ.get("MOALGEBRY_CI_FIRMWARE", "bios").strip().lower()
+if firmware == "uefi":
+    code = next((p for p in ("/usr/share/OVMF/OVMF_CODE_4M.fd",
+                             "/usr/share/OVMF/OVMF_CODE.fd",
+                             "/usr/share/ovmf/OVMF.fd") if os.path.exists(p)), None)
+    if not code:
+        raise SystemExit("UEFI was asked for but no OVMF firmware is installed")
+    vars_template = code.replace("CODE", "VARS")
+    vars_file = out / "OVMF_VARS.fd"
+    if os.path.exists(vars_template):
+        vars_file.write_bytes(open(vars_template, "rb").read())
+    else:
+        vars_file.write_bytes(b"\x00" * (4 * 1024 * 1024))
+    print(f"firmware: UEFI via {code}")
+    common += ["-drive", f"if=pflash,format=raw,readonly=on,file={code}",
+               "-drive", f"if=pflash,format=raw,file={vars_file}"]
+else:
+    print("firmware: BIOS (SeaBIOS)")
+
 cmd = common + ["-cdrom", str(iso), "-boot", "d", "-no-reboot",
                 "-qmp", f"unix:{qmp},server=on,wait=off"]
 def type_text(sender, text):

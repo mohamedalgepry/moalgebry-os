@@ -3,6 +3,13 @@ on: {push: {branches: [ubuntu-base]}}
 permissions: {contents: read}
 jobs:
   install:
+    # The same image and the same harness, once per firmware. A failure that only
+    # happens on one of them is a fact about that firmware; a failure on both is a
+    # fact about the installer, and no excuse about the environment survives it.
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
     runs-on: ubuntu-26.04
     timeout-minutes: 350
     env:
@@ -10,22 +17,26 @@ jobs:
       # and the image is thrown away with the runner.
       MOALGEBRY_CI_INSTALL: "1"
       MOALGEBRY_REPO_URL: https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo
+      MOALGEBRY_CI_FIRMWARE: ${{ matrix.firmware }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
+      - name: Firmware for the UEFI run
+        if: matrix.firmware == 'uefi'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ovmf
       - name: Build the image
         run: bash ci/plain-build.sh --build-only
       - name: Install onto a disposable disk and boot it
-        run: python3 ci/plain-install.py "$ISO_PATH" test-results/install
+        run: python3 ci/plain-install.py "$ISO_PATH" "test-results/install-${{ matrix.firmware }}"
       - name: Upload frames and logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: install-frames
+          name: install-frames-${{ matrix.firmware }}
           path: |
-            test-results/install/*.png
-            test-results/install/serial.log
-            test-results/install/serial-install.log
-            test-results/install/qemu.log
+            test-results/install-${{ matrix.firmware }}/*.png
+            test-results/install-${{ matrix.firmware }}/serial.log
+            test-results/install-${{ matrix.firmware }}/serial-install.log
+            test-results/install-${{ matrix.firmware }}/qemu.log
           if-no-files-found: ignore
           retention-days: 1
