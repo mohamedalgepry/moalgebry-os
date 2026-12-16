@@ -1,8 +1,0 @@
-new_building_os
-official_ubuntu_os
-image
-dist
-test-results
-__pycache__/
-*.py[cod]
-*.iso
