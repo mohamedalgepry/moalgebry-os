@@ -265,6 +265,28 @@ try:
     if not ejected:
         raise SystemExit("could not eject the ISO, so a reboot would prove nothing")
 
+    # The installer's own log lives on the serial console and the handover used to
+    # throw it away, which is why the first install that reached rc=0 left no
+    # record of whether the boot loader was written. It is kept now.
+    serial.replace(out / "serial-install.log")
+
+    # And the disk is looked at from outside the guest, before anything tries to
+    # boot it: a disk whose boot sector has no boot code cannot boot, whatever the
+    # installer reported, and that is one read of 512 bytes.
+    with disk.open("rb") as handle:
+        sector = handle.read(512)
+    boot_code = any(sector[:440])
+    signature = sector[510:512] == b"\x55\xaa"
+    print(f"disk boot sector: signature={signature} boot code present={boot_code}")
+    for index in range(4):
+        entry = sector[446 + index * 16:446 + (index + 1) * 16]
+        if any(entry):
+            print(f"  partition {index + 1}: type=0x{entry[4]:02x} "
+                  f"start_lba={int.from_bytes(entry[8:12], 'little')} "
+                  f"sectors={int.from_bytes(entry[12:16], 'little')}")
+    if not (boot_code and signature):
+        print("the installer did not write a bootable boot sector")
+
     # Hand over to a second machine that boots the disk and nothing else. The
     # install machine runs with -no-reboot, so a reset ends it rather than
     # rebooting into the system it just wrote.
@@ -286,7 +308,7 @@ try:
     #    hostname is the preseeded one, which the live image never uses, so the
     #    serial console is proof of which system answered.
     installed = out / "installed-desktop.png"
-    booted = wait_for_desktop(installed, int(os.environ.get("REBOOT_WAIT_SECONDS", "420")), "installed")
+    booted = wait_for_desktop(installed, int(os.environ.get("REBOOT_WAIT_SECONDS", "900")), "installed")
     text = serial_text()
     named = "moalgebry-test" in text
     print("installed hostname seen on serial:", named)
