@@ -172,7 +172,10 @@ try:
         # click opens the power control inside it, so the frames show the thing he
         # asked for rather than a claim that it works.
         if os.environ.get("STARTMENU_FRAMES") == "1":
-            def frame(name, wait):
+            def shot(name, wait):
+                """Screenshot after a wait. Named shot, not frame: frame is the
+                boot loop's Path, and shadowing it made a later frame.exists()
+                call an AttributeError on a function."""
                 time.sleep(wait)
                 path = out / f"{name}.png"
                 send({"execute": "screendump",
@@ -188,13 +191,13 @@ try:
             base = str(out / "live-desktop-late.png")
             clock_spot = os.environ.get("CLOCK_CLICK", "0.883,0.985")
             click_at(send, clock_spot, "clock", None)
-            clock = frame("startmenu-clock", 4)
+            clock = shot("startmenu-clock", 4)
             pointer = None
             if pngcheck.changed_fraction(base, str(clock)) < 0.01:
                 print(f"clock: nothing opened on the default pointer "
                       f"({pngcheck.changed_fraction(base, str(clock)):.4f} of the frame changed)")
                 click_at(send, clock_spot, "clock-usb", "/machine/peripheral/tab1")
-                clock = frame("startmenu-clock-usb", 4)
+                clock = shot("startmenu-clock-usb", 4)
                 moved = pngcheck.changed_fraction(base, str(clock))
                 print(f"clock: usb tablet changed {moved:.4f} of the frame")
                 if moved >= 0.01:
@@ -209,7 +212,7 @@ try:
             # evidence that the menu cannot open, but it costs one frame.
             send({"execute": "send-key",
                   "arguments": {"keys": [{"type": "qcode", "data": "meta_l"}]}})
-            frame("startmenu-key", 8)
+            shot("startmenu-key", 8)
             send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
             time.sleep(2)
 
@@ -229,15 +232,15 @@ try:
             # time two seconds later "in case the first landed on its edge", which
             # toggles a menu that did open straight back shut before the frame.
             click_at(send, start_click, "start", pointer)
-            frame("startmenu", 4)
-            frame("startmenu-late", 8)
+            shot("startmenu", 4)
+            shot("startmenu-late", 8)
 
             # The full app list, which is a different view inside the same menu.
             # If it runs past the bottom of the screen the guest is scrolled and a
             # second frame is taken, rather than the list being squeezed to fit.
             if os.environ.get("ALLAPPS_CLICK"):
                 click_at(send, os.environ["ALLAPPS_CLICK"], "allapps")
-                frame("startmenu-allapps", 5)
+                shot("startmenu-allapps", 5)
                 for step in range(1, 3):
                     send({"execute": "send-key",
                           "arguments": {"keys": [{"type": "qcode", "data": "pgdn"}]}})
@@ -245,13 +248,13 @@ try:
 
             if os.environ.get("POWER_CLICK"):
                 click_at(send, os.environ["POWER_CLICK"], "power")
-                frame("startmenu-power", 6)
+                shot("startmenu-power", 6)
 
             # Last, so a window it opens cannot sit over anything else that is
             # being photographed: the Files icon in the taskbar, which must open a
             # window if presses reach the session.
             click_at(send, os.environ.get("CONTROL_CLICK", "0.458,0.985"), "files")
-            frame("startmenu-clicktest", 12)
+            shot("startmenu-clicktest", 12)
 
         # Test-only showcase frames: the About panel and the lock screen. They
         # are taken from the same run, after the desktop frame, because the

@@ -118,6 +118,21 @@ install -m 0644 "$here_files/moalgebry-emblem-small.svg" /usr/share/pixmaps/moal
 install -m 0644 "$here_files/moalgebry-emblem-small-48.png" /usr/share/pixmaps/moalgebry-emblem-small-48.png
 install -m 0644 "$here_files/moalgebry-emblem-small-64.png" /usr/share/pixmaps/moalgebry-emblem-small-64.png
 install -m 0644 "$here_files/moalgebry-calendar.svg" /usr/share/pixmaps/moalgebry-calendar.svg
+# The wallpapers package ships the emblem as thin line art at every size, which at
+# 16 to 48px reads as a faint wireframe. The same file names are overwritten here
+# with the solid drawing, so the dock, the About panel, the lock-screen avatar and
+# the app grid all show the mark the way it is drawn on the taskbar button.
+for size in 16 22 24 32 48 64 96 128 192 256 512 1024; do
+    dir="/usr/share/icons/hicolor/${size}x${size}/apps"
+    install -d -m 0755 "$dir"
+    install -m 0644 "$here_files/emblem-set/${size}.png" "$dir/moalgebry-emblem.png"
+done
+install -m 0644 "$here_files/emblem-set/moalgebry-emblem.svg" /usr/share/pixmaps/moalgebry-emblem.svg
+install -d -m 0755 /usr/share/icons/hicolor/scalable/apps
+install -m 0644 "$here_files/emblem-set/moalgebry-emblem.svg" /usr/share/icons/hicolor/scalable/apps/moalgebry-emblem.svg
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi
 # A launcher in /usr/local/share/applications wins over the packaged one, so the
 # Calendar entry can point at an icon with no date written on it without touching
 # the package that owns the original.
