@@ -116,11 +116,22 @@ try:
     last_length = -1
     last_change = time.monotonic()
     nudges = 0
+    shot = 0
+    last_shot = 0.0
+    started = time.monotonic()
     while time.monotonic() < install_deadline:
         text = serial_text()
         # A screen during the install says what the log cannot: whether the
-        # installer is working or sitting on a page waiting for a click.
+        # installer is working or sitting on a page waiting for a click. The
+        # frames are kept as a numbered series, not just the newest, so the page
+        # before and after each Enter can be compared instead of remembered.
         frame_to(progress)
+        now = time.monotonic()
+        if now - last_shot >= 60:
+            shot += 1
+            last_shot = now
+            frame_to(out / f"install-{shot:03d}.png")
+            print(f"frame {shot:03d} at {int(now - started)}s, serial {len(text)} bytes")
         if len(text) != last_length:
             last_length = len(text)
             last_change = time.monotonic()
@@ -129,9 +140,14 @@ try:
             # for a person, one Enter moves it on and the log says so; if jobs are
             # running, the key lands on the progress page and changes nothing.
             nudges += 1
+            shot += 1
+            frame_to(out / f"nudge-{nudges}-before.png")
             send({"execute": "send-key",
                   "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
             print(f"no serial output for 300s; sent Enter (nudge {nudges})")
+            time.sleep(20)
+            frame_to(out / f"nudge-{nudges}-after.png")
+            print(f"nudge {nudges}: serial now {len(serial_text())} bytes")
             last_change = time.monotonic()
         if marker in text:
             tail = text[text.rindex(marker):].splitlines()[0]
