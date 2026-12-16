@@ -42,6 +42,11 @@ cmd = [
     "-no-reboot",
     "-qmp", f"unix:{qmp},server=on,wait=off",
     "-serial", "file:" + str(serial),
+    # -nodefaults also removes the PS/2 keyboard and mouse, so every key this
+    # harness sent went nowhere: the install pages never advanced and the lock
+    # screen only ever woke by chance. virtio input devices give send-key and
+    # absolute pointer events somewhere to land.
+    "-device", "virtio-keyboard-pci", "-device", "virtio-tablet-pci",
 ]
 process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
 
@@ -102,6 +107,17 @@ try:
     def serial_text():
         return serial.read_text(errors="replace")
 
+    def click_next(sender):
+        """Click where the installer's Next button is, in absolute coordinates."""
+        x = int(1020 / 1280 * 32767)
+        y = int(631 / 800 * 32767)
+        sender({"execute": "input-send-event", "arguments": {"events": [
+            {"type": "abs", "data": {"axis": "x", "value": x}},
+            {"type": "abs", "data": {"axis": "y", "value": y}},
+            {"type": "btn", "data": {"down": True, "button": "left"}},
+            {"type": "btn", "data": {"down": False, "button": "left"}},
+        ]}})
+
     # 1. The live desktop has to come up before the installer can be trusted to.
     live = out / "live-desktop.png"
     if not wait_for_desktop(live, int(os.environ.get("BOOT_WAIT_SECONDS", "300")), "live"):
@@ -147,9 +163,15 @@ try:
             shot += 1
             if nudges <= 10:
                 frame_to(out / f"nudge-{nudges}-before.png")
+            # Enter first, then a click on the page's Next button: a Qt page with
+            # the default button focused takes the key, and a page whose button
+            # does not hold focus takes the click. The button sits at a fixed
+            # place in a window the installer centres itself.
             send({"execute": "send-key",
                   "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
-            print(f"no serial output for 25s; sent Enter (nudge {nudges})")
+            click_next(send)
+            print(f"no serial output for 25s; sent Enter and a click on Next "
+                  f"(nudge {nudges})")
             time.sleep(20)
             if nudges <= 10:
                 frame_to(out / f"nudge-{nudges}-after.png")

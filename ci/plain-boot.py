@@ -54,6 +54,11 @@ cmd += [
     "-display", "none",
     "-qmp", f"unix:{qmp},server=on,wait=off",
     "-serial", "file:" + str(serial),
+    # -nodefaults also removes the PS/2 keyboard and mouse, so every key this
+    # harness sent went nowhere: the install pages never advanced and the lock
+    # screen only ever woke by chance. virtio input devices give send-key and
+    # absolute pointer events somewhere to land.
+    "-device", "virtio-keyboard-pci", "-device", "virtio-tablet-pci",
 ]
 process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
 try:
