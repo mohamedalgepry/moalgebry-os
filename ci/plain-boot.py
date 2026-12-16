@@ -134,7 +134,9 @@ try:
         # of an empty desktop.
         for marker, name, wait in (("=== welcome shown ===", "welcome.png", 90),
                                    ("=== settings shown ===", "settings.png", 120),
-                                   ("=== software shown ===", "software.png", 120),
+                                   # The guest gives the store 300s to map a window, so
+                                   # the harness has to outwait that or it gives up first.
+                                   ("=== software shown ===", "software.png", 360),
                                    ("=== about shown ===", "about.png", 90),
                                    ("=== locked ===", "lock-screen.png", 120)):
             if not (out / "showcase").exists():

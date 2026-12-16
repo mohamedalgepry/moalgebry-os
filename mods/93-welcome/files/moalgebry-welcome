@@ -349,7 +349,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
     def row_language(self, card):
         self.language_combo = Gtk.DropDown.new_from_strings(["English (Egypt)", "العربية (مصر)"])
         self.language_combo.set_selected(1 if language() == "ar" else 0)
-        self.language_combo.connect("changed", self.on_language)
+        self.language_combo.connect("notify::selected", self.on_language)
         box = self.row(card, "preferences-desktop-locale-symbolic", t("language"),
                        control=self.language_combo)
         return box
@@ -416,14 +416,14 @@ class WelcomeWindow(Adw.ApplicationWindow):
         combo = Gtk.DropDown.new_from_strings([t("dark"), t("light"), t("system")])
         current = gget("org.gnome.desktop.interface", "color-scheme")
         combo.set_selected(0 if current == "prefer-dark" else 2)
-        combo.connect("changed", self.on_scheme)
+        combo.connect("notify::selected", self.on_scheme)
         self.scheme_combo = combo
 
         icons = Gtk.DropDown.new_from_strings(icon_sets())
         current_icons = gget("org.gnome.desktop.interface", "icon-theme")
         if current_icons in icon_sets():
             icons.set_selected(icon_sets().index(current_icons))
-        icons.connect("changed", self.on_icons)
+        icons.connect("notify::selected", self.on_icons)
         self.icons_combo = icons
 
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
