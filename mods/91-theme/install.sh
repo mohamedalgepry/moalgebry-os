@@ -427,6 +427,53 @@ EOF
 else
     rm -f /etc/xdg/autostart/moalgebry-ci-report.desktop /usr/local/bin/moalgebry-ci-report
 fi
+# The installed system has no session report of its own: the harness needs to
+# know how long a boot from disk takes, split the way a person experiences it -
+# firmware to kernel, kernel, initrd, userspace to the login screen - and the
+# only place that can be measured is inside the booted system. This runs there,
+# on CI builds only, and writes the numbers to the serial console.
+cat > /usr/local/bin/moalgebry-ci-bootreport <<'REPORT'
+#!/bin/sh
+# Test-only. Waits for the graphical target, then reports the boot split.
+exec >/dev/ttyS0 2>&1
+echo "=== ci-bootreport ==="
+echo "hostname: $(cat /etc/hostname 2>/dev/null)"
+echo "--- startup ---"
+systemd-analyze 2>&1
+echo "--- firmware to kernel ---"
+systemd-analyze 2>&1 | sed -n 's/.*\([0-9.]*s\) (firmware).*/\1/p'
+echo "--- graphical target ---"
+systemctl show -p ActiveEnterTimestampMonotonic --value graphical.target 2>&1
+systemctl show -p ActiveEnterTimestampMonotonic --value gdm.service 2>&1
+echo "--- uptime at report ---"
+cat /proc/uptime
+echo "--- blame ---"
+systemd-analyze blame 2>&1 | head -25
+echo "--- critical chain ---"
+systemd-analyze critical-chain 2>&1 | tail -25
+echo "=== end ci-bootreport ==="
+REPORT
+chmod 0755 /usr/local/bin/moalgebry-ci-bootreport
+cat > /etc/systemd/system/moalgebry-ci-bootreport.service <<'UNIT'
+[Unit]
+Description=Moalgebry CI boot report
+After=graphical.target
+Wants=graphical.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/moalgebry-ci-bootreport
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+if grep -qsE '^MOALGEBRY_(CI_SHOWCASE|CI_INSTALL|CI_GREETER|STARTMENU)=1$' /root/moalgebry-ci.env; then
+    systemctl enable moalgebry-ci-bootreport.service >/dev/null 2>&1 || true
+else
+    rm -f /etc/systemd/system/moalgebry-ci-bootreport.service /usr/local/bin/moalgebry-ci-bootreport
+fi
+
 if grep -qs '^MOALGEBRY_CI_SHOWCASE=1$' /root/moalgebry-ci.env; then
     install -m 0644 /dev/null /etc/moalgebry-showcase
 fi

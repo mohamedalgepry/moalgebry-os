@@ -268,6 +268,17 @@ try:
             "a desktop appeared after the reboot but the serial console never showed "
             "the installed hostname, so this may be the live image again"
         )
+    # 5. The boot split, measured inside the installed system by its own boot
+    #    report. Printed here so the run's log carries the numbers, not only the
+    #    serial file inside the artifact.
+    if "=== ci-bootreport ===" in text:
+        start = text.rindex("=== ci-bootreport ===")
+        block = text[start:]
+        end = block.find("=== end ci-bootreport ===")
+        print(block[:end + 30] if end > 0 else block[:6000])
+    else:
+        print("no boot report on the installed system: its unit did not run")
+
     print("PASS: installed, rebooted from the disk, and reached a desktop")
 finally:
     process.terminate()
