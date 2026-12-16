@@ -238,14 +238,18 @@ if [ -e /etc/moalgebry-showcase ]; then
     echo "--- showcase environment ---"
     printf 'wayland socket: %s\n' "${wayland_socket:-none}"
     printf 'session type: %s\n' "$(loginctl show-session "$(loginctl list-sessions --no-legend | awk '$3=="live"{print $1; exit}')" -p Type --value 2>/dev/null)"
+    # The session user, not root: gnome-software refuses to run as root outright,
+    # and a program started as root cannot reach the session bus, which is what
+    # "Unable to acquire session bus: The connection is closed" was in the last run.
     show() {
         name="$1"; wait_for="$2"; shift 2
-        "$@" &
-        pid=$!
+        as_live "$@" > "/tmp/show-$name.log" 2>&1 &
         sleep "$wait_for"
         echo "=== $name shown ==="
+        echo "--- $name output ---"
+        cat "/tmp/show-$name.log" 2>/dev/null || true
         sleep 25
-        kill "$pid" 2>/dev/null || true
+        pkill -u live -f "$1" 2>/dev/null || true
         sleep 4
     }
 
@@ -260,18 +264,21 @@ if [ -e /etc/moalgebry-showcase ]; then
     sleep 2
     # The watchdog stays: if the window never appears again, its stack says why
     # rather than leaving a blank desktop to be interpreted.
-    as_live env PYTHONUNBUFFERED=1 timeout 120 python3 -c '
+    as_live env PYTHONUNBUFFERED=1 timeout 240 python3 -c '
 import faulthandler, sys
-faulthandler.dump_traceback_later(45, repeat=False)
+faulthandler.dump_traceback_later(90, repeat=False)
 sys.argv = ["moalgebry-welcome"]
 path = "/usr/local/bin/moalgebry-welcome"
 exec(compile(open(path).read(), path, "exec"))
-' 2>&1 | tail -40 &
-    welcome_pid=$!
-    sleep 25
+' > /tmp/welcome.out 2>&1 &
+    # A GTK window's first frame is drawn by llvmpipe on an emulated CPU, so it can
+    # take far longer than the five seconds after which the shell calls a program
+    # unresponsive. The wait is long on purpose: the picture is the test.
+    sleep 150
     echo "=== welcome shown ==="
-    sleep 25
-    kill "$welcome_pid" 2>/dev/null || true
+    echo "--- welcome output ---"
+    cat /tmp/welcome.out 2>/dev/null || true
+    sleep 30
     pkill -u live -f moalgebry-welcome || true
     sleep 4
 
@@ -281,9 +288,9 @@ exec(compile(open(path).read(), path, "exec"))
     echo "--- control center panels ---"
     as_live gnome-control-center --list 2>&1 | head -40 || true
 
-    show settings 40 gnome-control-center background
-    show software 150 gnome-software
-    show about 40 gnome-control-center system
+    show settings 90 gnome-control-center background
+    show software 180 gnome-software
+    show about 90 gnome-control-center system
 
     # A blanked display is a black frame. Keep the screen awake so the lock
     # screen can actually be photographed.

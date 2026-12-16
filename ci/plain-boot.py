@@ -132,12 +132,13 @@ try:
         # are taken from the same run, after the desktop frame, because the
         # branding has to be seen where a user meets it, not just in a picture
         # of an empty desktop.
-        for marker, name, wait in (("=== welcome shown ===", "welcome.png", 90),
-                                   ("=== settings shown ===", "settings.png", 120),
-                                   # The guest gives the store 300s to map a window, so
-                                   # the harness has to outwait that or it gives up first.
-                                   ("=== software shown ===", "software.png", 360),
-                                   ("=== about shown ===", "about.png", 90),
+        # Each wait is longer than the guest's own wait before it announces the
+        # window, because a harness that gives up first reports "never appeared"
+        # about a window that is still being drawn.
+        for marker, name, wait in (("=== welcome shown ===", "welcome.png", 240),
+                                   ("=== settings shown ===", "settings.png", 180),
+                                   ("=== software shown ===", "software.png", 300),
+                                   ("=== about shown ===", "about.png", 180),
                                    ("=== locked ===", "lock-screen.png", 120)):
             if not (out / "showcase").exists():
                 break
