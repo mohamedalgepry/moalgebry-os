@@ -52,17 +52,28 @@ cat > /etc/dconf/db/local.d/95-moalgebry-startmenu <<'EOF'
 enabled-extensions=['dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'arcmenu@arcmenu.com']
 
 [org/gnome/shell/extensions/dash-to-panel]
-# ArcMenu draws the Start button in this corner; two buttons in one corner is one
-# button too many.
+# The Start button is ArcMenu's, not the app-grid button's: two buttons in one
+# place is one too many.
 show-apps-button=false
 panel-position='BOTTOM'
 panel-size=44
+# The taskbar sits in the middle of the bar rather than against the left edge, and
+# ArcMenu's button is added to the same centre box (position-in-panel below), so
+# Start and the running apps are centred together as one group. The clock and the
+# status icons stay at the right. This is Dash to Panel's own element layout, per
+# monitor, in the form it stores it.
+panel-element-positions='{"0":[{"element":"showAppsButton","visible":false,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"stackedTL"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"centerBox","visible":true,"position":"stackedBR"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":true,"position":"stackedBR"}]}'
 
 [org/gnome/shell/extensions/arcmenu]
 # 'redmond' is the Windows 10 shape: the app list and tiles, with the power
 # control inside the menu rather than in a status menu on the far right.
 menu-layout='redmond'
 menu-button-appearance='Icon'
+# Centred with the taskbar: ArcMenu adds its button to the panel's centre box, so
+# Start sits at the left edge of the centred group rather than alone at the far
+# left of the screen.
+position-in-panel='Center'
+menu-button-position-offset=0
 # Our emblem, the same SVG the app grid button carried before.
 menu-button-icon='/usr/share/pixmaps/moalgebry-emblem.svg'
 menu-button-icon-size=22
