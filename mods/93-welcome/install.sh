@@ -31,7 +31,11 @@ judge "Install the welcome window"
 
 print_ok "Adding it to the menu and to the first login..."
 install -d -m 0755 /usr/share/applications /etc/xdg/autostart
-cat > /usr/share/applications/moalgebry-welcome.desktop <<'EOF'
+# The file name has to be the application id, exactly, or the shell cannot match
+# the running window to this entry: the window then has no icon in the taskbar and
+# a generic one in the overview, while the app list entry looks right. That is the
+# kind of "the icon is not in place" that a package listing cannot show you.
+cat > /usr/share/applications/org.moalgebry.Welcome.desktop <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=Welcome to Moalgebry
@@ -39,6 +43,7 @@ Comment=Set up language, network, updates, software and appearance
 Exec=/usr/local/bin/moalgebry-welcome
 Icon=moalgebry
 Terminal=false
+StartupWMClass=org.moalgebry.Welcome
 Categories=System;Settings;
 Keywords=welcome;setup;first;run;
 EOF

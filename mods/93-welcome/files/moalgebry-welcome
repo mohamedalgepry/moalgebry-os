@@ -191,6 +191,8 @@ class WelcomeWindow(Adw.ApplicationWindow):
         # The window's own icon, in the title bar's menu and wherever the
         # compositor shows it: same icon name as the launcher entry.
         self.set_icon_name(ICON_NAME)
+        # And for every window this process opens, so a dialog is not generic.
+        Gtk.Window.set_default_icon_name(ICON_NAME)
         self.set_default_size(880, 660)
         self.set_size_request(720, 600)
 
