@@ -203,6 +203,20 @@ echo "=== extension settings in the image ==="
 grep -h 'enabled-extensions' /etc/dconf/db/local.d/* 2>/dev/null || echo "(no enabled-extensions)"
 echo "=== shell and extension errors this boot ==="
 journalctl -b -o cat --no-pager 2>/dev/null | grep -iE 'arcmenu|moalgebry-panel|JS ERROR|extension.*(error|failed)' | tail -25 || echo "(no shell errors)"
+echo "=== extension state, asked of the shell ==="
+for uuid in arcmenu@arcmenu.com moalgebry-panel@moalgebry dash-to-panel@jderose9.github.com; do
+    echo "-- $uuid"
+    sudo -u live env XDG_RUNTIME_DIR=/run/user/1000 \
+        DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+        gnome-extensions info "$uuid" 2>&1 | head -8 || true
+done
+echo "=== what the session thinks is enabled ==="
+sudo -u live env XDG_RUNTIME_DIR=/run/user/1000 \
+    DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+    dconf read /org/gnome/shell/enabled-extensions 2>&1 || true
+sudo -u live env XDG_RUNTIME_DIR=/run/user/1000 \
+    DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+    dconf read /org/gnome/shell/extensions/dash-to-panel/panel-element-positions 2>&1 | head -3 || true
 echo "=== extensions ==="
 # Root has no session bus, so ask the live user's session directly; the empty
 # answer from root's own environment looked like "no extensions enabled".

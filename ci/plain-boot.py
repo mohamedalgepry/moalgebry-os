@@ -173,6 +173,12 @@ try:
                 start_click = os.environ.get("START_CLICK", "0.384,0.985")
                 print(f"no accent found in the panel; using {start_click}")
             click_at(send, start_click)
+            time.sleep(2)
+            # A second click on the icon's own centre, in case the first landed on
+            # the button's edge rather than inside it.
+            if spot:
+                click_at(send, f"{spot[0]:.4f},{spot[1]:.4f}")
+                time.sleep(4)
             time.sleep(6)
             menu = out / "startmenu.png"
             send({"execute": "screendump",
