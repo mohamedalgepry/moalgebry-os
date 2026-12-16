@@ -23,8 +23,10 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 APP_ID = "org.moalgebry.Welcome"
 HELPER = "/usr/libexec/moalgebry-welcome-helper"
-EMBLEM = "/usr/share/pixmaps/moalgebry-emblem-mono.svg"
-EMBLEM_FALLBACK = "/usr/share/pixmaps/moalgebry-emblem.svg"
+# The icon theme name, not a file: hicolor carries the solid emblem at every
+# size, so a 56px request on a HiDPI screen lands on the 128px artwork instead
+# of scaling a 56px bitmap up.
+ICON_NAME = "moalgebry"
 DONE_FLAG = os.path.join(GLib.get_user_config_dir(), "moalgebry", "welcome-done")
 WALLPAPERS = "/usr/share/backgrounds/moalgebry"
 
@@ -183,6 +185,9 @@ class WelcomeWindow(Adw.ApplicationWindow):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.set_title("moalgebry")
+        # The window's own icon, in the title bar's menu and wherever the
+        # compositor shows it: same icon name as the launcher entry.
+        self.set_icon_name(ICON_NAME)
         self.set_default_size(880, 660)
         self.set_size_request(720, 600)
 
@@ -239,23 +244,15 @@ class WelcomeWindow(Adw.ApplicationWindow):
     def build_hero(self, column):
         hero = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         hero.set_halign(Gtk.Align.CENTER)
-        # The symbolic icon, so GTK recolours it from the accent: the same asset
-        # is #12D8EE on dark and #0096B4 on light. The pixmap is the fallback for
-        # an image without the symbolic variant, where the colour is fixed.
-        icons = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
-        if icons.has_icon("moalgebry-emblem-mono-symbolic"):
-            emblem = Gtk.Image.new_from_icon_name("moalgebry-emblem-mono-symbolic")
-            emblem.set_pixel_size(56)
-            emblem.add_css_class("welcome-emblem")
-            emblem.set_halign(Gtk.Align.CENTER)
-            hero.append(emblem)
-        else:
-            emblem_path = EMBLEM if os.path.exists(EMBLEM) else EMBLEM_FALLBACK
-            picture = Gtk.Picture.new_for_filename(emblem_path)
-            picture.set_content_fit(Gtk.ContentFit.CONTAIN)
-            picture.set_size_request(56, 56)
-            picture.set_halign(Gtk.Align.CENTER)
-            hero.append(picture)
+        # The same artwork as the launcher icon and the taskbar button, by icon
+        # name, so every place a person meets the mark is one asset. It is the
+        # solid emblem, not the thin band: a recoloured symbolic icon drew the
+        # band artwork as a faint wireframe here, which is what he saw and
+        # rejected.
+        emblem = Gtk.Image.new_from_icon_name(ICON_NAME)
+        emblem.set_pixel_size(56)
+        emblem.set_halign(Gtk.Align.CENTER)
+        hero.append(emblem)
 
         wordmark = Gtk.Label(label="moalgebry")
         wordmark.add_css_class("welcome-wordmark")
