@@ -112,8 +112,27 @@ try:
     #    the installer rather than a test of a sleep.
     install_deadline = time.monotonic() + int(os.environ.get("INSTALL_WAIT_SECONDS", "2700"))
     marker = "=== ci-install rc="
+    progress = out / "install-progress.png"
+    last_length = -1
+    last_change = time.monotonic()
+    nudges = 0
     while time.monotonic() < install_deadline:
         text = serial_text()
+        # A screen during the install says what the log cannot: whether the
+        # installer is working or sitting on a page waiting for a click.
+        frame_to(progress)
+        if len(text) != last_length:
+            last_length = len(text)
+            last_change = time.monotonic()
+        elif time.monotonic() - last_change > 300 and nudges < 6:
+            # Five minutes with nothing new on the console. If a page is waiting
+            # for a person, one Enter moves it on and the log says so; if jobs are
+            # running, the key lands on the progress page and changes nothing.
+            nudges += 1
+            send({"execute": "send-key",
+                  "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
+            print(f"no serial output for 300s; sent Enter (nudge {nudges})")
+            last_change = time.monotonic()
         if marker in text:
             tail = text[text.rindex(marker):].splitlines()[0]
             print(tail)
