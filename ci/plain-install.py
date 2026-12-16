@@ -143,7 +143,17 @@ try:
         ]}})
 
     def click_next(sender):
-        """Click where the installer's Next button is, in absolute coordinates."""
+        """Click the installer's forward button, in both places it lives.
+
+        The page footer moves. On Locale, Keyboard, Partition and Users the button
+        sits at 0.789 of the height; on the Summary page, where it is called
+        Install rather than Next, it sits 29 pixels lower. Every install so far
+        clicked 29 pixels above Install, sat on the Summary page until the run
+        timed out, and that is the whole reason no install has ever completed.
+        Both are clicked: one of them is always the right one and the other lands
+        on the page body, where a click does nothing.
+        """
+        click_at(sender, "0.791,0.825")
         click_at(sender, "0.797,0.789")
 
     # 1. The live desktop has to come up before the installer can be trusted to.
