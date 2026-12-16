@@ -152,7 +152,7 @@ def gset(schema, key, value):
 
 
 def gget(schema, key):
-    ok, out = run(["gsettings", "get", schema, key])
+    ok, out = run(["gsettings", "get", schema, key], timeout=10)
     return out.strip().strip("'") if ok else ""
 
 
@@ -164,7 +164,7 @@ def icon_sets():
 
 
 def has_fingerprint_reader():
-    ok, out = run(["lsusb"])
+    ok, out = run(["lsusb"], timeout=10)
     if ok and any(vendor in out for vendor in ("138a:", "06cb:", "27c6:", "0483:", "1c7a:")):
         return True
     return os.path.exists("/dev/fprintd")
@@ -355,17 +355,40 @@ class WelcomeWindow(Adw.ApplicationWindow):
         return box
 
     def row_network(self, card):
-        state = t("offline")
-        ok, out = run(["nmcli", "-t", "-f", "ACTIVE,SSID", "dev", "wifi"])
-        if ok:
-            for line in out.splitlines():
-                if line.startswith("yes:"):
-                    state = line.split(":", 1)[1]
-                    break
+        # Asking NetworkManager for the current network is a subprocess, and on a
+        # machine where it is slow to answer it held up the whole window: the
+        # process was alive and no window ever appeared. The row is built with
+        # "offline" and filled in when the answer arrives.
         button = Gtk.Button(label=t("connect"))
         button.connect("clicked", lambda _b: run(["gnome-control-center", "wifi"]))
-        self.network_value = state
-        return self.row(card, "network-wireless-symbolic", t("network"), state, button)
+        box = self.row(card, "network-wireless-symbolic", t("network"), t("offline"), button)
+        self.network_value = t("offline")
+        label = None
+        child = box.get_first_child()
+        while child is not None:
+            if isinstance(child, Gtk.Label) and child.has_css_class("welcome-value"):
+                label = child
+            child = child.get_next_sibling()
+
+        def work():
+            state = t("offline")
+            ok, out = run(["nmcli", "-t", "-f", "ACTIVE,SSID", "dev", "wifi"], timeout=15)
+            if ok:
+                for line in out.splitlines():
+                    if line.startswith("yes:"):
+                        state = line.split(":", 1)[1]
+                        break
+
+            def apply():
+                self.network_value = state
+                if label is not None:
+                    label.set_text(state)
+                return False
+
+            GLib.idle_add(apply)
+
+        threading.Thread(target=work, daemon=True).start()
+        return box
 
     def row_updates(self, card):
         self.updates_button = Gtk.Button(label=t("install"))
