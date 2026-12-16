@@ -286,6 +286,12 @@ exec(compile(open(path).read(), path, "exec"))
     # wallpaper to be reachable without us. GNOME 50 does not keep the old
     # "appearance" panel id, so the list it accepts is printed rather than
     # guessed at again.
+    # Which program owns the first-run window, so it is named rather than guessed
+    # from its picture, and whether the suppression actually held.
+    echo "--- first-run processes ---"
+    ps -u live -o pid,cmd --no-headers | grep -iE 'initial-setup|tour|welcome' | grep -v grep || echo "(none)"
+    ls /etc/xdg/autostart/*.desktop 2>/dev/null | tr '\n' ' '; echo
+    ls /etc/systemd/user/ 2>/dev/null | tr '\n' ' '; echo
     echo "--- control center panels ---"
     as_live gnome-control-center --list 2>&1 | head -40 || true
     as_live gnome-control-center background &

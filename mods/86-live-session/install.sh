@@ -81,4 +81,14 @@ Name=Hidden
 Hidden=true
 EOF
 done
+# The autostart override was not enough: the frame still shows Ubuntu's initial
+# setup on the live desktop, drawing the base image's mascot under our distro name.
+# On GNOME 50 it is started by a systemd user unit as well, so both routes are
+# closed, and the done-flag goes into /etc/skel so every account made later has it.
+for unit in gnome-initial-setup-first-login.service gnome-initial-setup-first-login.path; do
+    systemctl --global mask "$unit" 2>/dev/null || true
+done
+install -d -m 0755 /etc/skel/.config
+: > /etc/skel/.config/gnome-initial-setup-done
+chown -R root:root /etc/skel/.config
 judge "Suppress the first-run welcome and the tour"
