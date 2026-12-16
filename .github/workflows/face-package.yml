@@ -1,0 +1,24 @@
+name: Build the face sign-in package
+# By hand, not on every push: it fetches Howdy from the network, checks its
+# licence and builds a PAM-carrying package, and the result should be looked at
+# before it goes into the archive. The image build never depends on it, so a
+# network failure here cannot turn the tree red.
+on: {workflow_dispatch: {}}
+permissions: {contents: read}
+jobs:
+  package:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - name: Build the package
+        run: bash ci/build-face-unlock-package.sh
+      - name: Upload it
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: face-unlock-package
+          path: packages/moalgebry-face-unlock_*.deb
+          if-no-files-found: warn
+          retention-days: 7

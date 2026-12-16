@@ -1,0 +1,5 @@
+#!/bin/sh
+# Prints the infrared cameras on this machine, one per line, and exits non-zero
+# when there are none. The detection itself lives in ir_camera.py, which the
+# welcome window reads as well, so the window and this check cannot disagree.
+exec python3 /usr/local/lib/moalgebry/ir_camera.py

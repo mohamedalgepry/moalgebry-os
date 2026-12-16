@@ -24,6 +24,11 @@ install -m 0755 "$here/files/moalgebry-welcome" /usr/libexec/moalgebry-welcome
 install -d -m 0755 /usr/local/bin
 ln -sf /usr/libexec/moalgebry-welcome /usr/local/bin/moalgebry-welcome
 install -m 0755 "$here/files/moalgebry-welcome-helper" /usr/libexec/moalgebry-welcome-helper
+# One camera check, read by the window and by the privileged helper, so the row
+# cannot offer something the helper would refuse.
+install -d -m 0755 /usr/local/lib/moalgebry
+install -m 0644 "$here/files/ir_camera.py" /usr/local/lib/moalgebry/ir_camera.py
+install -m 0755 "$here/files/moalgebry-ir-camera" /usr/local/bin/moalgebry-ir-camera
 install -d -m 0755 /usr/share/polkit-1/actions
 install -m 0644 "$here/files/org.moalgebry.welcome.policy" \
     /usr/share/polkit-1/actions/org.moalgebry.welcome.policy

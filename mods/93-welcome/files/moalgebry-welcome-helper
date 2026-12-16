@@ -35,6 +35,21 @@ case "$action" in
             localectl set-locale LANG="$locale_name"
         fi
         ;;
+    face)
+        # Face sign-in is prepared, never assumed. The camera is checked here, as
+        # root, and not taken from the window's word: with no infrared camera
+        # nothing is installed and nothing is changed, which is the whole rule.
+        if ! /usr/local/bin/moalgebry-ir-camera >/dev/null 2>&1; then
+            echo "No IR camera found on this computer." >&2
+            exit 1
+        fi
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update -q
+        apt-get install -y --no-install-recommends moalgebry-face-unlock
+        # Enrolment runs in the user's own session, not here: the face model is
+        # that user's, and the PAM module reads it as that user.
+        exec /usr/libexec/moalgebry-face-enrol
+        ;;
     *)
         echo "unknown action: $action" >&2
         exit 2

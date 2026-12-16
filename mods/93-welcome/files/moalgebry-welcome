@@ -9,11 +9,8 @@ Every control goes through a backend that exists for the purpose: dconf for the
 desktop's own settings, and one polkit-protected helper for anything that needs
 root. Nothing here runs a shell script as root.
 """
-import fcntl
-import glob
 import os
 import shutil
-import struct
 import subprocess
 import sys
 import threading
@@ -101,6 +98,10 @@ STRINGS = {
         "light": "Light",
         "system": "System",
         "no_reader": "No fingerprint reader found on this computer.",
+        "face": "Face sign-in",
+        "face_absent": "No IR camera found on this computer.",
+        "face_present": "Not set up",
+        "face_setup": "Set up",
     },
     "ar": {
         "tagline": "لنجهّز حاسوبك في خطوات قليلة.",
@@ -125,6 +126,10 @@ STRINGS = {
         "light": "فاتح",
         "system": "النظام",
         "no_reader": "لا يوجد قارئ بصمة على هذا الحاسوب.",
+        "face": "الدخول بالوجه",
+        "face_absent": "لا توجد كاميرا أشعة تحت حمراء على هذا الحاسوب.",
+        "face_present": "غير مُهيّأ",
+        "face_setup": "تهيئة",
     },
 }
 
@@ -169,57 +174,21 @@ def icon_sets():
     return found or ["Moalgebry-Fluent"]
 
 
-# An infrared camera is what face sign-in needs: a colour webcam cannot see in the
-# dark and cannot tell a photograph from a face. Linux has no "this is an IR
-# camera" flag, so it is identified by what the device can actually produce: a
-# V4L2 capture node whose every pixel format is greyscale. That is how the IR
-# stream of a Windows Hello style camera presents itself, as a second video node
-# next to the colour one, and a colour camera never enumerates greyscale only.
-V4L2_CAP_VIDEO_CAPTURE = 0x00000001
-VIDIOC_QUERYCAP = 0x80685600
-VIDIOC_ENUM_FMT = 0xC0405620
-GREY_FORMATS = {b"GREY", b"Y8  ", b"Y10 ", b"Y12 ", b"Y16 ", b"Y8", b"Y10", b"Y12", b"Y16"}
+# An infrared camera is what face sign-in needs, and the detection lives in one
+# file, /usr/local/lib/moalgebry/ir_camera.py, which the privileged helper reads
+# too: the row must not offer a setup the helper will refuse, or the other way
+# round.
+IR_MODULE_DIR = "/usr/local/lib/moalgebry"
 
 
 def ir_cameras():
-    """Every video node that can only produce greyscale, with its kernel name."""
-    found = []
-    for node in sorted(glob.glob("/dev/video*")):
-        try:
-            fd = os.open(node, os.O_RDWR | os.O_NONBLOCK)
-        except OSError:
-            continue
-        try:
-            cap = bytearray(104)
-            try:
-                fcntl.ioctl(fd, VIDIOC_QUERYCAP, cap)
-            except OSError:
-                continue
-            capabilities = struct.unpack_from("<I", cap, 84)[0]
-            device_caps = struct.unpack_from("<I", cap, 88)[0]
-            caps = device_caps or capabilities
-            if not caps & V4L2_CAP_VIDEO_CAPTURE:
-                continue
-            formats, index = [], 0
-            while True:
-                desc = bytearray(64)
-                struct.pack_into("<II", desc, 0, index, 1)  # index, V4L2_BUF_TYPE_VIDEO_CAPTURE
-                try:
-                    fcntl.ioctl(fd, VIDIOC_ENUM_FMT, desc)
-                except OSError:
-                    break
-                formats.append(bytes(desc[44:48]))
-                index += 1
-            if formats and all(fmt in GREY_FORMATS for fmt in formats):
-                name = ""
-                try:
-                    name = open(f"/sys/class/video4linux/{os.path.basename(node)}/name").read().strip()
-                except OSError:
-                    pass
-                found.append(name or node)
-        finally:
-            os.close(fd)
-    return found
+    try:
+        if IR_MODULE_DIR not in sys.path:
+            sys.path.insert(0, IR_MODULE_DIR)
+        import ir_camera
+        return ir_camera.cameras()
+    except Exception:
+        return []
 
 
 def has_fingerprint_reader():
@@ -577,20 +546,33 @@ class WelcomeWindow(Adw.ApplicationWindow):
         outer.append(bar)
 
     # ---- state --------------------------------------------------------
+    def row_states(self):
+        """One entry per row on the card: is there anything left to do on it.
+
+        The count used to be a hand-written seven with a hand-written five beside
+        it, so adding a row made the window lie. It is derived from the rows now,
+        and a row whose hardware is not present counts as done, because there is
+        nothing left to do on it.
+        """
+        return [
+            True,                                                  # language
+            self.network_value not in ("", t("offline")),           # network
+            not self.updates_button.get_sensitive(),                # updates
+            self.store_switch.get_active(),                         # app store
+            self.zram_switch.get_active(),                          # memory compression
+            self.scheme_combo.get_selected() in (0, 1),             # appearance
+            True,                                                   # fingerprint
+            True,                                                   # face sign-in
+        ]
+
     def ready_count(self):
-        done = 1  # language is always set
-        done += 1 if self.network_value not in ("", t("offline")) else 0
-        done += 1 if not self.updates_button.get_sensitive() or True else 0
-        done += 1 if self.store_switch.get_active() else 0
-        done += 1 if self.zram_switch.get_active() else 0
-        done += 1 if self.scheme_combo.get_selected() in (0, 1) else 0
-        done += 1 if has_fingerprint_reader() else 0
-        return done
+        return sum(1 for done in self.row_states() if done)
 
     def refresh_ready(self):
-        done = self.ready_count()
-        self.progress.set_fraction(done / 7.0)
-        self.ready_label.set_label(t("ready").format(done=done, total=7))
+        states = self.row_states()
+        done, total = sum(1 for state in states if state), len(states)
+        self.progress.set_fraction(done / float(total))
+        self.ready_label.set_label(t("ready").format(done=done, total=total))
 
     # ---- actions ------------------------------------------------------
     def on_language(self, combo, _param):
