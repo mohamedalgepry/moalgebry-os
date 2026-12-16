@@ -411,7 +411,12 @@ if [ -e /etc/moalgebry-ci-install ]; then
 fi
 EOF
 chmod 0755 /usr/local/bin/moalgebry-ci-report
-cat > /etc/xdg/autostart/moalgebry-ci-report.desktop <<'EOF'
+# The report is test scaffolding, and it used to be installed unconditionally:
+# every login of a shipped machine ran a script that slept twenty seconds and
+# wrote to a serial console that is not there. It is staged only for a build that
+# asked for a test, so a release image carries none of it.
+if grep -qsE '^MOALGEBRY_(CI_SHOWCASE|CI_INSTALL|CI_GREETER|STARTMENU)=1$' /root/moalgebry-ci.env; then
+    cat > /etc/xdg/autostart/moalgebry-ci-report.desktop <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=Moalgebry CI report
@@ -419,6 +424,9 @@ Exec=sudo -n /usr/local/bin/moalgebry-ci-report
 X-GNOME-Autostart-enabled=true
 NoDisplay=true
 EOF
+else
+    rm -f /etc/xdg/autostart/moalgebry-ci-report.desktop /usr/local/bin/moalgebry-ci-report
+fi
 if grep -qs '^MOALGEBRY_CI_SHOWCASE=1$' /root/moalgebry-ci.env; then
     install -m 0644 /dev/null /etc/moalgebry-showcase
 fi
