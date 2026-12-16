@@ -121,16 +121,20 @@ try:
     def serial_text():
         return serial.read_text(errors="replace")
 
-    def click_next(sender):
-        """Click where the installer's Next button is, in absolute coordinates."""
-        x = int(1020 / 1280 * 32767)
-        y = int(631 / 800 * 32767)
+    def click_at(sender, fractions):
+        """Click at a fraction of the screen, e.g. "0.33,0.44", in absolute units."""
+        fx, fy = (float(part) for part in fractions.split(","))
+        x, y = int(fx * 32767), int(fy * 32767)
         sender({"execute": "input-send-event", "arguments": {"events": [
             {"type": "abs", "data": {"axis": "x", "value": x}},
             {"type": "abs", "data": {"axis": "y", "value": y}},
             {"type": "btn", "data": {"down": True, "button": "left"}},
             {"type": "btn", "data": {"down": False, "button": "left"}},
         ]}})
+
+    def click_next(sender):
+        """Click where the installer's Next button is, in absolute coordinates."""
+        click_at(sender, "0.797,0.789")
 
     # 1. The live desktop has to come up before the installer can be trusted to.
     live = out / "live-desktop.png"
