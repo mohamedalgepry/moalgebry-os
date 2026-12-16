@@ -307,12 +307,19 @@ exec(compile(open(path).read(), path, "exec"))
     grep -E '^  (productName|shortProductName|version|versionedName|shortVersionedName|bootloaderEntryName):'         /etc/calamares/branding/moalgebry/branding.desc 2>/dev/null || echo "(no branding.desc)"
     echo "[favourite apps]"
     as_live gsettings get org.gnome.shell favorite-apps 2>/dev/null || true
-    echo "[launcher names]"
+    # The application inventory, read from the entries the session will actually
+    # show rather than from a package list: file, name, categories, whether it is
+    # hidden, and what it runs.
+    echo "--- applications ---"
     for entry in /usr/share/applications/*.desktop /usr/local/share/applications/*.desktop; do
+        [ -f "$entry" ] || continue
         name=$(sed -n 's/^Name=//p' "$entry" 2>/dev/null | head -1)
-        icon=$(sed -n 's/^Icon=//p' "$entry" 2>/dev/null | head -1)
-        case "$name" in *Moalgebry*|*Install*|*Ubuntu*|*Calendar*) echo "$(basename "$entry"): Name=$name Icon=$icon";; esac
+        cats=$(sed -n 's/^Categories=//p' "$entry" 2>/dev/null | head -1)
+        nodisp=$(sed -n 's/^NoDisplay=//p' "$entry" 2>/dev/null | head -1)
+        exec=$(sed -n 's/^Exec=//p' "$entry" 2>/dev/null | head -1)
+        printf 'APP|%s|%s|%s|%s|%s\n' "$(basename "$entry")" "$name" "$cats" "${nodisp:-false}" "$exec"
     done
+    echo "--- applications end ---"
     echo "[processes in the session]"
     ps -u live -o pid,cmd --no-headers | grep -vE 'grep|dbus|gvfs|xdg|gsd-|ibus|at-spi|pipewire|wireplumber|evolution|goa|tracker|localsearch|gjs|gnome-shell' | head -20
     echo "--- first-run processes ---"

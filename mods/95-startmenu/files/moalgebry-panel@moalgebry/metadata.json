@@ -1,0 +1,7 @@
+{
+  "uuid": "moalgebry-panel@moalgebry",
+  "name": "Moalgebry Panel",
+  "description": "Keeps the power control out of the panel, where it duplicates the one inside the Start menu.",
+  "version": 1,
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"]
+}

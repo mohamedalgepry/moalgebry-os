@@ -166,6 +166,25 @@ try:
                   "arguments": {"filename": str(menu), "format": "png"}})
             print(f"startmenu: {pngcheck.size(menu)} {pngcheck.distinct_colours(menu)} colours")
 
+            # The full app list, which is a different view inside the same menu.
+            # If it runs past the bottom of the screen the guest is scrolled and a
+            # second frame is taken, rather than the list being squeezed to fit.
+            if os.environ.get("ALLAPPS_CLICK"):
+                click_at(send, os.environ["ALLAPPS_CLICK"])
+                time.sleep(5)
+                allapps = out / "startmenu-allapps.png"
+                send({"execute": "screendump",
+                      "arguments": {"filename": str(allapps), "format": "png"}})
+                print(f"startmenu-allapps: {pngcheck.size(allapps)} {pngcheck.distinct_colours(allapps)} colours")
+                for step in range(1, 3):
+                    send({"execute": "send-key",
+                          "arguments": {"keys": [{"type": "qcode", "data": "pgdn"}]}})
+                    time.sleep(3)
+                    more = out / f"startmenu-allapps-{step}.png"
+                    send({"execute": "screendump",
+                          "arguments": {"filename": str(more), "format": "png"}})
+                    print(f"startmenu-allapps-{step}: {pngcheck.size(more)} colours {pngcheck.distinct_colours(more)}")
+
             click_at(send, os.environ.get("POWER_CLICK", "0.37,0.925"))
             time.sleep(6)
             power = out / "startmenu-power.png"

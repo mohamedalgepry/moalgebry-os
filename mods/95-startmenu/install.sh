@@ -43,13 +43,21 @@ else
     fi
 fi
 
+print_ok "Installing the panel extension that keeps power out of the panel..."
+here_files="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/files"
+install -d -m 0755 /usr/share/gnome-shell/extensions
+rm -rf /usr/share/gnome-shell/extensions/moalgebry-panel@moalgebry
+cp -r "$here_files/moalgebry-panel@moalgebry" /usr/share/gnome-shell/extensions/
+chmod 0755 /usr/share/gnome-shell/extensions/moalgebry-panel@moalgebry
+judge "Install the Moalgebry panel extension"
+
 print_ok "Applying the Start menu layout..."
 install -d -m 0755 /etc/dconf/db/local.d
 # Sorted after 90-moalgebry so the keys below win over the shipped defaults: the
 # extension list has to name ArcMenu as well as the two the defaults enable.
 cat > /etc/dconf/db/local.d/95-moalgebry-startmenu <<'EOF'
 [org/gnome/shell]
-enabled-extensions=['dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'arcmenu@arcmenu.com']
+enabled-extensions=['dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'arcmenu@arcmenu.com', 'moalgebry-panel@moalgebry']
 
 [org/gnome/shell/extensions/dash-to-panel]
 # The Start button is ArcMenu's, not the app-grid button's: two buttons in one
@@ -64,6 +72,13 @@ panel-size=44
 # which is where it landed when the centre box was still on the right. The clock
 # and the status icons stay at the right.
 panel-element-positions='{"0":[{"element":"showAppsButton","visible":false,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"stackedTL"},{"element":"centerBox","visible":true,"position":"centerMonitor"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":true,"position":"stackedBR"}]}'
+
+[org/gnome/shell/extensions/dash-to-panel]
+# Dash to Panel greets a new session with "Dash to Panel has been updated!" whenever
+# the version it is running differs from the version recorded here. A brand new
+# install has no record, so it always fired. Writing the version we ship makes the
+# first boot quiet.
+extension-version=74
 
 [org/gnome/shell/extensions/arcmenu]
 # 'redmond' is the Windows 10 shape: the app list and tiles, with the power
