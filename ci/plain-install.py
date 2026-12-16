@@ -135,18 +135,24 @@ try:
         if len(text) != last_length:
             last_length = len(text)
             last_change = time.monotonic()
-        elif time.monotonic() - last_change > 300 and nudges < 6:
+        # The installer's pages are walked with Enter: every question already has
+        # its answer in the module configuration, so Enter accepts each one and
+        # lands on Install. On the progress page the key does nothing, which is
+        # why it is sent on a timer rather than once.
+        elif time.monotonic() - last_change > 25 and nudges < 80:
             # Five minutes with nothing new on the console. If a page is waiting
             # for a person, one Enter moves it on and the log says so; if jobs are
             # running, the key lands on the progress page and changes nothing.
             nudges += 1
             shot += 1
-            frame_to(out / f"nudge-{nudges}-before.png")
+            if nudges <= 10:
+                frame_to(out / f"nudge-{nudges}-before.png")
             send({"execute": "send-key",
                   "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
-            print(f"no serial output for 300s; sent Enter (nudge {nudges})")
+            print(f"no serial output for 25s; sent Enter (nudge {nudges})")
             time.sleep(20)
-            frame_to(out / f"nudge-{nudges}-after.png")
+            if nudges <= 10:
+                frame_to(out / f"nudge-{nudges}-after.png")
             print(f"nudge {nudges}: serial now {len(serial_text())} bytes")
             last_change = time.monotonic()
         if marker in text:
