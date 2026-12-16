@@ -193,3 +193,25 @@ def accent_centroid(path, y_from_fraction=0.96):
     if not xs:
         return None
     return (sum(xs) / len(xs) / width, sum(ys) / len(ys) / height)
+
+
+def changed_fraction(a, b, step=8):
+    """How much of the picture changed between two frames, as a fraction 0..1.
+
+    A dropdown that opened changes a visible block of the screen; a pointer that
+    moved changes a few pixels. Comparing the two frames is how the harness tells
+    "the click did nothing" from "the click opened the thing" without anyone
+    looking at the picture during the run.
+    """
+    ra, rb = rows(a), rows(b)
+    if not ra or not rb:
+        return 0.0
+    total = changed = 0
+    for (ya, la, ca), (_yb, lb, cb) in zip(ra, rb):
+        if ca != cb:
+            return 0.0
+        for x in range(0, len(la), ca * step):
+            total += 1
+            if la[x:x + ca] != lb[x:x + cb]:
+                changed += 1
+    return changed / total if total else 0.0

@@ -58,30 +58,42 @@ cmd += [
     # harness sent went nowhere: the install pages never advanced and the lock
     # screen only ever woke by chance. virtio input devices give send-key and
     # absolute pointer events somewhere to land.
-    "-device", "virtio-keyboard-pci", "-device", "virtio-tablet-pci",
+    "-device", "virtio-keyboard-pci,id=kbd0", "-device", "virtio-tablet-pci,id=tab0",
+    # A second pointer on a different bus. Hovering reaches the session through the
+    # virtio tablet (tooltips appear under the pointer) but no button press has
+    # ever registered, and that is either the virtio tablet or the event itself.
+    # A usb tablet answers which, because the same click is sent to both.
+    "-device", "qemu-xhci,id=xhci", "-device", "usb-tablet,bus=xhci.0,id=tab1",
 ]
-def click_at(sender, fractions):
-    """Move the pointer, then press, as two separate events.
+def click_at(sender, fractions, label="click", device=None):
+    """Move the pointer, then press and release, each as its own event.
 
-    Sent as one batch, the motion and the press were coalesced and only the motion
-    landed: the pointer hovered (the last frame shows a Files tooltip under it) and
-    nothing was ever clicked. A short gap between the two gives the guest a chance to
-    process the move before the button goes down.
+    Sent as one batch the motion and the press were coalesced and only the motion
+    landed: the pointer hovered (a Files tooltip under it) and nothing was ever
+    clicked. A short gap between them gives the guest a chance to process the move
+    before the button goes down. Every reply is checked and printed, because a
+    rejected button event used to look exactly like a click that did nothing.
     """
     fx, fy = (float(part) for part in fractions.split(","))
     x, y = int(fx * 32767), int(fy * 32767)
-    sender({"execute": "input-send-event", "arguments": {"events": [
-        {"type": "abs", "data": {"axis": "x", "value": x}},
-        {"type": "abs", "data": {"axis": "y", "value": y}},
-    ]}})
+
+    def send_events(events):
+        arguments = {"events": events}
+        if device:
+            arguments["device"] = device
+        return sender({"execute": "input-send-event", "arguments": arguments})
+
+    for payload in ({"type": "abs", "data": {"axis": "x", "value": x}},
+                    {"type": "abs", "data": {"axis": "y", "value": y}}):
+        reply = send_events([payload])
+        if "error" in reply:
+            print(f"{label}: pointer move rejected: {reply['error']}")
     time.sleep(0.4)
-    sender({"execute": "input-send-event", "arguments": {"events": [
-        {"type": "btn", "data": {"down": True, "button": "left"}},
-    ]}})
-    time.sleep(0.12)
-    sender({"execute": "input-send-event", "arguments": {"events": [
-        {"type": "btn", "data": {"down": False, "button": "left"}},
-    ]}})
+    for down in (True, False):
+        reply = send_events([{"type": "btn", "data": {"down": down, "button": "left"}}])
+        print(f"{label}: button {'down' if down else 'up'} "
+              f"on {device or 'default device'} -> {reply.get('error') or 'accepted'}")
+        time.sleep(0.25)
 
 process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
 try:
@@ -160,78 +172,86 @@ try:
         # click opens the power control inside it, so the frames show the thing he
         # asked for rather than a claim that it works.
         if os.environ.get("STARTMENU_FRAMES") == "1":
-            # Super first, because that is how he will open it, and a click on the
-            # button second, because a key that no one grabs is not evidence that
-            # the menu cannot open.
+            def frame(name, wait):
+                time.sleep(wait)
+                path = out / f"{name}.png"
+                send({"execute": "screendump",
+                      "arguments": {"filename": str(path), "format": "png"}})
+                print(f"{name}: {pngcheck.size(path)} {pngcheck.distinct_colours(path)} colours")
+                return path
+
+            # Control first: the clock is the shell's own dropdown. It opens at
+            # once, launches nothing and cannot be blamed on any extension, so
+            # whether it appears is a clean answer to "does a button press reach
+            # the session at all". This has to be asked before the Start button,
+            # and it is asked once.
+            base = str(out / "live-desktop-late.png")
+            clock_spot = os.environ.get("CLOCK_CLICK", "0.883,0.985")
+            click_at(send, clock_spot, "clock", None)
+            clock = frame("startmenu-clock", 4)
+            pointer = None
+            if pngcheck.changed_fraction(base, str(clock)) < 0.01:
+                print(f"clock: nothing opened on the default pointer "
+                      f"({pngcheck.changed_fraction(base, str(clock)):.4f} of the frame changed)")
+                click_at(send, clock_spot, "clock-usb", "/machine/peripheral/tab1")
+                clock = frame("startmenu-clock-usb", 4)
+                moved = pngcheck.changed_fraction(base, str(clock))
+                print(f"clock: usb tablet changed {moved:.4f} of the frame")
+                if moved >= 0.01:
+                    pointer = "/machine/peripheral/tab1"
+            else:
+                print(f"clock: the shell's own dropdown opened "
+                      f"({pngcheck.changed_fraction(base, str(clock)):.4f} of the frame changed)")
+            send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
+            time.sleep(2)
+
+            # Super, because that is how he may open it. A key no one grabs is not
+            # evidence that the menu cannot open, but it costs one frame.
             send({"execute": "send-key",
                   "arguments": {"keys": [{"type": "qcode", "data": "meta_l"}]}})
-            time.sleep(8)
-            key_frame = out / "startmenu-key.png"
-            send({"execute": "screendump",
-                  "arguments": {"filename": str(key_frame), "format": "png"}})
-            print(f"startmenu-key: {pngcheck.size(key_frame)} {pngcheck.distinct_colours(key_frame)} colours")
+            frame("startmenu-key", 8)
+            send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
+            time.sleep(2)
 
-            # Where the Start button is, read from the frame just taken rather than
-            # guessed: the button carries the emblem, which is the only saturated
-            # cyan in the panel strip. Two earlier runs clicked empty panel because
-            # the position was estimated instead of measured.
+            # Where the Start button is, measured from the frame rather than
+            # guessed: the button carries the emblem, the only saturated cyan in
+            # the panel strip. Two earlier runs clicked empty panel because the
+            # position was estimated.
             spot = pngcheck.accent_centroid(str(out / "live-desktop-late.png"))
             if spot:
-                # Click the middle of the panel's height, not the middle of the
-                # emblem's pixels: the accent's own centroid sits high in the button.
                 start_click = f"{spot[0]:.4f},0.9850"
                 print(f"Start button measured at {start_click}")
             else:
                 start_click = os.environ.get("START_CLICK", "0.384,0.985")
                 print(f"no accent found in the panel; using {start_click}")
-            click_at(send, start_click)
-            time.sleep(2)
-            # A second click on the icon's own centre, in case the first landed on
-            # the button's edge rather than inside it.
-            if spot:
-                click_at(send, f"{spot[0]:.4f},{spot[1]:.4f}")
-                time.sleep(4)
-            time.sleep(6)
-            menu = out / "startmenu.png"
-            send({"execute": "screendump",
-                  "arguments": {"filename": str(menu), "format": "png"}})
-            print(f"startmenu: {pngcheck.size(menu)} {pngcheck.distinct_colours(menu)} colours")
+
+            # One click, and only one. The old sequence clicked the button a second
+            # time two seconds later "in case the first landed on its edge", which
+            # toggles a menu that did open straight back shut before the frame.
+            click_at(send, start_click, "start", pointer)
+            frame("startmenu", 4)
+            frame("startmenu-late", 8)
 
             # The full app list, which is a different view inside the same menu.
             # If it runs past the bottom of the screen the guest is scrolled and a
             # second frame is taken, rather than the list being squeezed to fit.
             if os.environ.get("ALLAPPS_CLICK"):
-                click_at(send, os.environ["ALLAPPS_CLICK"])
-                time.sleep(5)
-                allapps = out / "startmenu-allapps.png"
-                send({"execute": "screendump",
-                      "arguments": {"filename": str(allapps), "format": "png"}})
-                print(f"startmenu-allapps: {pngcheck.size(allapps)} {pngcheck.distinct_colours(allapps)} colours")
+                click_at(send, os.environ["ALLAPPS_CLICK"], "allapps")
+                frame("startmenu-allapps", 5)
                 for step in range(1, 3):
                     send({"execute": "send-key",
                           "arguments": {"keys": [{"type": "qcode", "data": "pgdn"}]}})
-                    time.sleep(3)
-                    more = out / f"startmenu-allapps-{step}.png"
-                    send({"execute": "screendump",
-                          "arguments": {"filename": str(more), "format": "png"}})
-                    print(f"startmenu-allapps-{step}: {pngcheck.size(more)} colours {pngcheck.distinct_colours(more)}")
+                    frame(f"startmenu-allapps-{step}", 3)
 
-            click_at(send, os.environ.get("POWER_CLICK", "0.37,0.925"))
-            time.sleep(6)
-            power = out / "startmenu-power.png"
-            send({"execute": "screendump",
-                  "arguments": {"filename": str(power), "format": "png"}})
-            print(f"startmenu-power: {pngcheck.size(power)} {pngcheck.distinct_colours(power)} colours")
+            if os.environ.get("POWER_CLICK"):
+                click_at(send, os.environ["POWER_CLICK"], "power")
+                frame("startmenu-power", 6)
 
-            # A click that must do something, to tell "the Start button did not
-            # respond" apart from "no click reaches the session at all". This is
-            # the Files icon in the taskbar.
-            click_at(send, os.environ.get("CONTROL_CLICK", "0.458,0.985"))
-            time.sleep(8)
-            control = out / "startmenu-clicktest.png"
-            send({"execute": "screendump",
-                  "arguments": {"filename": str(control), "format": "png"}})
-            print(f"clicktest: {pngcheck.size(control)} {pngcheck.distinct_colours(control)} colours")
+            # Last, so a window it opens cannot sit over anything else that is
+            # being photographed: the Files icon in the taskbar, which must open a
+            # window if presses reach the session.
+            click_at(send, os.environ.get("CONTROL_CLICK", "0.458,0.985"), "files")
+            frame("startmenu-clicktest", 12)
 
         # Test-only showcase frames: the About panel and the lock screen. They
         # are taken from the same run, after the desktop frame, because the
