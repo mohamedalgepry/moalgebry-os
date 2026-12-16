@@ -48,6 +48,20 @@ cmd = [
     # absolute pointer events somewhere to land.
     "-device", "virtio-keyboard-pci", "-device", "virtio-tablet-pci",
 ]
+def type_text(sender, text):
+    """Type lower-case text and spaces into the focused field."""
+    keys = []
+    for char in text:
+        if char == " ":
+            keys.append({"type": "qcode", "data": "spc"})
+        elif char.isalpha():
+            keys.append({"type": "qcode", "data": char.lower()})
+        elif char == "-":
+            keys.append({"type": "qcode", "data": "minus"})
+    for key in keys:
+        sender({"execute": "send-key", "arguments": {"keys": [key]}})
+        time.sleep(0.05)
+
 process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
 
 
@@ -163,15 +177,26 @@ try:
             shot += 1
             if nudges <= 10:
                 frame_to(out / f"nudge-{nudges}-before.png")
-            # Enter first, then a click on the page's Next button: a Qt page with
-            # the default button focused takes the key, and a page whose button
-            # does not hold focus takes the click. The button sits at a fixed
-            # place in a window the installer centres itself.
-            send({"execute": "send-key",
-                  "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
-            click_next(send)
-            print(f"no serial output for 25s; sent Enter and a click on Next "
-                  f"(nudge {nudges})")
+            # The pages before the account one all have their answers in the
+            # module configuration, so Enter walks them. The account page cannot
+            # be preset: Calamares applies presets to the name and the login only,
+            # so the password is typed into the two fields and then Next is
+            # pressed. Everything is done through the emulated keyboard and
+            # tablet, which is also how a person does it.
+            if nudges <= 3:
+                send({"execute": "send-key",
+                      "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
+                click_next(send)
+                print(f"no serial output for 25s; sent Enter and a click on Next "
+                      f"(nudge {nudges})")
+            else:
+                for field in ("0.334,0.440", "0.494,0.440"):
+                    click_at(send, field)
+                    time.sleep(0.5)
+                    type_text(send, os.environ.get("INSTALL_PASSWORD", "moalgebry"))
+                click_next(send)
+                print(f"no serial output for 25s; typed the account password and "
+                      f"clicked Next (nudge {nudges})")
             time.sleep(20)
             if nudges <= 10:
                 frame_to(out / f"nudge-{nudges}-after.png")
