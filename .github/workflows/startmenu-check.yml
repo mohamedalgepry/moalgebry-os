@@ -13,6 +13,15 @@ jobs:
       MOALGEBRY_CI_RESOLUTION: 1920x1080
       MOALGEBRY_STARTMENU: "1"
       STARTMENU_FRAMES: "1"
+      # The welcome window sits over the middle of the screen on a first boot;
+      # close it with its own button before photographing the menu.
+      CLOSE_WELCOME: "0.719,0.190"
+      # The grid runs past one screen. Scroll it, do not shrink it.
+      STARTMENU_SCROLL: "2"
+      SCROLL_POINT: "0.33,0.60"
+      # The power entry inside the menu, so the five entries are photographed
+      # rather than claimed.
+      POWER_CLICK: "0.498,0.929"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}

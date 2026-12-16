@@ -95,6 +95,30 @@ def click_at(sender, fractions, label="click", device=None):
               f"on {device or 'default device'} -> {reply.get('error') or 'accepted'}")
         time.sleep(0.25)
 
+def scroll_at(sender, fractions, clicks, label="scroll"):
+    """Wheel over a point, the way a hand scrolls a list.
+
+    A page key needs the menu to hold keyboard focus, which it may not; the wheel
+    goes to whatever is under the pointer.
+    """
+    fx, fy = (float(part) for part in fractions.split(","))
+    x, y = int(fx * 32767), int(fy * 32767)
+    for payload in ({"type": "abs", "data": {"axis": "x", "value": x}},
+                    {"type": "abs", "data": {"axis": "y", "value": y}}):
+        sender({"execute": "input-send-event", "arguments": {"events": [payload]}})
+    time.sleep(0.4)
+    for _ in range(clicks):
+        reply = sender({"execute": "input-send-event", "arguments": {"events": [
+            {"type": "btn", "data": {"down": True, "button": "wheel-down"}}]}})
+        sender({"execute": "input-send-event", "arguments": {"events": [
+            {"type": "btn", "data": {"down": False, "button": "wheel-down"}}]}})
+        if "error" in reply:
+            print(f"{label}: wheel rejected: {reply['error']}")
+            return
+        time.sleep(0.35)
+    print(f"{label}: {clicks} wheel clicks over {fractions}")
+
+
 process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
 try:
     deadline = time.monotonic() + 60
@@ -188,16 +212,23 @@ try:
             # whether it appears is a clean answer to "does a button press reach
             # the session at all". This has to be asked before the Start button,
             # and it is asked once.
+            # The welcome window is open on a first boot and sits over the middle
+            # of the screen, where the menu opens. Close it first, or the app list
+            # is photographed through another window.
+            if os.environ.get("CLOSE_WELCOME"):
+                click_at(send, os.environ["CLOSE_WELCOME"], "close-welcome")
+                shot("startmenu-after-close", 10)
+
             base = str(out / "live-desktop-late.png")
             clock_spot = os.environ.get("CLOCK_CLICK", "0.883,0.985")
             click_at(send, clock_spot, "clock", None)
-            clock = shot("startmenu-clock", 4)
+            clock = shot("startmenu-clock", 16)
             pointer = None
             if pngcheck.changed_fraction(base, str(clock)) < 0.01:
                 print(f"clock: nothing opened on the default pointer "
                       f"({pngcheck.changed_fraction(base, str(clock)):.4f} of the frame changed)")
                 click_at(send, clock_spot, "clock-usb", "/machine/peripheral/tab1")
-                clock = shot("startmenu-clock-usb", 4)
+                clock = shot("startmenu-clock-usb", 16)
                 moved = pngcheck.changed_fraction(base, str(clock))
                 print(f"clock: usb tablet changed {moved:.4f} of the frame")
                 if moved >= 0.01:
@@ -212,7 +243,7 @@ try:
             # evidence that the menu cannot open, but it costs one frame.
             send({"execute": "send-key",
                   "arguments": {"keys": [{"type": "qcode", "data": "meta_l"}]}})
-            shot("startmenu-key", 8)
+            shot("startmenu-key", 14)
             send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
             time.sleep(2)
 
@@ -232,8 +263,15 @@ try:
             # time two seconds later "in case the first landed on its edge", which
             # toggles a menu that did open straight back shut before the frame.
             click_at(send, start_click, "start", pointer)
-            shot("startmenu", 4)
-            shot("startmenu-late", 8)
+            shot("startmenu", 16)
+            shot("startmenu-late", 6)
+
+            # The grid runs past the bottom of the screen. Scroll it rather than
+            # shrink it, and photograph each screenful.
+            if os.environ.get("STARTMENU_SCROLL"):
+                for step in range(1, 1 + int(os.environ["STARTMENU_SCROLL"])):
+                    scroll_at(send, os.environ.get("SCROLL_POINT", "0.38,0.62"), 5, f"scroll-{step}")
+                    shot(f"startmenu-scroll-{step}", 8)
 
             # The full app list, which is a different view inside the same menu.
             # If it runs past the bottom of the screen the guest is scrolled and a
@@ -248,13 +286,13 @@ try:
 
             if os.environ.get("POWER_CLICK"):
                 click_at(send, os.environ["POWER_CLICK"], "power")
-                shot("startmenu-power", 6)
+                shot("startmenu-power", 12)
 
             # Last, so a window it opens cannot sit over anything else that is
             # being photographed: the Files icon in the taskbar, which must open a
             # window if presses reach the session.
             click_at(send, os.environ.get("CONTROL_CLICK", "0.458,0.985"), "files")
-            shot("startmenu-clicktest", 12)
+            shot("startmenu-clicktest", 16)
 
         # Test-only showcase frames: the About panel and the lock screen. They
         # are taken from the same run, after the desktop frame, because the
