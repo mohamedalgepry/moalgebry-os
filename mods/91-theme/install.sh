@@ -168,7 +168,10 @@ rm -f /etc/dconf/db/local.d/00-moalgebry
 cat > /etc/dconf/db/local.d/10-moalgebry-theme <<EOF
 [org/gnome/desktop/interface]
 gtk-theme='${MOALGEBRY_GTK_THEME:-Moalgebry}'
-icon-theme='${MOALGEBRY_ICON_THEME:-Moalgebry-Fluent}'
+# Clear is the shipped icon set. Fluent stays installed underneath as the
+# fallback, so a missing icon in Clear resolves to a Fluent one rather than to a
+# blank square.
+icon-theme='${MOALGEBRY_ICON_THEME:-Moalgebry-Clear}'
 cursor-theme='${MOALGEBRY_CURSOR_THEME:-Adwaita}'
 color-scheme='${MOALGEBRY_COLOR_SCHEME:-prefer-dark}'
 # libadwaita takes switches, selections and focus rings from the desktop's accent

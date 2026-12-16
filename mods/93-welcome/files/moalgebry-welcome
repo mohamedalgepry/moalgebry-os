@@ -167,11 +167,73 @@ def gget(schema, key):
     return out.strip().strip("'") if ok else ""
 
 
+# The three looks. Each one is our own drawing and our own layout: no icon, panel
+# or menu shape comes from Microsoft, and the Windows-shaped ones are named for the
+# idiom a person recognises, not for anything shipped by somebody else. A look is
+# only offered when the icon set it needs is installed, so a row can never appear
+# with nothing behind it.
+PANEL_CENTRED = (
+    '[{"element":"showAppsButton","visible":false,"position":"stackedTL"},'
+    '{"element":"activitiesButton","visible":false,"position":"stackedTL"},'
+    '{"element":"leftBox","visible":true,"position":"stackedTL"},'
+    '{"element":"centerBox","visible":true,"position":"centerMonitor"},'
+    '{"element":"taskbar","visible":true,"position":"centerMonitor"},'
+    '{"element":"rightBox","visible":true,"position":"stackedBR"},'
+    '{"element":"dateMenu","visible":true,"position":"stackedBR"},'
+    '{"element":"systemMenu","visible":true,"position":"stackedBR"},'
+    '{"element":"desktopButton","visible":true,"position":"stackedBR"}]'
+)
+PANEL_LEFT = (
+    '[{"element":"showAppsButton","visible":false,"position":"stackedTL"},'
+    '{"element":"activitiesButton","visible":false,"position":"stackedTL"},'
+    '{"element":"leftBox","visible":true,"position":"stackedTL"},'
+    '{"element":"centerBox","visible":true,"position":"stackedTL"},'
+    '{"element":"taskbar","visible":true,"position":"stackedTL"},'
+    '{"element":"rightBox","visible":true,"position":"stackedBR"},'
+    '{"element":"dateMenu","visible":true,"position":"stackedBR"},'
+    '{"element":"systemMenu","visible":true,"position":"stackedBR"},'
+    '{"element":"desktopButton","visible":true,"position":"stackedBR"}]'
+)
+
+LOOKS = {
+    "ours": {
+        "label": {"en": "Ours", "ar": "طابعنا"},
+        "icons": "Moalgebry-Clear",
+        "panel": PANEL_CENTRED,
+        "menu_position": "Center",
+        "menu_layout": "redmond",
+        "scheme": "prefer-dark",
+    },
+    "win11": {
+        "label": {"en": "Windows 11 style", "ar": "نمط ويندوز 11"},
+        "icons": "Moalgebry-Win11",
+        "panel": PANEL_CENTRED,
+        "menu_position": "Center",
+        "menu_layout": "redmond",
+        "scheme": "prefer-dark",
+    },
+    "win10": {
+        "label": {"en": "Windows 10 style", "ar": "نمط ويندوز 10"},
+        "icons": "Moalgebry-Win10",
+        "panel": PANEL_LEFT,
+        "menu_position": "Left",
+        "menu_layout": "redmond",
+        "scheme": "prefer-dark",
+    },
+}
+
+
+def looks_available():
+    """The looks whose icon set is installed, in a fixed order."""
+    return [name for name, look in LOOKS.items()
+            if os.path.isdir(os.path.join("/usr/share/icons", look["icons"]))]
+
+
 def icon_sets():
     """Only icon sets that are installed: a missing theme silently falls back."""
-    found = [name for name in ("Moalgebry-Fluent", "Moalgebry-Clear")
-             if os.path.isdir(os.path.join("/usr/share/icons", name))]
-    return found or ["Moalgebry-Fluent"]
+    found = [look["icons"] for look in LOOKS.values()
+             if os.path.isdir(os.path.join("/usr/share/icons", look["icons"]))]
+    return found or ["Moalgebry-Clear"]
 
 
 # An infrared camera is what face sign-in needs, and the detection lives in one
@@ -478,23 +540,52 @@ class WelcomeWindow(Adw.ApplicationWindow):
         return box
 
     def row_appearance(self, card):
+        self.available_looks = looks_available()
+        labels = [LOOKS[name]["label"][language()] for name in self.available_looks]
+        look = Gtk.DropDown.new_from_strings(labels)
+        current_icons = gget("org.gnome.desktop.interface", "icon-theme")
+        for index, name in enumerate(self.available_looks):
+            if LOOKS[name]["icons"] == current_icons:
+                look.set_selected(index)
+        look.connect("notify::selected", self.on_look)
+        self.look_combo = look
+
         combo = Gtk.DropDown.new_from_strings([t("dark"), t("light"), t("system")])
         current = gget("org.gnome.desktop.interface", "color-scheme")
         combo.set_selected(0 if current == "prefer-dark" else 2)
         combo.connect("notify::selected", self.on_scheme)
         self.scheme_combo = combo
 
-        icons = Gtk.DropDown.new_from_strings(icon_sets())
-        current_icons = gget("org.gnome.desktop.interface", "icon-theme")
-        if current_icons in icon_sets():
-            icons.set_selected(icon_sets().index(current_icons))
-        icons.connect("notify::selected", self.on_icons)
-        self.icons_combo = icons
-
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        box.append(look)
         box.append(combo)
-        box.append(icons)
         return self.row(card, "preferences-desktop-theme-symbolic", t("appearance"), None, box)
+
+    def on_look(self, combo, _param):
+        index = combo.get_selected()
+        if index < 0 or index >= len(self.available_looks):
+            return
+        self.apply_look(self.available_looks[index])
+        self.refresh_ready()
+
+    def apply_look(self, name):
+        """Set the whole look, not just the icons.
+
+        Icon theme, panel shape, Start menu shape and colour scheme go together:
+        a look that only changed the icons would leave a Windows-shaped icon set
+        on a panel that does not match it. Every one of these is a per-user
+        setting, so the window changes them directly and the system defaults stay
+        as the image shipped them.
+        """
+        look = LOOKS[name]
+        gset("org.gnome.desktop.interface", "icon-theme", look["icons"])
+        gset("org.gnome.desktop.interface", "color-scheme", look["scheme"])
+        gset("org.gnome.shell.extensions.dash-to-panel", "panel-position", "'BOTTOM'")
+        gset("org.gnome.shell.extensions.dash-to-panel", "panel-element-positions",
+             "'" + look["panel"] + "'")
+        gset("org.gnome.shell.extensions.arcmenu", "position-in-panel", look["menu_position"])
+        gset("org.gnome.shell.extensions.arcmenu", "menu-layout", look["menu_layout"])
+        self.scheme_combo.set_selected(0 if look["scheme"] == "prefer-dark" else 2)
 
     def row_fingerprint(self, card):
         if not has_fingerprint_reader():
@@ -505,7 +596,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
                             t("no_reader"), None, last=False)
         button = Gtk.Button(label=t("enrol"))
         button.connect("clicked", lambda _b: run(["gnome-control-center", "user-accounts"]))
-        return self.row(card, "auth-fingerprint-symbolic", t("fingerprint"), None, button, last=True)
+        return self.row(card, "auth-fingerprint-symbolic", t("fingerprint"), None, button, last=False)
 
     def build_hint(self, column):
         hint = Gtk.Label(label=t("hint"))
