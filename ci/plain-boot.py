@@ -221,6 +221,17 @@ try:
                 click_at(send, os.environ["CLOSE_WELCOME"], "close-welcome")
                 shot("startmenu-after-close", 10)
 
+            # Quick settings first, and before anything else can leave a window
+            # open over it. The status area is the network and volume icons to the
+            # right of the clock; clicking the clock's own pill opens the
+            # notification panel instead, which is a different menu.
+            if os.environ.get("QS_CLICK"):
+                click_at(send, os.environ["QS_CLICK"], "quick-settings")
+                shot("quick-settings", 18)
+                send({"execute": "send-key",
+                      "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
+                time.sleep(3)
+
             base = str(out / "live-desktop-late.png")
             clock_spot = os.environ.get("CLOCK_CLICK", "0.883,0.985")
             click_at(send, clock_spot, "clock", None)
@@ -289,16 +300,6 @@ try:
             if os.environ.get("POWER_CLICK"):
                 click_at(send, os.environ["POWER_CLICK"], "power")
                 shot("startmenu-power", 12)
-
-            # The quick settings menu, opened the way a person opens it: the
-            # system status area at the right end of the panel, next to the clock.
-            if os.environ.get("QS_CLICK"):
-                for _ in range(2):
-                    send({"execute": "send-key",
-                          "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
-                    time.sleep(2)
-                click_at(send, os.environ["QS_CLICK"], "quick-settings")
-                shot("quick-settings", 18)
 
             # Last, so a window it opens cannot sit over anything else that is
             # being photographed: the Files icon in the taskbar, which must open a

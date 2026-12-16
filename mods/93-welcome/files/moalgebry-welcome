@@ -9,8 +9,11 @@ Every control goes through a backend that exists for the purpose: dconf for the
 desktop's own settings, and one polkit-protected helper for anything that needs
 root. Nothing here runs a shell script as root.
 """
+import fcntl
+import glob
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import threading
@@ -164,6 +167,59 @@ def icon_sets():
     found = [name for name in ("Moalgebry-Fluent", "Moalgebry-Clear")
              if os.path.isdir(os.path.join("/usr/share/icons", name))]
     return found or ["Moalgebry-Fluent"]
+
+
+# An infrared camera is what face sign-in needs: a colour webcam cannot see in the
+# dark and cannot tell a photograph from a face. Linux has no "this is an IR
+# camera" flag, so it is identified by what the device can actually produce: a
+# V4L2 capture node whose every pixel format is greyscale. That is how the IR
+# stream of a Windows Hello style camera presents itself, as a second video node
+# next to the colour one, and a colour camera never enumerates greyscale only.
+V4L2_CAP_VIDEO_CAPTURE = 0x00000001
+VIDIOC_QUERYCAP = 0x80685600
+VIDIOC_ENUM_FMT = 0xC0405620
+GREY_FORMATS = {b"GREY", b"Y8  ", b"Y10 ", b"Y12 ", b"Y16 ", b"Y8", b"Y10", b"Y12", b"Y16"}
+
+
+def ir_cameras():
+    """Every video node that can only produce greyscale, with its kernel name."""
+    found = []
+    for node in sorted(glob.glob("/dev/video*")):
+        try:
+            fd = os.open(node, os.O_RDWR | os.O_NONBLOCK)
+        except OSError:
+            continue
+        try:
+            cap = bytearray(104)
+            try:
+                fcntl.ioctl(fd, VIDIOC_QUERYCAP, cap)
+            except OSError:
+                continue
+            capabilities = struct.unpack_from("<I", cap, 84)[0]
+            device_caps = struct.unpack_from("<I", cap, 88)[0]
+            caps = device_caps or capabilities
+            if not caps & V4L2_CAP_VIDEO_CAPTURE:
+                continue
+            formats, index = [], 0
+            while True:
+                desc = bytearray(64)
+                struct.pack_into("<II", desc, 0, index, 1)  # index, V4L2_BUF_TYPE_VIDEO_CAPTURE
+                try:
+                    fcntl.ioctl(fd, VIDIOC_ENUM_FMT, desc)
+                except OSError:
+                    break
+                formats.append(bytes(desc[44:48]))
+                index += 1
+            if formats and all(fmt in GREY_FORMATS for fmt in formats):
+                name = ""
+                try:
+                    name = open(f"/sys/class/video4linux/{os.path.basename(node)}/name").read().strip()
+                except OSError:
+                    pass
+                found.append(name or node)
+        finally:
+            os.close(fd)
+    return found
 
 
 def has_fingerprint_reader():
@@ -320,6 +376,32 @@ class WelcomeWindow(Adw.ApplicationWindow):
         self.rows["zram"] = self.row_zram(card)
         self.rows["appearance"] = self.row_appearance(card)
         self.rows["fingerprint"] = self.row_fingerprint(card)
+        self.rows["face"] = self.row_face(card)
+
+    def row_face(self, card):
+        """Face sign-in, prepared the way the fingerprint row is.
+
+        The camera is looked for on every open, not once: the same window is the
+        settings surface a person returns to, and a camera plugged in later has to
+        be offered without a reboot. When there is no camera the row says so in a
+        sentence and offers nothing, because there is nothing to offer.
+        """
+        cameras = ir_cameras()
+        if not cameras:
+            return self.row(card, "camera-web-symbolic", t("face"),
+                            t("face_absent"), None, last=True)
+        button = Gtk.Button(label=t("face_setup"))
+        button.connect("clicked", self.on_face_setup)
+        box = self.row(card, "camera-web-symbolic", t("face"),
+                       t("face_present"), button, last=True)
+        box.set_tooltip_text(cameras[0])
+        return box
+
+    def on_face_setup(self, _button):
+        ok, out = helper("face")
+        if not ok:
+            self.show_message(f"{t('face')}: {out}")
+        self.refresh_ready()
 
     def hairline(self):
         line = Gtk.Box()
@@ -451,7 +533,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
             note.add_css_class("welcome-value")
             note.set_wrap(True)
             return self.row(card, "auth-fingerprint-symbolic", t("fingerprint"),
-                            t("no_reader"), None, last=True)
+                            t("no_reader"), None, last=False)
         button = Gtk.Button(label=t("enrol"))
         button.connect("clicked", lambda _b: run(["gnome-control-center", "user-accounts"]))
         return self.row(card, "auth-fingerprint-symbolic", t("fingerprint"), None, button, last=True)

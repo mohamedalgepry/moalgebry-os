@@ -24,7 +24,7 @@ jobs:
       POWER_CLICK: "0.498,0.929"
       # The quick settings menu, from the system status area at the right end of
       # the panel: network and volume, next to the clock.
-      QS_CLICK: "0.940,0.985"
+      QS_CLICK: "0.965,0.985"
       # Photograph the welcome window at 1920x1080 before closing it.
       WELCOME_FRAME: "1"
     steps:
