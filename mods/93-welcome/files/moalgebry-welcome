@@ -40,9 +40,7 @@ CSS = """
 .welcome.light .welcome-emblem { color: #0096B4; }
 .welcome-wordmark { font-family: "Inter"; font-size: 26pt; font-weight: 600;
                     letter-spacing: -0.5px; color: #E8F4F6; }
-.welcome.light .welcome-emblem { color: #12D8EE; }
-.welcome.light .welcome-emblem { color: #0096B4; }
-.welcome-wordmark { color: #0F172A; }
+.welcome.light .welcome-wordmark { color: #0F172A; }
 .welcome-tagline { font-size: 10pt; color: rgba(232,244,246,0.62); }
 .welcome.light .welcome-tagline { color: rgba(15,23,42,0.62); }
 .welcome-hint { font-size: 9.5pt; color: rgba(232,244,246,0.62); }
@@ -217,8 +215,11 @@ class WelcomeWindow(Adw.ApplicationWindow):
         column.set_halign(Gtk.Align.CENTER)
         column.set_valign(Gtk.Align.START)
         column.set_size_request(540, -1)
-        column.set_margin_top(22)
-        column.set_margin_bottom(22)
+        # 22px at the top and bottom pushed the hint line past the bottom of the
+        # scroller, where it was cut in half by the card's edge. The window is the
+        # size the design asks for, so the margins give way.
+        column.set_margin_top(14)
+        column.set_margin_bottom(14)
         scroller.set_child(column)
 
         self.build_hero(column)
@@ -446,7 +447,12 @@ class WelcomeWindow(Adw.ApplicationWindow):
         hint = Gtk.Label(label=t("hint"))
         hint.add_css_class("welcome-hint")
         hint.set_halign(Gtk.Align.CENTER)
+        hint.set_wrap(True)
+        hint.set_justify(Gtk.Justification.CENTER)
+        hint.set_max_width_chars(64)
         hint.set_margin_top(8)
+        hint.set_margin_start(16)
+        hint.set_margin_end(16)
         column.append(hint)
 
     def build_bottom_bar(self, outer):
