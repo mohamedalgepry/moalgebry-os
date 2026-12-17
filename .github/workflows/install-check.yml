@@ -18,6 +18,9 @@ jobs:
       MOALGEBRY_CI_INSTALL: "1"
       MOALGEBRY_REPO_URL: https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo
       MOALGEBRY_CI_FIRMWARE: ${{ matrix.firmware }}
+      # The size people actually use, so the installer is photographed the way it
+      # will be seen rather than at a VGA default.
+      MOALGEBRY_CI_RESOLUTION: 1920x1080
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}

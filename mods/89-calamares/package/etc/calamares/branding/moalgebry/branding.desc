@@ -20,6 +20,9 @@ images:
 
 slideshow: "show.qml"
 
+# Our own colours for the widgets the GTK platform theme does not reach.
+stylesheet: "moalgebry.qss"
+
 style:
   sidebarBackground: "#0b1220"
   sidebarText: "#e8f6ff"

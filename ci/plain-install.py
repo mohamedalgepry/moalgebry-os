@@ -40,7 +40,6 @@ common = [
     # session at once. The desktop check runs in 4 GB; this gets 6.
     "-m", "6144", "-smp", "2", "-nodefaults",
     "-drive", f"file={disk},format=raw,if=virtio",
-    "-vga", "std",
     "-display", "none",
     "-serial", "file:" + str(serial),
     # -nodefaults also removes the PS/2 keyboard and mouse, so every key this
@@ -54,6 +53,14 @@ common = [
 # disk boots from its first sector or from a FAT partition. The same image and the
 # same harness are run under both, so a failure can be attributed to one of them
 # instead of argued about.
+# The installer is photographed at the size a person uses, when one is asked for.
+resolution = os.environ.get("MOALGEBRY_CI_RESOLUTION", "").strip()
+if resolution:
+    width, height = resolution.lower().split("x")
+    common += ["-device", f"virtio-vga,xres={width},yres={height}"]
+else:
+    common += ["-vga", "std"]
+
 firmware = os.environ.get("MOALGEBRY_CI_FIRMWARE", "bios").strip().lower()
 if firmware == "uefi":
     code = next((p for p in ("/usr/share/OVMF/OVMF_CODE_4M.fd",

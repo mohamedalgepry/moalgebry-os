@@ -27,6 +27,24 @@ for tool in rsync unsquashfs mount; do
 done
 judge "Install Calamares"
 
+# Calamares is a Qt application and drew itself in Qt's own grey, which looks like
+# nothing else on the system. The GTK platform theme makes Qt take our GTK theme,
+# colours, font and text shaping - Arabic included - from the same place every
+# other application does. Both Qt majors are installed because which one this
+# Calamares links against is the package's business, not ours.
+print_ok "Making Qt follow our GTK look..."
+for pkg in qt5-gtk-platformtheme qt6-gtk-platformtheme; do
+    if apt install -y --no-install-recommends "$pkg" >/dev/null 2>&1; then
+        print_ok "installed $pkg"
+    else
+        print_warn "$pkg is not available in this archive"
+    fi
+done
+if ! grep -q '^QT_QPA_PLATFORMTHEME=' /etc/environment 2>/dev/null; then
+    printf 'QT_QPA_PLATFORMTHEME=gtk3\n' >> /etc/environment
+fi
+judge "Make Qt follow our GTK look"
+
 print_ok "Building the Moalgebry Calamares settings package..."
 src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/package"
 tmp=$(mktemp -d)
