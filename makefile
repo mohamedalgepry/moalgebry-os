@@ -1,4 +1,4 @@
-# Makefile —— AnduinOS build orchestrator
+# Makefile —— Moalgebry build orchestrator
 SHELL         := /usr/bin/env bash
 .DEFAULT_GOAL := current
 
@@ -26,7 +26,7 @@ DEPS_amd64 := \
 
 # Both architectures obtain official signed Live EFI inputs in the separate
 # Ubuntu workshop. ARM64 needs no target-EFI packages on the build host;
-# the installed rootfs independently carries the native AnduinOS boot stack.
+# the installed rootfs independently carries our own boot stack.
 DEPS_arm64 :=
 
 HOST_ARCH ?= $(shell dpkg --print-architecture)
@@ -54,8 +54,8 @@ bootstrap:
 	  echo "Error: Do not run as root"; \
 	  exit 1; \
 	fi
-	@if ! lsb_release -i | grep -qE "(Ubuntu|Debian|Tuxedo|Anduin)"; then \
-	  echo "Error: Unsupported OS — only Ubuntu, Debian, Tuxedo or AnduinOS allowed"; \
+	@if ! lsb_release -i | grep -qE "(Ubuntu|Debian)"; then \
+	  echo "Error: Unsupported OS — only Ubuntu or Debian allowed"; \
 	  exit 1; \
 	fi
 	@if [ ! -d /run/systemd/system ]; then \
@@ -73,10 +73,6 @@ bootstrap:
 
 	@missing="" ; \
 	for pkg in $(DEPS); do \
-	  if [[ "$$pkg" == grub2-common || "$$pkg" == grub-pc-bin ]] && \
-	     [[ "$$(dpkg-query -W -f='$${db:Status-Status}' anduinos-grub 2>/dev/null)" == installed ]]; then \
-	    continue; \
-	  fi; \
 	  if ! dpkg -s $$pkg >/dev/null 2>&1; then \
 	    missing="$$missing $$pkg"; \
 	  fi; \

@@ -1,5 +1,5 @@
 #!/bin/bash
-# menuconfig.sh — TUI for editing AnduinOS build configuration (args.sh)
+# menuconfig.sh — TUI for editing the Moalgebry build configuration (args.sh)
 set -euo pipefail
 
 DIALOG=${DIALOG:-whiptail}
@@ -95,30 +95,20 @@ edit_repos() {
     while true; do
         result=""
         menubox "Repositories" "Select to edit:" \
-            "apt"       "APT mirror            [$(get APT_SOURCE)]" \
-            "apkg"      "APKG server           [$(get APKG_SERVER)]" \
-            "cert"      "APKG cert name        [$(get APKG_CERT_NAME)]" \
-            "aptcfg"    "APT config package    [$(get APT_CONFIG_PACKAGE)]" \
+            "apt"       "Ubuntu mirror         [$(get APT_SOURCE)]" \
+            "repo"      "Our archive           [$(get MOALGEBRY_REPO_URL)]" \
             "back"      "< Back"
         case "$result" in
             apt)
                 inputbox "APT Mirror" "Ubuntu mirror URL:" "$(get APT_SOURCE)" || continue
                 set_val APT_SOURCE "$result" ;;
-            apkg)
-                local choice
-                choice=$($DIALOG --title "APKG Server" --menu "Choose:" 0 0 2 \
-                    "https://packages.anduinos.com"      "Production" \
-                    "https://apkg-dev.aiursoft.com"      "Development" 3>&1 1>&2 2>&3) && set_val APKG_SERVER "$choice"
-                ;;
-            cert)
-                inputbox "APKG Cert" "GPG certificate name:" "$(get APKG_CERT_NAME)" || continue
-                set_val APKG_CERT_NAME "$result" ;;
-            aptcfg)
-                local choice
-                choice=$($DIALOG --title "APT Config Package" --menu "Choose:" 0 0 2 \
-                    "anduinos-apt-config"     "Production" \
-                    "anduinos-apt-config-dev" "Development" 3>&1 1>&2 2>&3) && set_val APT_CONFIG_PACKAGE "$choice"
-                ;;
+            repo)
+                # The image is built from the Ubuntu archive plus our own signed
+                # archive. There is no third-party package server in this build:
+                # the menu used to offer somebody else's, and it configured a
+                # variable nothing reads.
+                inputbox "Our archive" "Our repository URL (empty: Ubuntu only):" "$(get MOALGEBRY_REPO_URL)" || continue
+                set_val MOALGEBRY_REPO_URL "$result" ;;
             back|"") return ;;
         esac
     done
@@ -147,7 +137,7 @@ edit_build() {
 # ---------------------------------------------------------------------------
 while true; do
     result=""
-    menubox "AnduinOS Build Configuration" "make menuconfig — edit args.sh" \
+    menubox "Moalgebry Build Configuration" "make menuconfig — edit args.sh" \
         "os"        "OS Information" \
         "repos"     "Repositories" \
         "build"     "Build Options" \

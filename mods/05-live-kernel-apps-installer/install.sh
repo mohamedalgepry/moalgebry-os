@@ -66,7 +66,7 @@ apt install -y \
 judge "Install the snap store and Flatpak"
 
 # Deliberately not installed: LibreOffice and Thunderbird (size), and every
-# anduinos-* package, which this base has none of by construction.
+# vendor package, which this base has none of by construction.
 
 # zram is on by default at half of RAM, on the Live image as well as the
 # installed system, so the machine feels responsive before anything is installed.

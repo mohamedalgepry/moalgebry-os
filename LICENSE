@@ -1,3 +1,25 @@
+Moalgebry OS
+Copyright (C) 2026  Mohamed Algepry
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+
+Parts of this repository derive from the AnduinOS 2 build system,
+Copyright (C) 2026 AnduinOS / AnduinXue, also under GPL-3.0-or-later; that
+attribution is kept in OSS.md and must not be removed. The appendix at the end of
+this file is part of the standard GNU GPL text and shows the upstream project's
+filled-in example of how to apply these terms.
+
+The text of the GNU General Public License version 3 follows, unmodified.
+
+================================================================================
+
 # GNU GENERAL PUBLIC LICENSE
 
 Version 3, 29 June 2007

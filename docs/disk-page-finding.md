@@ -1,7 +1,7 @@
 # The vendor installer's disk-page failure: what was measured
 
-Recorded 2026-12-14 from the AnduinOS-line CI runs, so the plain-Ubuntu work
-does not have to re-derive it. The AnduinOS line is frozen at a43611d.
+Recorded 2026-12-14 from the upstream-line CI runs, so the plain-Ubuntu work
+does not have to re-derive it. That upstream line is frozen at a43611d.
 
 ## What the user sees
 

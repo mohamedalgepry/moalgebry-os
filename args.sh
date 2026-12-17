@@ -4,7 +4,7 @@
 #           PLEASE READ THIS BEFORE EDITING
 #=================================================
 # This file is used to set the environment variables for the build process.
-# Before building AnduinOS, you should edit this file to customize the build process.
+# Before building Moalgebry, you should edit this file to customize the build process.
 # It is sourced by the build script and should not be executed directly.
 # You can edit this file to customize the build process.
 # However, you should not change the variable names or the structure of the file.
@@ -111,7 +111,7 @@ export TARGET_UBUNTU_VERSION="resolute"
 # This is the apt source for both the build process and the live system.
 # It can be any Ubuntu mirror that you prefer.
 # The default is the official Ubuntu archive; you can choose another mirror.
-# See https://docs.anduinos.com/Install/Select-Best-Apt-Source.html
+# The Ubuntu archive is used for both the build and the live system.
 export APT_SOURCE="http://archive.ubuntu.com/ubuntu/"
 
 # This is the name of the target OS.
@@ -130,17 +130,6 @@ export TARGET_BUILD_VERSION="0.1"
 #   arm64 — ARM 64-bit (Raspberry Pi, Snapdragon, Apple Silicon, etc.)
 # Override on the command line:  TARGET_ARCH=arm64 ./build.sh
 export TARGET_ARCH="${TARGET_ARCH:-$(dpkg --print-architecture)}"
-
-#============================
-# AnduinOS APKG server configuration
-#============================
-
-# AnduinOS APT config package name.
-export APT_CONFIG_PACKAGE=""
-
-# Public APKG server URL for AnduinOS-branded overlay packages.
-# No vendor package server: this image is built from the Ubuntu archive only.
-export APKG_SERVER=""
 
 # Our own package repository. Empty means the image is built with the Ubuntu
 # archive only, which is the state until the repository exists. Ubuntu keeps
@@ -161,11 +150,6 @@ export MOALGEBRY_ICON_THEME="${MOALGEBRY_ICON_THEME:-Moalgebry-Fluent}"
 export MOALGEBRY_CURSOR_THEME="Adwaita"
 export MOALGEBRY_COLOR_SCHEME="prefer-dark"
 export MOALGEBRY_WALLPAPER="/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png"
-
-# GPG certificate name on the APKG server (used to download and verify the repo).
-# The cert is fetched from: $APKG_SERVER/artifacts/certs/$APKG_CERT_NAME
-# unused on the plain-Ubuntu base
-export APKG_CERT_NAME_UNUSED="anduinos"
 
 # The build switches the workflows set. Same rule: an environment value wins.
 export MOALGEBRY_CI_INSTALL="${MOALGEBRY_CI_INSTALL:-0}"

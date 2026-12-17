@@ -18,14 +18,14 @@ source "$SCRIPT_DIR/args.sh"
 
 # Do NOT derive this label from TARGET_NAME. Rufus ISO mode replaces the old
 # volume-label substring across matching boot command lines, not just CDLABEL
-# values. With label "anduinos", FAT label uppercasing also turns
-# rd.moalgebry.live=1 into rd.ANDUINOS.live=1. Our case-sensitive Live hooks then
+# values. With a label of just "moalgebry", FAT label uppercasing would also turn
+# rd.moalgebry.live=1 into rd.MOALGEBRY.live=1. Our case-sensitive Live hooks then
 # skip BOTH media verification and Live-user setup, leaving a GDM login prompt.
-# "ANDUINOS" alone is not sufficient: a custom USB label would also rewrite
-# ANDUINOS-PERSIST. Keep the media label distinct from parameter names and the
+# That bare name is not sufficient either: a custom USB label would also rewrite
+# MOALGEBRY-PERSIST. Keep the media label distinct from parameter names and the
 # persistence label; changing the USB label must only change media references.
 # Regression coverage: make test TEST_ARGS="--live-usb-only --no-tui".
-LIVE_MEDIA_LABEL="AOS_LIVE"
+LIVE_MEDIA_LABEL="MOALGEBRY_LIVE"
 
 # Reject unsupported targets before starting either build workshop.
 case "$TARGET_ARCH" in
@@ -65,21 +65,21 @@ function prepare_iso_directory() {
 #   image/boot/grub/fonts/moalgebry-unicode-16.pf2
 #   image/boot/grub/themes/moalgebry-grub-theme/
 # We require the completed system to provide its kernel symlink, the dedicated
-# /boot/anduinos-live-initrd.img and the packaged GRUB theme. Only this workshop
+# /boot/moalgebry-live-initrd.img and the packaged GRUB theme. Only this workshop
 # knows those rootfs paths; build_iso consumes the exported files.
-function run_chroot_anduinos() {
+function run_chroot_moalgebry() {
     download_base_system
     mount_folders
     setup_apt
-    apply_anduinos_mods
+    apply_moalgebry_mods
     umount_folders
     prepare_live_grub_font
     prepare_live_grub_theme
-    export_anduinos_payload
+    export_moalgebry_payload
 }
 
 function download_base_system() {
-    # Early mods need dbus-uuidgen; anduinos-core-system selects the suite's bus daemon.
+    # Early mods need dbus-uuidgen, which the base system's bus daemon provides.
     bootstrap_ubuntu_root "$SCRIPT_DIR/new_building_os" ca-certificates,wget,dbus-bin
 }
 
@@ -205,7 +205,7 @@ function setup_apt() {
     judge "Upgrade base system"
 }
 
-function apply_anduinos_mods() {
+function apply_moalgebry_mods() {
     print_ok "Running install_all_mods.sh in new_building_os..."
     print_warn "============================================"
     print_warn "   The following will run in chroot ENV!"
@@ -280,7 +280,7 @@ function prepare_live_grub_theme() {
     judge "Copy packaged GRUB theme to Live ISO"
 }
 
-function export_anduinos_payload() {
+function export_moalgebry_payload() {
     local REAL_VMLINUZ REAL_INITRD filesystem_size
     # Copy the kernel and the separately-built non-host-only Live initrd.
     print_ok "Copying the Dracut Live boot artifacts to /LiveOS..."
@@ -335,7 +335,7 @@ function export_anduinos_payload() {
 # build_iso copies these files into efiboot.img and removes the staging folder.
 # official_ubuntu_os uses only Ubuntu sources; boot packages are downloaded and
 # extracted, not installed. Neither this root nor its APT cache enters the ISO
-# or the AnduinOS squashfs. No AnduinOS rootfs contents are required here.
+# or our own squashfs. No Moalgebry rootfs contents are required here.
 function run_chroot_ubuntu() {
     local target_root="$SCRIPT_DIR/official_ubuntu_os"
     bootstrap_ubuntu_root "$target_root" ca-certificates
@@ -357,7 +357,7 @@ function download_live_efi() (
         arm64) efi_suffix=aa64; grub_platform=arm64 ;;
         *) echo "Unsupported Live EFI architecture: $target_arch" >&2; exit 1 ;;
     esac
-    scratch=$(mktemp -d "$target_root/tmp/anduinos-live-efi.XXXXXX")
+    scratch=$(mktemp -d "$target_root/tmp/moalgebry-live-efi.XXXXXX")
     trap 'rm -rf -- "$scratch"' EXIT
 
     # Use only target Ubuntu sources, as the build user rather than root.
@@ -424,7 +424,7 @@ search --set=root --file /$TARGET_NAME
 
 # BIOS firmware can pick 640x480 for "auto" even when larger VBE modes work.
 # Prefer a readable menu there, but retain auto for older BIOS implementations.
-# UEFI keeps the same automatic policy as an installed AnduinOS system.
+# UEFI keeps the same automatic policy as an installed Moalgebry system.
 if [ "\$grub_platform" = "pc" ]; then
     set gfxmode=1024x768,800x600,auto
 else
@@ -511,7 +511,7 @@ function prepare_live_efi() (
     media_label=$3
     scratch=$(mktemp -d)
     trap 'rm -rf -- "$scratch"' EXIT
-    printf 'search --no-floppy --label --set=anduinos_iso %s\nset prefix=($anduinos_iso)/boot/grub\nconfigfile $prefix/grub.cfg\n' \
+    printf 'search --no-floppy --label --set=moalgebry_iso %s\nset prefix=($moalgebry_iso)/boot/grub\nconfigfile $prefix/grub.cfg\n' \
         "$media_label" > "$scratch/grub.cfg"
     mmd -i "$image" ::/EFI ::/EFI/BOOT
     mcopy -i "$image" "$loaders"/* ::/EFI/BOOT/
@@ -557,17 +557,17 @@ This image is built with the following configurations:
 
 ## Licensing and source code
 
-$TARGET_BUSINESS_NAME includes components under different licenses. Our [ISO build scripts](https://github.com/AiursoftWeb/AnduinOS-2) are licensed under [GPLv3](https://github.com/AiursoftWeb/AnduinOS-2/blob/master/LICENSE), except where otherwise stated. Other components retain their respective licenses; including them in this image does not place the entire operating system under GPLv3.
+$TARGET_BUSINESS_NAME includes components under different licenses. Our [ISO build scripts](https://github.com/mohamedalgepry/moalgebry-os) are licensed under GPLv3, except where otherwise stated. Other components retain their respective licenses; including them in this image does not place the entire operating system under GPLv3. This image is built on Ubuntu and on the AnduinOS 2 build system, and the notices in OSS.md record both.
 
 The [package manifest](LiveOS/filesystem.manifest) is generated automatically from this image and lists its installed package names and versions.
 
 After booting the live system or installing it, consult \`/usr/share/doc/<package>/copyright\` for each package's copyright and license notices, and \`/usr/share/common-licenses/\` for common license texts.
 
-Our [package sources and build recipes](https://github.com/AiursoftWeb/AnduinOS-Packages) are public. See the existing [source and license references](https://github.com/AiursoftWeb/AnduinOS-2/blob/master/OSS.md#obtaining-source-code-for-a-release) for guidance on obtaining corresponding source for a release.
+Our package sources and build recipes are in the same public repository, [moalgebry-os](https://github.com/mohamedalgepry/moalgebry-os). OSS.md there records what this image ships, under which licence, and where the corresponding source is.
 
 ## Privacy
 
-See our [privacy statement](https://www.anduinos.com/privacy.html) for the distinction between operating-system telemetry, website logs, and third-party network services.
+The image carries no telemetry of ours and no account of ours to report to: nothing in it sends anything about you or your machine to us. Software from other projects behaves as those projects document, and you can read their notices in \`/usr/share/doc\`.
 
 ## Please verify the checksum!!!
 
@@ -587,7 +587,7 @@ Press F12 to enter the boot menu when you start your computer. Select the USB dr
 
 ## More information
 
-For detailed instructions, please visit the [$TARGET_BUSINESS_NAME documentation](https://docs.anduinos.com/Install/System-Requirements.html).
+For how the image is built and what is in it, see the [moalgebry-os repository](https://github.com/mohamedalgepry/moalgebry-os).
 EOF
 
     pushd image
@@ -633,7 +633,7 @@ EOF
     # mutable config, not all .cfg files or any system payload. Kernel, initrd,
     # SquashFS and package manifest remain checked; whole-ISO/DD checks still
     # cover this config as well. This exception does not fix mangled boot keys:
-    # media verification cannot run if rd.anduinos.live itself was rewritten.
+    # media verification cannot run if rd.moalgebry.live itself was rewritten.
     sudo /bin/bash -c 'find . -type f ! -name md5sum.txt ! -name bios.img ! -name efiboot.img ! -path ./isolinux/grub.cfg -print0 | xargs -0 md5sum > md5sum.txt'
     judge "Create md5sum.txt"
 
@@ -722,18 +722,18 @@ function umount_on_exit() {
 # │   └── umount_on_exit [registered EXIT callback, runs on exit]
 # ├── clean
 # ├── prepare_iso_directory
-# ├── run_chroot_anduinos -> image/LiveOS payload + GRUB font/theme
+# ├── run_chroot_moalgebry -> image/LiveOS payload + GRUB font/theme
 # │   ├── download_base_system
 # │   │   └── bootstrap_ubuntu_root -> new_building_os/
 # │   ├── mount_folders
 # │   ├── setup_apt
 # │   │   └── configure_ubuntu_sources
-# │   ├── apply_anduinos_mods
-# │   │   └── /root/mods/install_all_mods.sh [inside AnduinOS chroot]
+# │   ├── apply_moalgebry_mods
+# │   │   └── /root/mods/install_all_mods.sh [inside the Moalgebry chroot]
 # │   ├── umount_folders
 # │   ├── prepare_live_grub_font
 # │   ├── prepare_live_grub_theme
-# │   └── export_anduinos_payload -> squashfs, kernel, initrd, manifest, size
+# │   └── export_moalgebry_payload -> squashfs, kernel, initrd, manifest, size
 # ├── run_chroot_ubuntu -> image/isolinux/live-efi/ official signed bootloaders
 # │   ├── bootstrap_ubuntu_root -> official_ubuntu_os/
 # │   ├── configure_ubuntu_sources
@@ -747,7 +747,7 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     bind_signal
     clean
     prepare_iso_directory
-    run_chroot_anduinos
+    run_chroot_moalgebry
     run_chroot_ubuntu
     build_iso
     echo "$0 - Build completed."
