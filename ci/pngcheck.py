@@ -233,3 +233,65 @@ def accent_centroid(path, y_from_fraction=0.96):
     width = (len(first_line) // channels) or 1
     height_total = height or 1
     return (sum(cluster) / len(cluster) / width, sum(ys) / len(ys) / height_total)
+
+
+
+
+def window_corner(path, threshold=200, top_fraction=0.05, bottom_fraction=0.90, min_run=300):
+    """The installer window's bottom-right corner, in pixels.
+
+    Found as the right end of the longest bright run on a row, so that white
+    text on the desktop (an icon label, the clock in the panel) cannot be
+    mistaken for the window: the window's page is hundreds of pixels wide, a
+    label is not. Rows are limited to the band above the panel for the same
+    reason.
+    """
+    dims = size(path)
+    if not dims:
+        return None
+    width, height = dims
+    right = bottom = None
+    for y, line, channels in rows(path):
+        if y < height * top_fraction or y > height * bottom_fraction:
+            continue
+        run_start = None
+        best = (0, None)
+        for x in range(0, len(line), channels):
+            bright = (line[x] + line[x + 1] + line[x + 2]) / 3 >= threshold
+            if bright and run_start is None:
+                run_start = x
+            elif not bright and run_start is not None:
+                length = x - run_start
+                if length > best[0]:
+                    best = (length, x // channels - 1)
+                run_start = None
+        if run_start is not None:
+            length = len(line) - run_start
+            if length > best[0]:
+                best = (length, (len(line) - channels) // channels)
+        if best[0] < min_run:
+            continue
+        if right is None or best[1] > right:
+            right = best[1]
+        bottom = y
+    if right is None or bottom is None:
+        return None
+    return right, bottom
+
+
+def forward_point(path, dx=139, dy=19):
+    """Where the forward (Next) button sits, as a fraction of the whole frame.
+
+    Measured from the window's own corner, not from the screen: the same button
+    sat 139px left of and 19px above that corner on a 1280x800 frame and on a
+    1920x1080 one. Aiming at a fixed fraction of the screen instead missed it
+    for 44 minutes on the larger screen while the installer sat on Location.
+    """
+    dims = size(path)
+    corner = window_corner(path)
+    if not dims or not corner:
+        return None
+    right, bottom = corner
+    x = max(0, right - dx)
+    y = max(0, bottom - dy)
+    return round(x / dims[0], 4), round(y / dims[1], 4)

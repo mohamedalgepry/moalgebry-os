@@ -187,6 +187,25 @@ try:
     # page and the page before it.
     NEXT_BUTTON = "0.791,0.789"
 
+    def point_from_corner(frame_path, dx, dy, fallback):
+        """A point measured from the window's bottom-right corner.
+
+        The installer window is about 1024x558 pixels whatever the screen is,
+        so a control's offset from that corner is stable while its fraction of
+        the screen is not: the same Next button sat at 0.79 of a 1280x800 frame
+        and at 0.69 of a 1920x1080 one. A run spent 44 minutes clicking empty
+        space because of that.
+        """
+        dims = pngcheck.size(frame_path) if frame_path else None
+        corner = pngcheck.window_corner(frame_path) if frame_path else None
+        if not dims or not corner:
+            print(f"forward button: no window in the frame; using {fallback}")
+            return fallback
+        right, bottom = corner
+        x = max(0, right - dx) / dims[0]
+        y = max(0, bottom - dy) / dims[1]
+        return f"{x:.4f},{y:.4f}"
+
     def press_alt(sender, key, label):
         """Alt plus a letter: the button's own mnemonic, which does not move.
 
@@ -201,7 +220,7 @@ try:
         print(f"forward button: Alt+{key.upper()} ({label}) -> {reply.get('error') or 'sent'}")
         time.sleep(1.5)
 
-    def click_next(sender, nudge=0):
+    def click_next(sender, nudge=0, frame_path=None):
         """Close any dialog, then click Next, which is where Next always is.
 
         Enter was the thing opening a modal "About Calamares Installer" dialog: the
@@ -219,8 +238,9 @@ try:
         if reply.get("error"):
             print(f"forward button: Escape rejected: {reply['error']}")
         time.sleep(1)
-        print(f"forward button: clicking {NEXT_BUTTON}")
-        click_at(sender, NEXT_BUTTON)
+        point = point_from_corner(frame_path, 139, 19, NEXT_BUTTON)
+        print(f"forward button: clicking {point}")
+        click_at(sender, point)
 
     # 1. The live desktop has to come up before the installer can be trusted to.
     live = out / "live-desktop.png"
@@ -276,15 +296,17 @@ try:
             if nudges <= 3:
                 send({"execute": "send-key",
                       "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
-                click_next(send, nudges)
+                click_next(send, nudges, progress)
                 print(f"no serial output for 18s; sent Enter and a click on Next "
                       f"(nudge {nudges})")
             else:
-                for field in ("0.334,0.440", "0.494,0.440"):
-                    click_at(send, field)
+                # The two password fields on the account page, measured from
+                # the window corner for the same reason as the button.
+                for dx, dy in ((724, 296), (519, 296)):
+                    click_at(send, point_from_corner(progress, dx, dy, "0.334,0.440"))
                     time.sleep(0.5)
                     type_text(send, os.environ.get("INSTALL_PASSWORD", "moalgebry"))
-                click_next(send, nudges)
+                click_next(send, nudges, progress)
                 print(f"no serial output for 18s; typed the account password and "
                       f"clicked Next (nudge {nudges})")
             time.sleep(20)
