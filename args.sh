@@ -126,9 +126,11 @@ export TARGET_BUSINESS_NAME="Moalgebry"
 export TARGET_BUILD_VERSION="0.1"
 
 # Target CPU architecture.
-#   amd64 — Intel / AMD 64-bit
-#   arm64 — ARM 64-bit (Raspberry Pi, Snapdragon, Apple Silicon, etc.)
-# Override on the command line:  TARGET_ARCH=arm64 ./build.sh
+#   amd64 — Intel / AMD 64-bit. The only one this project supports today: an
+#   arm64 ISO, archive and install have not been built or tested, so arm64 is not
+#   offered anywhere a person can choose it. The code paths for it are still in
+#   build.sh and the makefile, waiting for that work; build.sh refuses the value
+#   until then rather than producing an image nobody has proven.
 export TARGET_ARCH="${TARGET_ARCH:-$(dpkg --print-architecture)}"
 
 # Our own package repository. Empty means the image is built with the Ubuntu

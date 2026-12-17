@@ -123,9 +123,12 @@ edit_build() {
         case "$result" in
             arch)
                 local choice
-                choice=$($DIALOG --title "Target Architecture" --menu "Choose CPU architecture:" 0 0 2 \
-                    "amd64" "Intel / AMD 64-bit (x86_64)" \
-                    "arm64" "ARM 64-bit (Snapdragon, Apple Silicon, Raspberry Pi)" 3>&1 1>&2 2>&3) && set_val TARGET_ARCH "$choice"
+                # amd64 only: an arm64 ISO, archive and install have never been
+                # built or tested, so offering the choice would advertise support
+                # that does not exist yet.
+                $DIALOG --title "Target Architecture" --msgbox \
+                    "amd64 (Intel / AMD 64-bit) is the only supported target.\n\narm64 is not offered until an ISO, an archive and an install have been built and tested on it." \
+                    10 60 3>&1 1>&2 2>&3 || true
                 ;;
             back|"") return ;;
         esac

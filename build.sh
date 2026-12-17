@@ -36,7 +36,12 @@ fi
 
 # Reject unsupported targets before starting either build workshop.
 case "$TARGET_ARCH" in
-    amd64|arm64) ;;
+    amd64) ;;
+    arm64)
+        echo "arm64 is not supported yet: no arm64 ISO, archive or install has been built and tested." >&2
+        echo "The build code for it is still here; this refusal goes away when that work is done." >&2
+        exit 2
+        ;;
     *)
         print_error "Unsupported target architecture: $TARGET_ARCH"
         exit 1
