@@ -420,23 +420,71 @@ try:
                                     "-qmp", f"unix:{qmp_boot},server=on,wait=off"],
                           qmp_boot)
 
-    # 4. The installed system has to boot on its own and show a desktop. Its
-    #    hostname is the preseeded one, which the live image never uses, so the
-    #    serial console is proof of which system answered.
+    # 4. The installed system boots to the greeter, not to a session: the
+    #    installer removes the live user's autologin on purpose. So the login is
+    #    part of the test. A greeter frame is a colourful full-screen frame and
+    #    would pass for a desktop, which is why nothing here counts as success
+    #    until the session itself reports on the serial console: that report only
+    #    runs inside a logged-in session.
+    greeter_frame = out / "installed-greeter.png"
+    reboot_wait = int(os.environ.get("REBOOT_WAIT_SECONDS", "900"))
+    deadline = time.monotonic() + reboot_wait
+    greeter_up = False
+    attempt = 0
+    while time.monotonic() < deadline:
+        attempt += 1
+        frame_to(greeter_frame)
+        text = serial_text()
+        print(f"installed attempt {attempt}: frame {pngcheck.size(greeter_frame)} "
+              f"{pngcheck.distinct_colours(greeter_frame)} colours, "
+              f"hostname {'seen' if 'moalgebry-test' in text else 'not seen'}")
+        if pngcheck.is_desktop_frame(greeter_frame) and "moalgebry-test" in text:
+            greeter_up = True
+            break
+        time.sleep(10)
+    if not greeter_up:
+        print(serial_text()[-6000:])
+        raise SystemExit(
+            "the installed disk never reached a frame with the installed hostname on "
+            "the serial console, so it did not boot as itself")
+
+    # The login itself. The password field is the only thing on the greeter that
+    # takes input; its exact place depends on the theme, so each candidate point
+    # is tried and the session's own report is what proves one of them worked.
+    session_marker = "=== ci-bootreport ==="
+    password = os.environ.get("INSTALL_PASSWORD", "moalgebry")
+    logged_in = False
+    for spot in ("0.5,0.55", "0.5,0.62", "0.5,0.5"):
+        print(f"login: clicking {spot} and typing the account password")
+        click_at(send, spot)
+        time.sleep(1)
+        type_text(send, password)
+        time.sleep(1)
+        send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
+        login_deadline = time.monotonic() + 120
+        while time.monotonic() < login_deadline:
+            if session_marker in serial_text():
+                logged_in = True
+                break
+            time.sleep(10)
+        if logged_in:
+            print(f"login: the session started after clicking {spot}")
+            break
     installed = out / "installed-desktop.png"
-    booted = wait_for_desktop(installed, int(os.environ.get("REBOOT_WAIT_SECONDS", "900")), "installed")
+    booted = wait_for_desktop(installed, 180, "installed-session")
     text = serial_text()
-    named = "moalgebry-test" in text
-    print("installed hostname seen on serial:", named)
-    if not booted:
-        print(text[-6000:])
-        raise SystemExit("the installed system never reached a real desktop frame")
-    if not named:
+    if not logged_in:
         print(text[-6000:])
         raise SystemExit(
-            "a desktop appeared after the reboot but the serial console never showed "
-            "the installed hostname, so this may be the live image again"
-        )
+            "the installed system booted to the greeter but no session ever started: "
+            "the account password was typed at three positions on the greeter and the "
+            "session's own report never appeared, so a login is not proven")
+    if not booted:
+        print(text[-6000:])
+        raise SystemExit(
+            "a session reported itself but no desktop frame followed it")
+    named = "moalgebry-test" in text
+    print("installed hostname seen on serial:", named)
     # 5. The boot split, measured inside the installed system by its own boot
     #    report. Printed here so the run's log carries the numbers, not only the
     #    serial file inside the artifact.
@@ -448,7 +496,7 @@ try:
     else:
         print("no boot report on the installed system: its unit did not run")
 
-    print("PASS: installed, rebooted from the disk, and reached a desktop")
+    print("PASS: installed, booted the disk, logged in at the greeter and reached a desktop")
 finally:
     process.terminate()
     try:
