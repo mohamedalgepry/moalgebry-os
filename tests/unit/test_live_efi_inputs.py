@@ -123,17 +123,17 @@ raise SystemExit(23 if os.environ.get("FAIL_STEP") == name else 0)
                 self.assertEqual(self.run_function("run_chroot_ubuntu").returncode, 23)
                 self.assertEqual(self.steps()[-1][0], step)
 
-    def test_anduinos_workshop_unmounts_before_export_and_stops_on_mod_failure(self):
+    def test_moalgebry_workshop_unmounts_before_export_and_stops_on_mod_failure(self):
         steps = ["download_base_system", "mount_folders", "setup_apt",
-                 "apply_anduinos_mods", "umount_folders", "prepare_live_grub_font",
-                 "prepare_live_grub_theme", "export_anduinos_payload"]
+                 "apply_moalgebry_mods", "umount_folders", "prepare_live_grub_font",
+                 "prepare_live_grub_theme", "export_moalgebry_payload"]
         self.mock_steps(steps)
-        result = self.run_function("run_chroot_anduinos")
+        result = self.run_function("run_chroot_moalgebry")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.steps(), [[step] for step in steps])
         (self.work / "steps").unlink()
-        self.env["FAIL_STEP"] = "apply_anduinos_mods"
-        self.assertEqual(self.run_function("run_chroot_anduinos").returncode, 23)
+        self.env["FAIL_STEP"] = "apply_moalgebry_mods"
+        self.assertEqual(self.run_function("run_chroot_moalgebry").returncode, 23)
         self.assertEqual(self.steps(), [[step] for step in steps[:4]])
 
     def test_both_workshops_bootstrap_the_configured_release_and_architecture(self):
@@ -169,7 +169,7 @@ raise SystemExit(23 if os.environ.get("FAIL_STEP") == name else 0)
         (root / "boot").mkdir(parents=True)
         (root / "boot/vmlinuz-test").write_bytes(b"kernel fixture")
         (root / "vmlinuz").symlink_to("boot/vmlinuz-test")
-        (root / "boot/anduinos-live-initrd.img").write_bytes(b"live initrd fixture")
+        (root / "boot/moalgebry-live-initrd.img").write_bytes(b"live initrd fixture")
         (root / "system-marker").write_text("AnduinOS")
         (self.work / "official_ubuntu_os").mkdir()
         (self.work / "official_ubuntu_os/ubuntu-only-marker").write_text("never include")
@@ -188,7 +188,7 @@ else:
         command += ["-processors", "1"]
     raise SystemExit(subprocess.run(command).returncode)
 ''')
-        result = self.run_function("export_anduinos_payload")
+        result = self.run_function("export_moalgebry_payload")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual({p.name for p in output.iterdir()}, {
             "rootfs.squashfs", "vmlinuz", "initrd", "filesystem.manifest", "filesystem.size"})
@@ -199,7 +199,7 @@ else:
         listing = subprocess.check_output(["unsquashfs", "-l", str(output / "rootfs.squashfs")], text=True)
         self.assertIn("system-marker", listing)
         self.assertNotIn("ubuntu-only-marker", listing)
-        self.assertNotIn("anduinos-live-initrd.img", listing)
+        self.assertNotIn("moalgebry-live-initrd.img", listing)
 
     def test_only_target_ubuntu_candidates_are_downloaded_and_exported(self):
         for arch, loaders in LOADERS.items():
@@ -248,7 +248,7 @@ else:
                     stream.truncate(10 * 1024 * 1024)
                 subprocess.run(["mkfs.vfat", str(image)], check=True, capture_output=True)
                 result = self.run_function("prepare_live_efi", image,
-                                           self.output / arch, "AOS_LIVE")
+                                           self.output / arch, "MOALGEBRYOS")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 for name in loaders:
                     result = subprocess.check_output(["mtype", "-i", str(image), f"::/EFI/BOOT/{name}"])
@@ -260,7 +260,7 @@ else:
                     {*loaders, "grub.cfg"},
                 )
                 config = subprocess.check_output(["mtype", "-i", str(image), "::/EFI/BOOT/grub.cfg"], text=True)
-                self.assertIn("--label --set=anduinos_iso AOS_LIVE", config)
+                self.assertIn("--label --set=moalgebry_iso MOALGEBRYOS", config)
                 self.assertIn("configfile $prefix/grub.cfg", config)
 
     def test_main_runs_two_workshops_then_assembles_only_their_outputs(self):
@@ -269,7 +269,7 @@ else:
         calls = [line.strip() for line in main.splitlines()
                  if line.startswith("    ") and line.strip().isidentifier()]
         self.assertEqual(calls, ["bind_signal", "clean", "prepare_iso_directory",
-                                 "run_chroot_anduinos", "run_chroot_ubuntu", "build_iso"])
+                                 "run_chroot_moalgebry", "run_chroot_ubuntu", "build_iso"])
         self.assertNotIn("image/isolinux/live-efi", main)
         self.assertNotIn("arm64_grub=", source)
         self.assertIn("find live-efi -maxdepth 1 -type f -delete", source)
@@ -277,7 +277,7 @@ else:
         assembly = source.split("function build_iso()", 1)[1].split("\nfunction ", 1)[0]
         for implementation in ("new_building_os", "official_ubuntu_os", "chroot", "mksquashfs"):
             self.assertNotIn(implementation, assembly)
-        export = source.split("function export_anduinos_payload()", 1)[1].split("\nfunction ", 1)[0]
+        export = source.split("function export_moalgebry_payload()", 1)[1].split("\nfunction ", 1)[0]
         self.assertIn("mksquashfs new_building_os image/LiveOS/rootfs.squashfs", export)
         self.assertIn("image/LiveOS/filesystem.manifest", export)
         self.assertNotIn("official_ubuntu_os", export.split("\n}", 1)[0])

@@ -185,8 +185,8 @@ def _validate_efi_payload(path: Path, architecture: Architecture) -> None:
         _extract_fat_member(image, "::/EFI/BOOT/grub.cfg", bridge)
         content = bridge.read_text(encoding="utf-8", errors="strict")
         required = (
-            f"search --no-floppy --label --set=anduinos_iso {volume_label(path)}",
-            "set prefix=($anduinos_iso)/boot/grub",
+            f"search --no-floppy --label --set=moalgebry_iso {volume_label(path)}",
+            "set prefix=($moalgebry_iso)/boot/grub",
             "configfile $prefix/grub.cfg",
         )
         if any(line not in content for line in required):

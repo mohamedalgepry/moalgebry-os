@@ -196,7 +196,7 @@ def _boot_iso_from_grub_prompt(
     arguments = tuple(item for item in kernel_arguments if item not in excluded)
     if not arguments:
         arguments = (
-            "root=live:CDLABEL=AOS_LIVE",
+            "root=live:CDLABEL=MOALGEBRYOS",
             "rd.live.dir=LiveOS",
             "rd.live.squashimg=rootfs.squashfs",
             "rd.overlay",

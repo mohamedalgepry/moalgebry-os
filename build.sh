@@ -25,7 +25,14 @@ source "$SCRIPT_DIR/args.sh"
 # MOALGEBRY-PERSIST. Keep the media label distinct from parameter names and the
 # persistence label; changing the USB label must only change media references.
 # Regression coverage: make test TEST_ARGS="--live-usb-only --no-tui".
-LIVE_MEDIA_LABEL="MOALGEBRY_LIVE"
+LIVE_MEDIA_LABEL="MOALGEBRYOS"
+# A FAT volume label holds 11 characters. A longer one is silently truncated by
+# the tools that write the stick, and the boot line's CDLABEL then no longer
+# matches the medium, so the Live system cannot find its own root.
+if [[ ! "${LIVE_MEDIA_LABEL}" =~ ^[A-Z0-9_]{1,11}$ ]]; then
+    echo "LIVE_MEDIA_LABEL '$LIVE_MEDIA_LABEL' is not a usable FAT volume label (A-Z, 0-9, _, at most 11)." >&2
+    exit 1
+fi
 
 # Reject unsupported targets before starting either build workshop.
 case "$TARGET_ARCH" in

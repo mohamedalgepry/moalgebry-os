@@ -75,20 +75,20 @@ class DashboardLayoutTests(unittest.TestCase):
         dashboard = AcceptanceDashboard(
             ('iso-media', 'bios-online-btrfs'),
             iso=Path('image.iso'), architecture='amd64', artifacts=Path('test-results'),
-            suites={'iso-media': {'live-usb-iso-mode-AOS_LIVE':
+            suites={'iso-media': {'live-usb-iso-mode-MOALGEBRYOS':
                                  ('uefi-boot', 'live-desktop-and-integrity')},
                     'bios-online-btrfs': {'installation': ('live-boot',)}},
             stream=io.StringIO(), live=False,
         )
         dashboard.color = False
         dashboard.begin('iso-media')
-        dashboard.begin_suite('iso-media', 'live-usb-iso-mode-AOS_LIVE')
-        dashboard.suite_check('iso-media', 'live-usb-iso-mode-AOS_LIVE',
+        dashboard.begin_suite('iso-media', 'live-usb-iso-mode-MOALGEBRYOS')
+        dashboard.suite_check('iso-media', 'live-usb-iso-mode-MOALGEBRYOS',
                               'uefi-boot', 'running')
         frame = render_dashboard(dashboard, os.terminal_size((150, 40)))
         self.assertIn('Acceptance cases', frame)
         self.assertIn('CHECKING USB · USB RUN', frame)
-        self.assertIn('Checks — live-usb-iso-mode-AOS_LIVE', frame)
+        self.assertIn('Checks — live-usb-iso-mode-MOALGEBRYOS', frame)
         self.assertIn('uefi-boot', frame)
         self.assertIn('bios-online-btrfs', frame)
 

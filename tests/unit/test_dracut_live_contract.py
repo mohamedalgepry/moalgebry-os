@@ -19,7 +19,7 @@ class DracutLiveContractTests(unittest.TestCase):
         self.assertIn("image/{LiveOS,isolinux,.disk}", build)
         self.assertIn("image/LiveOS/rootfs.squashfs", build)
         self.assertEqual(build.count("mksquashfs new_building_os"), 1)
-        self.assertIn('-e "boot/anduinos-live-initrd.img"', build)
+        self.assertIn('-e "boot/moalgebry-live-initrd.img"', build)
         self.assertNotIn("image/casper", build)
         self.assertNotIn("/casper/", build)
 
@@ -27,7 +27,7 @@ class DracutLiveContractTests(unittest.TestCase):
         build = (ROOT / "build.sh").read_text()
         generated = render_live_grub()
         self.assertEqual(0, generated.returncode, generated.stderr)
-        _validate_dracut_live_contract(generated.stdout, expected_label="AOS_LIVE")
+        _validate_dracut_live_contract(generated.stdout, expected_label="MOALGEBRYOS")
         self.assertIn("rd.overlay=LABEL=ANDUINOS-PERSIST", generated.stdout)
         self.assertNotIn("ANDUINOS-PERSISTENCE", generated.stdout)
         self.assertIn("rd.live.overlay.cowfs=ext4", generated.stdout)
@@ -80,7 +80,7 @@ class DracutLiveContractTests(unittest.TestCase):
             "anduinos-live-layers",
         ):
             self.assertIn(module, script)
-        self.assertIn("/boot/anduinos-live-initrd.img", script)
+        self.assertIn("/boot/moalgebry-live-initrd.img", script)
         self.assertIn('judge "Build dedicated Dracut Live initrd"', script)
         for test_logic in ("dpkg-query", "lsinitrd", "command -v", "test -s", "grep"):
             self.assertNotIn(test_logic, script)

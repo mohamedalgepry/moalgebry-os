@@ -54,15 +54,15 @@ class RufusIsoModeTests(unittest.TestCase):
 
     def test_dedicated_label_preserves_every_non_label_argument(self):
         build = (Path(__file__).resolve().parents[2] / 'build.sh').read_text()
-        self.assertIn('LIVE_MEDIA_LABEL="AOS_LIVE"', build)
+        self.assertIn('LIVE_MEDIA_LABEL="MOALGEBRYOS"', build)
         self.assertNotIn('CDLABEL=$TARGET_NAME', build)
         self.assertEqual(build.count('-volid "$LIVE_MEDIA_LABEL"'), 2)
-        self.assertIn('search --no-floppy --label --set=anduinos_iso %s', build)
+        self.assertIn('search --no-floppy --label --set=moalgebry_iso %s', build)
         self.assertIn('efiboot.img live-efi "$LIVE_MEDIA_LABEL"', build)
-        for label in ('AOS_LIVE', 'CUSTOM_USB'):
-            before = self.config('AOS_LIVE')
-            after = rewrite_config(before, 'AOS_LIVE', label)
-            assert_preserved_arguments(before, after, 'AOS_LIVE', label)
+        for label in ('MOALGEBRYOS', 'CUSTOM_USB'):
+            before = self.config('MOALGEBRYOS')
+            after = rewrite_config(before, 'MOALGEBRYOS', label)
+            assert_preserved_arguments(before, after, 'MOALGEBRYOS', label)
 
     def test_replacement_matches_rufus_token_and_occurrence_limits(self):
         before = '  LiNuX anduinos anduinos anduinos anduinos anduinos\nset x=anduinos\n'
@@ -84,9 +84,9 @@ class RufusIsoModeTests(unittest.TestCase):
 
     def test_usb_checks_use_the_acceptance_dashboard_before_installation(self):
         inspection = SimpleNamespace(path=Path('image.iso'), sha256='fixture',
-                                     live_entries=(SimpleNamespace(kernel_arguments=('root=live:CDLABEL=AOS_LIVE',)),),
+                                     live_entries=(SimpleNamespace(kernel_arguments=('root=live:CDLABEL=MOALGEBRYOS',)),),
                                      architecture=Architecture.AMD64)
-        with patch('business.live_usb.volume_label', return_value='AOS_LIVE'):
+        with patch('business.live_usb.volume_label', return_value='MOALGEBRYOS'):
             checks = live_usb_suite_checks(inspection)
         dashboards = []
 
@@ -119,7 +119,7 @@ class RufusIsoModeTests(unittest.TestCase):
                   patch('business.acceptance.FeatureSuiteRegistry.load', return_value=registry),
                   patch('business.acceptance.inspect_iso', return_value=inspection),
                   patch('business.acceptance.AcceptanceDashboard', side_effect=make_dashboard),
-                  patch('business.live_usb.volume_label', return_value='AOS_LIVE'),
+                  patch('business.live_usb.volume_label', return_value='MOALGEBRYOS'),
                   patch('business.live_usb.run_live_usb', side_effect=run_usb)):
                 result = main(['--iso', 'image.iso', '--arch', 'amd64', '--live-usb-only',
                                '--no-tui', '--artifacts', str(Path(directory) / 'run')])
@@ -199,9 +199,9 @@ class RufusIsoModeTests(unittest.TestCase):
             variables = root / 'vars-template.fd'
             variables.write_bytes(b'fixture')
             inspection = SimpleNamespace(path=root / 'image.iso', sha256='fixture',
-                                         live_entries=(SimpleNamespace(kernel_arguments=('root=live:CDLABEL=AOS_LIVE',)),),
+                                         live_entries=(SimpleNamespace(kernel_arguments=('root=live:CDLABEL=MOALGEBRYOS',)),),
                                          architecture=architecture)
-            with patch('business.live_usb.volume_label', return_value='AOS_LIVE'):
+            with patch('business.live_usb.volume_label', return_value='MOALGEBRYOS'):
                 suites = live_usb_suite_checks(inspection)
                 dashboard = AcceptanceDashboard(
                     (USB_CASE_ID,), iso=inspection.path, architecture='amd64',
@@ -228,7 +228,7 @@ class RufusIsoModeTests(unittest.TestCase):
         self.assertTrue(passed)
         self.assertEqual(len(configurations), 3)
         self.assertTrue(all(config.architecture is architecture for config in configurations))
-        for index, label in enumerate(('AOS_LIVE', 'CUSTOM_USB')):
+        for index, label in enumerate(('MOALGEBRYOS', 'CUSTOM_USB')):
             self.assertEqual(architecture, boot.call_args_list[index].args[2])
             self.assertEqual((f'root=live:CDLABEL={label}',),
                              boot.call_args_list[index].kwargs['kernel_arguments'])

@@ -189,7 +189,7 @@ class HyperfluentVisualTests(unittest.TestCase):
         self.assertIn('gfxterm gfxmenu png all_video', build)
         self.assertIn('--size="16"', build)
         self.assertIn("/boot/grub/fonts/anduinos-unicode-16.pf2", build)
-        self.assertIn("LIVE_MEDIA_LABEL=\"AOS_LIVE\"", build)
+        self.assertIn("LIVE_MEDIA_LABEL=\"MOALGEBRYOS\"", build)
         generated = render_live_grub()
         self.assertEqual(0, generated.returncode, generated.stderr)
         self.assertIn("source /boot/grub/themes/anduinos-hyperfluent/live-grub.cfg", generated.stdout)

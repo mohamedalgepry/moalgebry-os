@@ -407,7 +407,7 @@ class BootContractTests(unittest.TestCase):
         qmp = Mock()
         console = Mock()
         arguments = (
-            "root=live:CDLABEL=AOS_LIVE",
+            "root=live:CDLABEL=MOALGEBRYOS",
             "rd.live.dir=LiveOS",
             "rd.overlay=LABEL=ANDUINOS-PERSIST",
             "rd.live.overlay.cowfs=ext4",
@@ -440,7 +440,7 @@ class BootContractTests(unittest.TestCase):
         self.assertEqual(
             [
                 call(
-                    "linux /LiveOS/vmlinuz root=live:CDLABEL=AOS_LIVE"
+                    "linux /LiveOS/vmlinuz root=live:CDLABEL=MOALGEBRYOS"
                     " rd.live.dir=LiveOS rd.overlay=LABEL=ANDUINOS-PERSIST"
                     " rd.live.overlay.cowfs=ext4 quiet splash locale=zh_CN.UTF-8"
                     + debug_kernel_arguments(Architecture.AMD64),
