@@ -195,22 +195,23 @@ try:
         time.sleep(1.5)
 
     def click_next(sender, nudge=0):
-        """Start the install, by mnemonic first and by position second.
+        """Close any dialog, then click Next, which is where Next always is.
 
-        Enter first because the forward button is the default action on every page
-        of this flow, then the Next accelerator, then the one coordinate Next sits
-        at. Nothing else is clicked: the grid of candidates this replaced also hit
-        Back and Cancel, and one run spent four minutes bouncing between the
-        Location page and the page before it.
+        Enter was the thing opening a modal "About Calamares Installer" dialog: the
+        window's initial focus is the About button in the bottom-left corner, not
+        the forward button, so Enter pressed About and every later keystroke and
+        click went into a dialog that cannot advance the install. The frame taken at
+        the moment the run gave up shows the dialog sitting over the Location page
+        with the pointer resting on Next behind it.
+
+        So: Escape first, in case a dialog is open, then one click on Next at the
+        position it occupies on every page of this flow.
         """
-        # Enter first: on every page of this flow the forward button is the
-        # default action, so Enter is the cheapest way to press it and needs no
-        # coordinate, no mnemonic and no knowledge of the layout.
         reply = sender({"execute": "send-key",
-                        "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
-        print(f"forward button: Enter -> {reply.get('error') or 'sent'}")
-        time.sleep(2)
-        press_alt(sender, "n", "Next")
+                        "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
+        if reply.get("error"):
+            print(f"forward button: Escape rejected: {reply['error']}")
+        time.sleep(1)
         print(f"forward button: clicking {NEXT_BUTTON}")
         click_at(sender, NEXT_BUTTON)
 
