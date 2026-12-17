@@ -3,20 +3,26 @@ set -e
 set -o pipefail
 set -u
 
-# A Windows-shaped desktop: the panel along the bottom with a Start button at the
-# left, the clock and status at the right, and power inside the Start menu.
+# The desktop this image ships: the panel along the bottom, Start carrying our
+# emblem in the centred group with the running apps beside it, the Start menu
+# with the power entries inside it, and the clock and status at the right.
 #
-# This is a variant, not the default. It only runs when the builder asks for it,
-# so the published defaults package keeps the layout that ships today and this
-# can be compared against it from the same tree.
+# This is the default for every build, so an image a person installs looks like
+# the one that was approved. The previous layout (panel on top, app-grid button
+# at the far left, no Start menu) is one setting away: build with
+# MOALGEBRY_STARTMENU=0 and this mod stands down, leaving the defaults package's
+# layout in place untouched. Nothing else changes either way.
 # The chroot does not inherit the builder's environment, so the flag arrives in
-# the same file the other test-only settings use.
-startmenu_flag="${MOALGEBRY_STARTMENU:-0}"
+# the same file the other build settings use.
+startmenu_flag="${MOALGEBRY_STARTMENU:-1}"
 if [[ -f /root/moalgebry-ci.env ]]; then
-    startmenu_flag="$(sed -n 's/^MOALGEBRY_STARTMENU=//p' /root/moalgebry-ci.env)"
+    from_file="$(sed -n 's/^MOALGEBRY_STARTMENU=//p' /root/moalgebry-ci.env)"
+    if [[ -n "${from_file:-}" ]]; then
+        startmenu_flag="$from_file"
+    fi
 fi
-if [[ "${startmenu_flag:-0}" != "1" ]]; then
-    print_info "Start menu variant not requested; keeping the current layout."
+if [[ "${startmenu_flag:-1}" == "0" ]]; then
+    print_info "Start menu layout switched off (MOALGEBRY_STARTMENU=0); keeping the previous layout."
     exit 0
 fi
 
@@ -118,4 +124,4 @@ if command -v dconf >/dev/null 2>&1; then
 fi
 judge "Apply the Start menu layout"
 
-print_ok "Start menu variant applied: panel at the bottom, Start at the left, power inside the menu."
+print_ok "Start menu layout applied: panel at the bottom, Start with our emblem in the centred group, power inside the menu."

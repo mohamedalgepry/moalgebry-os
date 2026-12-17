@@ -19,6 +19,24 @@ jobs:
           # Test-only: the session opens the About panel and the lock screen so
           # the branding can be photographed where a user meets it.
           MOALGEBRY_CI_SHOWCASE: "1"
+          # Test-only, and no build flag: the image below is the one a person
+          # installs, with the shipped desktop layout. These only decide what the
+          # harness photographs at the size people actually use.
+          MOALGEBRY_CI_RESOLUTION: 1920x1080
+          STARTMENU_FRAMES: "1"
+          WELCOME_FRAME: "1"
+          # The welcome window sits over the middle of the screen on a first
+          # boot; close it with its own button before photographing the menu.
+          CLOSE_WELCOME: "0.719,0.190"
+          # The app grid runs past one screen. Scroll it, do not shrink it.
+          STARTMENU_SCROLL: "2"
+          SCROLL_POINT: "0.33,0.60"
+          # The power entries inside the Start menu, so they are photographed
+          # rather than claimed.
+          POWER_CLICK: "0.498,0.929"
+          # The quick settings menu, from the status area at the right end of the
+          # panel: network and volume, next to the clock.
+          QS_CLICK: "0.965,0.985"
       - name: Upload frames
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

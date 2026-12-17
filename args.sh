@@ -170,7 +170,10 @@ export APKG_CERT_NAME_UNUSED="anduinos"
 # The build switches the workflows set. Same rule: an environment value wins.
 export MOALGEBRY_CI_INSTALL="${MOALGEBRY_CI_INSTALL:-0}"
 export MOALGEBRY_CI_SHOWCASE="${MOALGEBRY_CI_SHOWCASE:-0}"
-# Build the Windows-shaped desktop variant (bottom panel, Start menu with power
-# inside it) instead of the shipped layout. Off unless the builder asks.
-export MOALGEBRY_STARTMENU="${MOALGEBRY_STARTMENU:-0}"
+# The desktop layout the image ships: bottom panel, Start with our emblem in the
+# centred group, the Start menu with the power entries inside it, clock and
+# status at the right. This is the default for every build. Setting it to 0 puts
+# the previous layout back (panel on top, app-grid button at the left, no Start
+# menu); nothing else changes.
+export MOALGEBRY_STARTMENU="${MOALGEBRY_STARTMENU:-1}"
 export MOALGEBRY_CI_GREETER="${MOALGEBRY_CI_GREETER:-0}"

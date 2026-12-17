@@ -1,7 +1,9 @@
 name: Start menu layout at 1920x1080
-# Pushed by hand when the Windows-shaped variant is wanted: bottom panel with
-# Start at the left, power inside the Start menu, photographed at the size people
-# actually use. It builds the variant from the same tree as the shipped layout.
+# Pushed by hand to re-photograph the shipped desktop layout from the
+# startmenu-test branch: bottom panel with Start in the centred group, power
+# inside the Start menu, at the size people actually use. The layout is the
+# default now, so no build flag is set here; the plain-Ubuntu workflow on
+# ubuntu-base takes the same frames from the image people install.
 on: {push: {branches: [startmenu-test]}}
 permissions: {contents: read}
 jobs:
@@ -11,7 +13,6 @@ jobs:
     env:
       MOALGEBRY_REPO_URL: https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo
       MOALGEBRY_CI_RESOLUTION: 1920x1080
-      MOALGEBRY_STARTMENU: "1"
       STARTMENU_FRAMES: "1"
       # The welcome window sits over the middle of the screen on a first boot;
       # close it with its own button before photographing the menu.
