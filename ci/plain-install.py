@@ -210,6 +210,13 @@ try:
         own accelerator and Alt+N the Next button's, so they land wherever the
         button is; the coordinate is kept only as a last resort.
         """
+        # Enter first: on every page of this flow the forward button is the
+        # default action, so Enter is the cheapest way to press it and needs no
+        # coordinate, no mnemonic and no knowledge of the layout.
+        reply = sender({"execute": "send-key",
+                        "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
+        print(f"forward button: Enter -> {reply.get('error') or 'sent'}")
+        time.sleep(2)
         press_alt(sender, "i", "Install")
         press_alt(sender, "n", "Next")
         spot = FORWARD_CANDIDATES[nudge % len(FORWARD_CANDIDATES)]
