@@ -24,6 +24,8 @@ jobs:
       - name: Firmware for the UEFI run
         if: matrix.firmware == 'uefi'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ovmf
+      - name: Check the harness before spending two hours on it
+        run: python3 ci/preflight.py
       - name: Build the image
         run: bash ci/plain-build.sh --build-only
       - name: Install onto a disposable disk and boot it

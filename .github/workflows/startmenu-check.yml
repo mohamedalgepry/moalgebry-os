@@ -30,6 +30,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
+      - name: Check the harness before spending two hours on it
+        run: python3 ci/preflight.py
       - name: Build the image
         run: bash ci/plain-build.sh
       - name: Upload frames and logs

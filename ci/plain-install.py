@@ -180,6 +180,20 @@ try:
     # page and the page before it.
     NEXT_BUTTON = "0.791,0.789"
 
+    def press_alt(sender, key, label):
+        """Alt plus a letter: the button's own mnemonic, which does not move.
+
+        The installer's buttons carry mnemonics - &Next, &Install - so Alt+N and
+        Alt+I reach them wherever the footer has drifted to. QEMU's key name for
+        the left Alt is "alt"; "alt_l" is not a QKeyCode and the whole call is
+        rejected if it is used.
+        """
+        reply = sender({"execute": "send-key", "arguments": {"keys": [
+            {"type": "qcode", "data": "alt"},
+            {"type": "qcode", "data": key}]}})
+        print(f"forward button: Alt+{key.upper()} ({label}) -> {reply.get('error') or 'sent'}")
+        time.sleep(1.5)
+
     def click_next(sender, nudge=0):
         """Start the install, by mnemonic first and by position second.
 
