@@ -13,6 +13,18 @@ apt update
 # refuses to start at all: "Cowardly refusing to continue startup without a QML
 # directory". Named explicitly rather than trusted to be pulled in.
 apt install -y calamares calamares-data --install-recommends
+# Calamares' unpackfs module copies the mounted squashfs into the target with
+# rsync, and this image did not have it: the install died at "rsync failed with
+# error code 127" - command not found - after mounting the image successfully, and
+# every job after it was skipped. squashfs-tools is named for the same reason, the
+# module runs unsquashfs -l to list the image before copying it.
+apt install -y rsync squashfs-tools --install-recommends
+for tool in rsync unsquashfs mount; do
+    command -v "$tool" >/dev/null || {
+        print_error "$tool is missing: the installer cannot unpack the image without it"
+        exit 1
+    }
+done
 judge "Install Calamares"
 
 print_ok "Building the Moalgebry Calamares settings package..."
