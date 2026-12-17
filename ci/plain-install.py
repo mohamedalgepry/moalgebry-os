@@ -194,7 +194,10 @@ try:
         press a button that cannot be found by its coordinates.
         """
         reply = sender({"execute": "send-key", "arguments": {"keys": [
-            {"type": "qcode", "data": "alt_l"},
+            # QEMU's key name for the left Alt is "alt"; "alt_l" is not a QKeyCode
+            # and the whole send-key was rejected, which looked like the mnemonic
+            # doing nothing rather than never being sent.
+            {"type": "qcode", "data": "alt"},
             {"type": "qcode", "data": key}]}})
         print(f"forward button: Alt+{key.upper()} ({label}) -> {reply.get('error') or 'sent'}")
         time.sleep(1.5)
