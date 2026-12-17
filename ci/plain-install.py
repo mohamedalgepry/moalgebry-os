@@ -262,15 +262,28 @@ try:
         frame_to(path)
         return path
 
-    def wait_for_window(page, seconds=90):
-        """Wait until the installer window is on screen, so a click has a target."""
+    def wait_for_window(page, seconds=300):
+        """Wait until the installer window is on screen, so a click has a target.
+
+        Five minutes, not ninety seconds: the session runs the installer from its
+        own report script, which sleeps, prints a page of diagnostics and only
+        then starts Calamares, and Calamares takes its own time to draw a window
+        under emulation. A 90-second window gave up before the window existed and
+        reported it as a failed page.
+        """
         deadline = time.monotonic() + seconds
+        attempt = 0
         while time.monotonic() < deadline:
+            attempt += 1
             frame_to(progress)
-            if pngcheck.window_corner(str(progress)):
+            corner = pngcheck.window_corner(str(progress))
+            print(f"page {page}: attempt {attempt} frame {pngcheck.size(progress)} "
+                  f"window {'found' if corner else 'not up'}")
+            if corner:
                 return True
             time.sleep(5)
         print(f"page {page}: no installer window found within {seconds}s")
+        print(serial_text()[-3000:])
         return False
 
     def advance(page):
