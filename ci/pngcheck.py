@@ -163,6 +163,33 @@ def rows(path):
         yield row, line, channels
 
 
+def changed_fraction(before, after, tolerance=8):
+    """Fraction of pixels that differ between two frames, 0.0 to 1.0.
+
+    The harness asks "did a press open anything?" by comparing a frame taken
+    before the click with the one after it. This function was called from
+    plain-boot.py but had been dropped from this module, so the run died with an
+    AttributeError right after the first click instead of photographing the menu.
+    """
+    first, second = size(before), size(after)
+    if not first or not second or first != second:
+        return 1.0
+    total = 0
+    changed = 0
+    for (_, line_a, channels_a), (_, line_b, _channels_b) in zip(rows(before), rows(after)):
+        if len(line_a) != len(line_b):
+            return 1.0
+        for i in range(0, len(line_a), channels_a):
+            total += 1
+            if (abs(line_a[i] - line_b[i]) > tolerance
+                    or abs(line_a[i + 1] - line_b[i + 1]) > tolerance
+                    or abs(line_a[i + 2] - line_b[i + 2]) > tolerance):
+                changed += 1
+    if not total:
+        return 1.0
+    return changed / total
+
+
 def accent_centroid(path, y_from_fraction=0.96):
     """Where our cyan accent sits in the bottom strip of the frame, as x/y fractions.
 
