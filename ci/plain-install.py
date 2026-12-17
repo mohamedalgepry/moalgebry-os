@@ -247,24 +247,81 @@ try:
     if not wait_for_desktop(live, int(os.environ.get("BOOT_WAIT_SECONDS", "300")), "live"):
         raise SystemExit("the live image never reached a real desktop frame")
 
-    # 2. The unattended install runs from the live session and reports on the
-    #    serial console. Waiting on its own marker is what makes this a test of
-    #    the installer rather than a test of a sleep.
-    install_deadline = time.monotonic() + int(os.environ.get("INSTALL_WAIT_SECONDS", "2700"))
-    marker = "=== ci-install rc="
+    # 2. Walk the pages in a fixed order, one verified step at a time.
+    #
+    # There is no timer and no repeated clicking here. Each page gets exactly one
+    # click, and the next step only happens if the screen actually changed. When
+    # it does not, the harness stops and names the page: a second click on a page
+    # that did not move is how an earlier version of this file spent 44 minutes
+    # clicking empty space, and it is also how a run that was unpacking at 50%
+    # got reported as "never finished".
     progress = out / "install-progress.png"
-    last_length = -1
-    last_change = time.monotonic()
-    nudges = 0
+
+    def shot(name):
+        path = out / name
+        frame_to(path)
+        return path
+
+    def wait_for_window(page, seconds=90):
+        """Wait until the installer window is on screen, so a click has a target."""
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            frame_to(progress)
+            if pngcheck.window_corner(str(progress)):
+                return True
+            time.sleep(5)
+        print(f"page {page}: no installer window found within {seconds}s")
+        return False
+
+    def advance(page):
+        """Click Next once, then prove the page moved. Stop if it did not."""
+        before = shot(f"step-{page}-before.png")
+        click_next(send, 0, before)
+        deadline = time.monotonic() + 90
+        while time.monotonic() < deadline:
+            time.sleep(8)
+            after = shot(f"step-{page}-after.png")
+            moved = pngcheck.changed_fraction(str(before), str(after))
+            if moved >= 0.02:
+                print(f"page {page}: advanced ({moved:.3f} of the frame changed)")
+                return True
+        print(f"page {page}: did NOT advance after one click; stopping here")
+        return False
+
+    for page in ("locale", "keyboard", "partition"):
+        if not wait_for_window(page):
+            raise SystemExit(f"the installer window never appeared on the {page} page")
+        if not advance(page):
+            raise SystemExit(
+                f"the installer did not advance past the {page} page after one click: "
+                f"see step-{page}-before.png and step-{page}-after.png")
+
+    # The account page cannot be preset: Calamares applies presets to the name and
+    # the login only, so the password is typed into the two fields and Next is
+    # pressed. The fields are measured from the window corner for the same reason
+    # as the button.
+    if not wait_for_window("users"):
+        raise SystemExit("the installer window never appeared on the users page")
+    frame_to(progress)
+    for dx, dy in ((724, 296), (519, 296)):
+        click_at(send, point_from_corner(progress, dx, dy, "0.334,0.440"))
+        time.sleep(0.5)
+        type_text(send, os.environ.get("INSTALL_PASSWORD", "moalgebry"))
+    if not advance("users"):
+        raise SystemExit(
+            "the installer did not advance past the users page after one click: "
+            "see step-users-before.png and step-users-after.png")
+
+    # 3. The install itself. Its own marker on the serial console is what ends
+    #    this wait, not a timeout, so the window is generous: unpackfs copies
+    #    a quarter of a million files under emulation and that is the slow part.
+    install_deadline = time.monotonic() + int(os.environ.get("INSTALL_WAIT_SECONDS", "7200"))
+    marker = "=== ci-install rc="
     shot = 0
     last_shot = 0.0
     started = time.monotonic()
     while time.monotonic() < install_deadline:
         text = serial_text()
-        # A screen during the install says what the log cannot: whether the
-        # installer is working or sitting on a page waiting for a click. The
-        # frames are kept as a numbered series, not just the newest, so the page
-        # before and after each Enter can be compared instead of remembered.
         frame_to(progress)
         now = time.monotonic()
         if now - last_shot >= 60:
@@ -272,53 +329,9 @@ try:
             last_shot = now
             frame_to(out / f"install-{shot:03d}.png")
             print(f"frame {shot:03d} at {int(now - started)}s, serial {len(text)} bytes")
-        if len(text) != last_length:
-            last_length = len(text)
-            last_change = time.monotonic()
-        # The installer's pages are walked with Enter: every question already has
-        # its answer in the module configuration, so Enter accepts each one and
-        # lands on Install. On the progress page the key does nothing, which is
-        # why it is sent on a timer rather than once.
-        elif time.monotonic() - last_change > 18 and nudges < 80:
-            # Five minutes with nothing new on the console. If a page is waiting
-            # for a person, one Enter moves it on and the log says so; if jobs are
-            # running, the key lands on the progress page and changes nothing.
-            nudges += 1
-            shot += 1
-            if nudges <= 10:
-                frame_to(out / f"nudge-{nudges}-before.png")
-            # The pages before the account one all have their answers in the
-            # module configuration, so Enter walks them. The account page cannot
-            # be preset: Calamares applies presets to the name and the login only,
-            # so the password is typed into the two fields and then Next is
-            # pressed. Everything is done through the emulated keyboard and
-            # tablet, which is also how a person does it.
-            if nudges <= 3:
-                send({"execute": "send-key",
-                      "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
-                click_next(send, nudges, progress)
-                print(f"no serial output for 18s; sent Enter and a click on Next "
-                      f"(nudge {nudges})")
-            else:
-                # The two password fields on the account page, measured from
-                # the window corner for the same reason as the button.
-                for dx, dy in ((724, 296), (519, 296)):
-                    click_at(send, point_from_corner(progress, dx, dy, "0.334,0.440"))
-                    time.sleep(0.5)
-                    type_text(send, os.environ.get("INSTALL_PASSWORD", "moalgebry"))
-                click_next(send, nudges, progress)
-                print(f"no serial output for 18s; typed the account password and "
-                      f"clicked Next (nudge {nudges})")
-            time.sleep(20)
-            if nudges <= 10:
-                frame_to(out / f"nudge-{nudges}-after.png")
-            print(f"nudge {nudges}: serial now {len(serial_text())} bytes")
-            last_change = time.monotonic()
         if "ERROR: Installation failed" in text or "Installation failed:" in text:
             # Calamares exits EXIT_SUCCESS even when it fails, so rc=0 proves
-            # nothing. The log says so first, and saying it here stops the run
-            # waiting out the whole install window for a process that has already
-            # given up.
+            # nothing. The log says so first.
             line = [l for l in text.splitlines() if "Installation failed" in l][-1]
             print(f"installer reported: {line.strip()}")
             print(text[-6000:])
