@@ -173,42 +173,21 @@ try:
             {"type": "btn", "data": {"down": False, "button": "left"}},
         ]}})
 
-    # The installer's footer moves with the page and with how tall the summary is,
-    # and it has now moved twice: once when the button became Install, once when
-    # the guided layout added a swap partition and the summary grew. Guessing a
-    # single coordinate has cost two whole runs, so the forward button is searched
-    # for across a small grid of positions instead, one per nudge, until the log
-    # shows a job starting. The far right is left out on purpose: Cancel lives
-    # there.
-    FORWARD_CANDIDATES = (
-        "0.791,0.825", "0.791,0.845", "0.791,0.805",
-        "0.755,0.825", "0.830,0.825", "0.791,0.865",
-        "0.755,0.845", "0.830,0.845",
-    )
-
-    def press_alt(sender, key, label):
-        """Alt plus a letter: the button's own mnemonic, which does not move.
-
-        The installer's buttons carry mnemonics - &Next, &Install - so Alt+N and
-        Alt+I reach them wherever the footer has drifted to. This is the way to
-        press a button that cannot be found by its coordinates.
-        """
-        reply = sender({"execute": "send-key", "arguments": {"keys": [
-            # QEMU's key name for the left Alt is "alt"; "alt_l" is not a QKeyCode
-            # and the whole send-key was rejected, which looked like the mnemonic
-            # doing nothing rather than never being sent.
-            {"type": "qcode", "data": "alt"},
-            {"type": "qcode", "data": key}]}})
-        print(f"forward button: Alt+{key.upper()} ({label}) -> {reply.get('error') or 'sent'}")
-        time.sleep(1.5)
+    # With the summary page gone from the test flow, every remaining page puts its
+    # forward button in the same place: Next, at 0.789 of the height. The grid of
+    # candidate positions this replaced was actively harmful - it clicked Back and
+    # Cancel as well, and a run spent four minutes bouncing between the Location
+    # page and the page before it.
+    NEXT_BUTTON = "0.791,0.789"
 
     def click_next(sender, nudge=0):
         """Start the install, by mnemonic first and by position second.
 
-        The footer moves with the page and with how tall the summary is, and two
-        runs were lost to one guessed coordinate. Alt+I is the Install button's
-        own accelerator and Alt+N the Next button's, so they land wherever the
-        button is; the coordinate is kept only as a last resort.
+        Enter first because the forward button is the default action on every page
+        of this flow, then the Next accelerator, then the one coordinate Next sits
+        at. Nothing else is clicked: the grid of candidates this replaced also hit
+        Back and Cancel, and one run spent four minutes bouncing between the
+        Location page and the page before it.
         """
         # Enter first: on every page of this flow the forward button is the
         # default action, so Enter is the cheapest way to press it and needs no
@@ -217,11 +196,9 @@ try:
                         "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
         print(f"forward button: Enter -> {reply.get('error') or 'sent'}")
         time.sleep(2)
-        press_alt(sender, "i", "Install")
         press_alt(sender, "n", "Next")
-        spot = FORWARD_CANDIDATES[nudge % len(FORWARD_CANDIDATES)]
-        print(f"forward button: also clicking {spot}")
-        click_at(sender, spot)
+        print(f"forward button: clicking {NEXT_BUTTON}")
+        click_at(sender, NEXT_BUTTON)
 
     # 1. The live desktop has to come up before the installer can be trusted to.
     live = out / "live-desktop.png"
@@ -260,7 +237,7 @@ try:
         # its answer in the module configuration, so Enter accepts each one and
         # lands on Install. On the progress page the key does nothing, which is
         # why it is sent on a timer rather than once.
-        elif time.monotonic() - last_change > 25 and nudges < 80:
+        elif time.monotonic() - last_change > 18 and nudges < 80:
             # Five minutes with nothing new on the console. If a page is waiting
             # for a person, one Enter moves it on and the log says so; if jobs are
             # running, the key lands on the progress page and changes nothing.
@@ -278,7 +255,7 @@ try:
                 send({"execute": "send-key",
                       "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
                 click_next(send, nudges)
-                print(f"no serial output for 25s; sent Enter and a click on Next "
+                print(f"no serial output for 18s; sent Enter and a click on Next "
                       f"(nudge {nudges})")
             else:
                 for field in ("0.334,0.440", "0.494,0.440"):
@@ -286,7 +263,7 @@ try:
                     time.sleep(0.5)
                     type_text(send, os.environ.get("INSTALL_PASSWORD", "moalgebry"))
                 click_next(send, nudges)
-                print(f"no serial output for 25s; typed the account password and "
+                print(f"no serial output for 18s; typed the account password and "
                       f"clicked Next (nudge {nudges})")
             time.sleep(20)
             if nudges <= 10:
