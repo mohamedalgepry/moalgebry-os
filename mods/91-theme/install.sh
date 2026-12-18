@@ -466,6 +466,13 @@ echo "=== ci-bootreport ==="
 echo "hostname: $(cat /etc/hostname 2>/dev/null)"
 echo "root: $(findmnt -rno SOURCE,FSTYPE / 2>/dev/null)"
 echo "kernel: $(uname -r)"
+# The two facts that decide whether this is a graphical system at all. A text login
+# prompt on the serial console appears on a graphical system too, because console=
+# puts one there, so the prompt says nothing either way and these do.
+echo "default target: $(systemctl get-default 2>/dev/null)"
+echo "gdm enabled: $(systemctl is-enabled gdm.service 2>/dev/null || echo unknown)"
+echo "gdm active now: $(systemctl is-active gdm.service 2>/dev/null)"
+echo "graphical target now: $(systemctl is-active graphical.target 2>/dev/null)"
 echo "system state: ${state:-unknown}"
 if [ "$state" = "running" ]; then
     echo "--- startup ---"
@@ -496,6 +503,8 @@ while [ "$tries" -lt 240 ]; do
             continue
         fi
         echo "=== ci-session ==="
+        echo "graphical target: $(systemctl is-active graphical.target 2>/dev/null)"
+        echo "gdm: $(systemctl is-active gdm.service 2>/dev/null)"
         echo "user: $name"
         echo "type: $type"
         echo "seat: $(loginctl show-session "$id" -p Seat --value 2>/dev/null)"
