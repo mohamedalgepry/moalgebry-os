@@ -147,6 +147,7 @@ try:
         attempt = 0
         while time.monotonic() < deadline:
             attempt += 1
+            nudge()
             frame_to(path)
             size = pngcheck.size(path)
             count = pngcheck.distinct_colours(path)
@@ -247,11 +248,6 @@ try:
         print(f"forward button: clicking {point}")
         click_at(sender, point)
 
-    # 1. The live desktop has to come up before the installer can be trusted to.
-    live = out / "live-desktop.png"
-    if not wait_for_desktop(live, int(os.environ.get("BOOT_WAIT_SECONDS", "300")), "live"):
-        raise SystemExit("the live image never reached a real desktop frame")
-
     # 2. Walk the pages in a fixed order, one verified step at a time.
     #
     # There is no timer and no repeated clicking here. Each page gets exactly one
@@ -286,6 +282,13 @@ try:
             ]}})
         except RuntimeError:
             pass
+
+    # A logged-in live session can blank its output while this test waits.
+    # Wake it like we do on the installed greeter; do not accept a black frame.
+    live = out / "live-desktop.png"
+    if not wait_for_desktop(live, int(os.environ.get("BOOT_WAIT_SECONDS", "900")), "live"):
+        print(serial_text()[-7000:])
+        raise SystemExit("the live image never reached a real desktop frame")
 
     def wait_for_window(page, seconds=900):
         """Wait until the installer window is on screen, so a click has a target.
