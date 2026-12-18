@@ -528,8 +528,16 @@ try:
     # an active x11 or wayland session exists for the installed account.
     session_marker = "=== ci-session ==="
     password = os.environ.get("INSTALL_PASSWORD", "moalgebry")
+    # GDM draws the account as a tile above the middle of the screen and asks for a
+    # password only after that tile is clicked. The first version clicked the middle
+    # and below it, which is empty space: run 50299280318 typed the password three
+    # times into nothing and reported that no login was proven. The tile's centre in
+    # that run's own greeter frame is at 0.499,0.457.
+    print("login: clicking the account tile")
+    click_at(send, "0.499,0.457")
+    time.sleep(3)
     logged_in = False
-    for spot in ("0.5,0.55", "0.5,0.62", "0.5,0.5"):
+    for spot in ("0.5,0.457", "0.5,0.50", "0.5,0.55", "0.5,0.62"):
         print(f"login: clicking {spot} and typing the account password")
         click_at(send, spot)
         time.sleep(1)

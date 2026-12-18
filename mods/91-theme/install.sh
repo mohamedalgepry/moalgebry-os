@@ -455,6 +455,19 @@ cat > /usr/local/bin/moalgebry-ci-bootreport <<'REPORT'
 # created, and reports its type and that account's groups. A greeter session is
 # named as such and does not count.
 exec >>/dev/ttyS0 2>&1
+# This unit is pulled in by multi-user.target and ordered after it, which is the
+# only ordering that does not form a cycle with graphical.target. multi-user is
+# reached before the boot is finished, so the report waits for the boot to settle
+# before it measures anything: the first version printed systemd's "Bootup is not
+# yet finished" instead of the numbers it exists to report.
+tries=0
+while [ "$tries" -lt 90 ]; do
+    state=$(systemctl is-system-running 2>/dev/null)
+    case "$state" in
+        starting|initializing|"") sleep 2; tries=$((tries + 1)) ;;
+        *) break ;;
+    esac
+done
 echo "=== ci-bootreport ==="
 echo "hostname: $(cat /etc/hostname 2>/dev/null)"
 echo "root: $(findmnt -rno SOURCE,FSTYPE / 2>/dev/null)"
