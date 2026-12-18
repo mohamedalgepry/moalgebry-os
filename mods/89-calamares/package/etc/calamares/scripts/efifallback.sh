@@ -38,11 +38,22 @@ case "$(uname -m)" in
     *)             shim=shimx64.efi;  grub=grubx64.efi;  mok=mmx64.efi;  boot=BOOTX64.EFI ;;
 esac
 
-source_dir="$esp/EFI/ubuntu"
-if [ ! -d "$source_dir" ]; then
-    echo "no EFI/ubuntu on the target: the bootloader step did not write an EFI install."
+# grub-install writes into EFI/<bootloader-id>, and our id is not "ubuntu", so the
+# directory is found by what it holds rather than by a name we assumed.
+source_dir=""
+for d in "$esp"/EFI/*; do
+    [ -d "$d" ] || continue
+    [ "$(basename "$d")" = "BOOT" ] && continue
+    if [ -f "$d/$shim" ] || [ -f "$d/$grub" ]; then
+        source_dir="$d"
+        break
+    fi
+done
+if [ -z "$source_dir" ]; then
+    echo "no EFI loader directory on the target: the bootloader step did not write an EFI install."
     exit 1
 fi
+echo "EFI loader directory: ${source_dir#"$esp"/}"
 install -d "$esp/EFI/BOOT"
 copied=""
 for pair in "$shim:$boot" "$grub:$grub" "$mok:$mok"; do

@@ -71,18 +71,24 @@ if [ -d /sys/firmware/efi ]; then
     mountpoint -q "$target/boot/efi" 2>/dev/null \
         || fail "EFI machine but no EFI system partition on the target: it will not start."
     echo "EFI install: /boot/efi is mounted on the target."
-    loader=""
-    for f in "EFI/ubuntu/$shim" "EFI/ubuntu/$grub"; do
-        if [ -f "$target/boot/efi/$f" ]; then
-            echo "  present: /boot/efi/$f"
-            [ -n "$loader" ] || loader="$f"
-        fi
+    # grub-install writes into EFI/<bootloader-id>, and the id is ours, so the
+    # directory is found by what it holds. EFI/BOOT is the fallback, not the entry.
+    loader_dir=""
+    for d in "$target"/boot/efi/EFI/*; do
+        [ -d "$d" ] || continue
+        [ "$(basename "$d")" = "BOOT" ] && continue
+        for f in "$shim" "$grub"; do
+            if [ -f "$d/$f" ]; then
+                echo "  present: /boot/efi/EFI/$(basename "$d")/$f"
+                [ -n "$loader_dir" ] || loader_dir="$d"
+            fi
+        done
     done
-    [ -n "$loader" ] || fail "The ESP has neither $shim nor $grub: the target has no EFI bootloader."
-    if [ -f "$target/boot/efi/EFI/ubuntu/grub.cfg" ]; then
-        echo "  present: /boot/efi/EFI/ubuntu/grub.cfg"
+    [ -n "$loader_dir" ] || fail "The ESP has neither $shim nor $grub under any EFI directory: the target has no EFI bootloader."
+    if [ -f "$loader_dir/grub.cfg" ]; then
+        echo "  present: /boot/efi/EFI/$(basename "$loader_dir")/grub.cfg"
     else
-        fail "The ESP has no EFI/ubuntu/grub.cfg: the firmware has nothing to hand over to."
+        fail "The ESP loader directory EFI/$(basename "$loader_dir") has no grub.cfg: the firmware has nothing to hand over to."
     fi
     if [ -f "$target/boot/efi/EFI/BOOT/$boot" ]; then
         echo "  fallback loader present: /boot/efi/EFI/BOOT/$boot"
