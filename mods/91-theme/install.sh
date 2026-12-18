@@ -519,6 +519,13 @@ while [ "$tries" -lt 240 ]; do
         exit 0
     done
     tries=$((tries + 1))
+    # A line a minute, so the console says whether this is still running. The run
+    # before this one printed the greeter line and then nothing for the rest of its
+    # window, and there was no way to tell a report that had been killed from a
+    # report that was still waiting.
+    if [ $((tries % 12)) -eq 0 ]; then
+        echo "still waiting for a session: ${tries} polls, $((tries * 5))s since boot"
+    fi
     sleep 5
 done
 echo "=== ci-session ==="

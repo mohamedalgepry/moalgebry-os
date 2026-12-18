@@ -12,7 +12,13 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-version=${FACE_UNLOCK_VERSION:-3.0.0}
+# 2.6.1, not the newest. Howdy 3.x is a C++ PAM module built with meson against
+# dlib, which is a compiler toolchain and a long fetch in the middle of an image
+# build; 2.6.1 is the last release whose PAM handler is a Python module, and a
+# Python module is something this image can carry without a build step. The
+# earlier version here was 3.0.0, which does not exist as a tag at all: the
+# checkout failed and the package was never built.
+version=${FACE_UNLOCK_VERSION:-2.6.1}
 # A tag, not a commit hash typed from memory: the tag is either there or the
 # checkout fails and says so, while a wrong hash would be a silent lie about what
 # was built.
@@ -51,10 +57,10 @@ cp -r "$work/howdy"/. "$app"/
 rm -rf "$app/.git"
 install -m 0644 "$licence" "$stage/usr/share/doc/moalgebry-face-unlock/copyright"
 
-# What the package needs is discovered, not assumed: the CLI howdy installs and
-# the PAM handler it hands to pam_python. If either is not where this script looks,
-# it stops and says what it found instead of shipping a package that cannot work.
-cli=$(find "$app" -maxdepth 3 -name howdy -type f -perm -u+x | head -1)
+# What the package needs is discovered, not assumed: the CLI and the PAM handler
+# pam_python is pointed at. If either is not where this script looks, it stops and
+# says what it found instead of shipping a package that cannot work.
+cli=$(find "$app" -maxdepth 3 -name 'cli.py' | head -1)
 pam_py=$(find "$app" -maxdepth 4 -name 'pam.py' | head -1)
 if [ -z "$cli" ] || [ -z "$pam_py" ]; then
     echo "Could not find howdy's CLI or its PAM handler in the fetched tree." >&2
@@ -65,22 +71,46 @@ fi
 echo "CLI: $cli"
 echo "PAM handler: $pam_py"
 install -d "$stage/usr/bin"
-ln -sf "/usr/lib/moalgebry/face/${cli#$app/}" "$stage/usr/bin/howdy"
-sed -i "s#/usr/lib/moalgebry/face/pam.py#/usr/lib/moalgebry/face/${pam_py#$app/}#" \
-    "$stage/etc/pam.d/moalgebry-face"
+# Howdy's own packaging points /usr/local/bin/howdy at its cli.py; the path here is
+# ours, so the link is written here rather than inherited.
+cat > "$stage/usr/bin/howdy" <<'WRAPPER'
+#!/bin/sh
+# Howdy's command line, from where this package puts it.
+exec python3 /usr/lib/moalgebry/face/cli.py "$@"
+WRAPPER
+chmod 0755 "$stage/usr/bin/howdy"
+echo "cli: ${cli#$app/}"
 
-# The PAM module is Howdy's own Python PAM handler, driven through pam_python.
-cat > "$stage/etc/pam.d/moalgebry-face" <<'PAM'
-# Face sign-in, tried before the password and only when a camera answered.
-auth    sufficient      pam_python.so /usr/lib/moalgebry/face/pam.py
-PAM
+# The PAM module is Howdy's own Python PAM handler, driven through pam_python. The
+# handler is written into the entry after it has been found: the previous version
+# ran its substitution before the file existed, so the entry always named a path
+# that was never corrected.
+install -d "$stage/etc/pam.d"
+{
+    echo "# Face sign-in, tried before the password and only when a camera answered."
+    printf 'auth    sufficient      pam_python.so /usr/lib/moalgebry/face/%s\n' "${pam_py#$app/}"
+} > "$stage/etc/pam.d/moalgebry-face"
+grep -q 'pam_python.so' "$stage/etc/pam.d/moalgebry-face" || {
+    echo "the PAM entry does not point at pam_python" >&2
+    exit 1
+}
 
 cat > "$stage/usr/libexec/moalgebry-face-enrol" <<'ENROL'
 #!/bin/sh
 # Enrolment is the user's own: it writes that user's face model, so it runs as
 # them, with the camera path and the model directory from the package's config.
 set -eu
-user="${SUDO_USER:-$(id -un)}"
+# The account is the one that asked, and pkexec is the only thing that knows it:
+# it runs this as root and puts the caller's uid in PKEXEC_UID. SUDO_USER is not set
+# under pkexec, and id -un here answers root, which would enrol a face for root.
+user=""
+if [ -n "${PKEXEC_UID:-}" ]; then
+    user=$(getent passwd "$PKEXEC_UID" | cut -d: -f1)
+fi
+if [ -z "$user" ]; then
+    echo "no caller in PKEXEC_UID: enrolment has to run from the user's own session" >&2
+    exit 1
+fi
 exec /usr/bin/howdy add "$user"
 ENROL
 chmod 0755 "$stage/usr/libexec/moalgebry-face-enrol"
@@ -92,7 +122,7 @@ Architecture: all
 Maintainer: Moalgebry OS maintainers
 Section: admin
 Priority: optional
-Depends: python3, python3-opencv, python3-numpy, libpam-python, v4l-utils
+Depends: python3, python3-opencv, python3-numpy, libpam-python, v4l-utils, python3-dlib-data | python3-dlib, python3-pil
 Description: Face sign-in for Moalgebry, built on Howdy
  Howdy $version (MIT) packaged for Moalgebry, with the PAM entry and the
  enrolment helper this image expects. It is installed only on a machine whose

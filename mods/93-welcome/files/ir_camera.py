@@ -63,7 +63,23 @@ def cameras():
     return found
 
 
+def any_camera():
+    """Every video node this machine has, infrared or not.
+
+    The welcome window needs the difference: an infrared camera is what makes face
+    sign-in safe, and a colour camera is what makes it a door a printed photograph
+    can open. With no video node at all there is no row to show.
+    """
+    return sorted(glob.glob("/dev/video*"))
+
+
 if __name__ == "__main__":
+    import sys
+
+    if "--any" in sys.argv[1:]:
+        nodes = any_camera()
+        print("\n".join(nodes))
+        raise SystemExit(0 if nodes else 1)
     devices = cameras()
     print("\n".join(devices))
     raise SystemExit(0 if devices else 1)

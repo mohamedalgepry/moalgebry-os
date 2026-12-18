@@ -102,6 +102,7 @@ STRINGS = {
         "face_absent": "No IR camera found on this computer.",
         "face_present": "Not set up",
         "face_setup": "Set up",
+        "face_colour": "Colour camera: a printed photo can open this computer",
     },
     "ar": {
         "tagline": "لنجهّز حاسوبك في خطوات قليلة.",
@@ -130,6 +131,7 @@ STRINGS = {
         "face_absent": "لا توجد كاميرا أشعة تحت حمراء على هذا الحاسوب.",
         "face_present": "غير مُهيّأ",
         "face_setup": "تهيئة",
+        "face_colour": "كاميرا عادية: صورة مطبوعة يمكن أن تفتح هذا الحاسوب",
     },
 }
 
@@ -251,6 +253,31 @@ def ir_cameras():
         return ir_camera.cameras()
     except Exception:
         return []
+
+
+def any_camera():
+    """Every video node, infrared or not.
+
+    A colour camera does not make face sign-in safe, but it does make it possible,
+    and the owner's rule is that the choice appears with a warning rather than
+    silently disappearing: only a machine with no camera at all gets no row.
+    """
+    try:
+        if IR_MODULE_DIR not in sys.path:
+            sys.path.insert(0, IR_MODULE_DIR)
+        import ir_camera
+        return ir_camera.any_camera()
+    except Exception:
+        return []
+
+
+def face_is_on():
+    """Whether face sign-in is in the greeter's PAM stack right now."""
+    try:
+        with open("/etc/pam.d/gdm-password") as handle:
+            return "moalgebry-face" in handle.read()
+    except OSError:
+        return False
 
 
 def has_fingerprint_reader():
@@ -410,26 +437,48 @@ class WelcomeWindow(Adw.ApplicationWindow):
         self.rows["face"] = self.row_face(card)
 
     def row_face(self, card):
-        """Face sign-in, prepared the way the fingerprint row is.
+        """Face sign-in, in the three states the hardware puts it in.
 
         The camera is looked for on every open, not once: the same window is the
         settings surface a person returns to, and a camera plugged in later has to
-        be offered without a reboot. When there is no camera the row says so in a
-        sentence and offers nothing, because there is nothing to offer.
+        be offered without a reboot.
+
+        No camera at all means no row. A row saying "not available" is a row about
+        hardware this machine does not have, and the owner asked for absence to look
+        like absence rather than a disabled control. A colour camera gets the row,
+        off, with the truth next to it: a printed photograph can open it. An
+        infrared camera gets the row on, because its own light is what makes the
+        photograph useless.
         """
-        cameras = ir_cameras()
-        if not cameras:
-            return self.row(card, "camera-web-symbolic", t("face"),
-                            t("face_absent"), None, last=True)
+        infrared = ir_cameras()
+        if not infrared and not any_camera():
+            return None
+        controls = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         button = Gtk.Button(label=t("face_setup"))
         button.connect("clicked", self.on_face_setup)
-        box = self.row(card, "camera-web-symbolic", t("face"),
-                       t("face_present"), button, last=True)
-        box.set_tooltip_text(cameras[0])
+        controls.append(button)
+        switch = Gtk.Switch()
+        switch.set_valign(Gtk.Align.CENTER)
+        switch.set_active(face_is_on())
+        switch.connect("state-set", self.on_face_switch)
+        self.face_switch = switch
+        controls.append(switch)
+        value = t("face_present") if infrared else t("face_colour")
+        box = self.row(card, "camera-web-symbolic", t("face"), value, controls, last=True)
+        if infrared:
+            box.set_tooltip_text(infrared[0])
         return box
 
+    def on_face_switch(self, switch, state):
+        ok, out = helper("face", "on" if state else "off")
+        if not ok:
+            self.show_message(f"{t('face')}: {out}")
+            switch.set_active(face_is_on())
+        self.refresh_ready()
+        return True
+
     def on_face_setup(self, _button):
-        ok, out = helper("face")
+        ok, out = helper("face", "enrol")
         if not ok:
             self.show_message(f"{t('face')}: {out}")
         self.refresh_ready()
@@ -588,12 +637,10 @@ class WelcomeWindow(Adw.ApplicationWindow):
         self.scheme_combo.set_selected(0 if look["scheme"] == "prefer-dark" else 2)
 
     def row_fingerprint(self, card):
+        # No reader means no row: a line about hardware this machine does not have
+        # is noise in a window about setting up the machine it does have.
         if not has_fingerprint_reader():
-            note = Gtk.Label(label=t("no_reader"))
-            note.add_css_class("welcome-value")
-            note.set_wrap(True)
-            return self.row(card, "auth-fingerprint-symbolic", t("fingerprint"),
-                            t("no_reader"), None, last=False)
+            return None
         button = Gtk.Button(label=t("enrol"))
         button.connect("clicked", lambda _b: run(["gnome-control-center", "user-accounts"]))
         return self.row(card, "auth-fingerprint-symbolic", t("fingerprint"), None, button, last=False)
@@ -645,16 +692,21 @@ class WelcomeWindow(Adw.ApplicationWindow):
         and a row whose hardware is not present counts as done, because there is
         nothing left to do on it.
         """
-        return [
+        states = [
             True,                                                  # language
             self.network_value not in ("", t("offline")),           # network
             not self.updates_button.get_sensitive(),                # updates
             self.store_switch.get_active(),                         # app store
             self.zram_switch.get_active(),                          # memory compression
             self.scheme_combo.get_selected() in (0, 1),             # appearance
-            True,                                                   # fingerprint
-            True,                                                   # face sign-in
         ]
+        # A row that is not on the card because the hardware is not there cannot be
+        # counted: the biometric rows appear only when there is something to set up.
+        if self.rows.get("fingerprint") is not None:
+            states.append(True)
+        if self.rows.get("face") is not None:
+            states.append(True)
+        return states
 
     def ready_count(self):
         return sum(1 for done in self.row_states() if done)

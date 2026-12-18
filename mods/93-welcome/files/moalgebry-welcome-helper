@@ -21,6 +21,15 @@ case "$action" in
     zram)
         mode=${1:-on}
         if [[ $mode == on ]]; then
+            # The package is installed here, not in the installer: the installer no
+            # longer offers zram at all, and this is the only place it can be turned
+            # on. Without this the switch would write a config file for a service
+            # that does not exist on the machine.
+            if ! dpkg -s zram-tools >/dev/null 2>&1; then
+                echo "installing zram-tools..."
+                DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends zram-tools \
+                    || { echo "could not install zram-tools" >&2; exit 1; }
+            fi
             printf 'ALGO=zstd\nPERCENT=50\nPRIORITY=100\n' > /etc/default/zramswap
             systemctl enable --now zramswap.service
         else
@@ -36,19 +45,54 @@ case "$action" in
         fi
         ;;
     face)
-        # Face sign-in is prepared, never assumed. The camera is checked here, as
-        # root, and not taken from the window's word: with no infrared camera
-        # nothing is installed and nothing is changed, which is the whole rule.
-        if ! /usr/local/bin/moalgebry-ir-camera >/dev/null 2>&1; then
-            echo "No IR camera found on this computer." >&2
-            exit 1
-        fi
-        export DEBIAN_FRONTEND=noninteractive
-        apt-get update -q
-        apt-get install -y --no-install-recommends moalgebry-face-unlock
-        # Enrolment runs in the user's own session, not here: the face model is
-        # that user's, and the PAM module reads it as that user.
-        exec /usr/libexec/moalgebry-face-enrol
+        # Face sign-in has three states, and the machine decides which one applies:
+        # no camera at all, a colour camera, or an infrared one. The camera is
+        # checked here, as root, and not taken from the window's word.
+        mode=${1:-status}
+        pam_files="/etc/pam.d/gdm-password /etc/pam.d/polkit-1 /etc/pam.d/sudo"
+        case $mode in
+            status)
+                if /usr/local/bin/moalgebry-ir-camera >/dev/null 2>&1; then
+                    echo "infrared"
+                elif /usr/local/bin/moalgebry-ir-camera --any >/dev/null 2>&1; then
+                    echo "colour"
+                else
+                    echo "none"
+                fi
+                ;;
+            on)
+                export DEBIAN_FRONTEND=noninteractive
+                if ! dpkg -s moalgebry-face-unlock >/dev/null 2>&1; then
+                    apt-get update -q
+                    apt-get install -y --no-install-recommends moalgebry-face-unlock
+                fi
+                # Turning it on is an explicit act, so the PAM entry is wired here
+                # even on a machine without an infrared camera: that is the case the
+                # window warns about, where a photograph can open the machine.
+                for file in $pam_files; do
+                    [ -f "$file" ] || continue
+                    grep -q 'moalgebry-face' "$file" && continue
+                    sed -i '0,/^auth/s//auth    include       moalgebry-face\nauth/' "$file"
+                done
+                echo "face sign-in is on"
+                ;;
+            off)
+                for file in $pam_files; do
+                    [ -f "$file" ] || continue
+                    sed -i '/moalgebry-face/d' "$file"
+                done
+                echo "face sign-in is off"
+                ;;
+            enrol)
+                # Enrolment runs in the user's own session, not here: the face model
+                # is that user's, and the PAM module reads it as that user.
+                exec /usr/libexec/moalgebry-face-enrol
+                ;;
+            *)
+                echo "unknown face action: $mode" >&2
+                exit 2
+                ;;
+        esac
         ;;
     *)
         echo "unknown action: $action" >&2

@@ -328,7 +328,7 @@ try:
     # a page nobody has looked at: the welcome page, the software page, the zram
     # chooser and the summary were all absent from this list, and the frames the user
     # was shown came from a flow that only existed for the test.
-    for page in ("welcome", "locale", "keyboard", "software", "partition", "zram"):
+    for page in ("welcome", "locale", "keyboard", "software", "partition"):
         if not wait_for_window(page):
             raise SystemExit(f"the installer window never appeared on the {page} page")
         if not advance(page):
@@ -386,6 +386,18 @@ try:
     # this window that has been stable across resolutions.
     if not wait_for_window("summary"):
         raise SystemExit("the installer window never appeared on the summary page")
+
+    # The About dialog, while the window is on the summary page and before anything
+    # starts. It is the one screen that wore Calamares' own logo and carried its own
+    # wording, and a picture of it is the only way to know it is ours now. The button
+    # is in the bottom-left corner of the window, measured from the window's corner
+    # for the same reason the forward button is.
+    print("about: opening the About dialog")
+    click_at(send, point_from_corner(progress, 1001, 18, "0.248,0.720"))
+    time.sleep(3)
+    shot("about.png")
+    send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
+    time.sleep(2)
     if not advance("summary"):
         raise SystemExit(
             "the installer did not start from the summary page after one click: "
