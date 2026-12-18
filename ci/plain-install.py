@@ -262,14 +262,16 @@ try:
         frame_to(path)
         return path
 
-    def wait_for_window(page, seconds=300):
+    def wait_for_window(page, seconds=900):
         """Wait until the installer window is on screen, so a click has a target.
 
-        Five minutes, not ninety seconds: the session runs the installer from its
-        own report script, which sleeps, prints a page of diagnostics and only
+        Fifteen minutes, not ninety seconds: the session runs the installer from
+        its own report script, which sleeps, prints a page of diagnostics and only
         then starts Calamares, and Calamares takes its own time to draw a window
         under emulation. A 90-second window gave up before the window existed and
-        reported it as a failed page.
+        reported it as a failed page. Five minutes was still short on a slow BIOS
+        boot: run 50221739144 gave up at 300 seconds and its own serial log shows
+        the installer drawing its partition page a few seconds later.
         """
         deadline = time.monotonic() + seconds
         attempt = 0
