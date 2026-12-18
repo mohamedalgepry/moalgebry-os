@@ -1,0 +1,31 @@
+#!/bin/sh
+# The drivers, chosen in the installer, installed into the installed system.
+#
+# The installer runs this inside the target, where there is no running systemd;
+# on a live machine this does nothing, so the package can be installed and removed
+# later without pulling a graphics driver out from under a session.
+set -e
+
+if [ -d /run/systemd/system ]; then
+    echo "not the installer: leaving this machine's drivers alone"
+    exit 0
+fi
+
+if ! command -v ubuntu-drivers >/dev/null 2>&1; then
+    echo "ubuntu-drivers is not installed: no drivers can be chosen" >&2
+    exit 0
+fi
+
+echo "=== drivers offered for this machine ==="
+ubuntu-drivers list 2>&1 || true
+
+echo "=== installing them ==="
+# A driver that cannot be installed must not fail the install that is already
+# almost finished: the machine is usable without it, and the log says what
+# happened either way.
+if ubuntu-drivers autoinstall 2>&1; then
+    echo "=== proprietary drivers installed ==="
+else
+    echo "=== no proprietary driver was installed; the log above says why ===" >&2
+fi
+exit 0

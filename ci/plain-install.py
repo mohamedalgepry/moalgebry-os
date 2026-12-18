@@ -328,7 +328,7 @@ try:
     # a page nobody has looked at: the welcome page, the software page, the zram
     # chooser and the summary were all absent from this list, and the frames the user
     # was shown came from a flow that only existed for the test.
-    for page in ("welcome", "locale", "keyboard", "software", "partition"):
+    for page in ("welcome", "locale", "keyboard", "software", "partition", "drivers"):
         if not wait_for_window(page):
             raise SystemExit(f"the installer window never appeared on the {page} page")
         if not advance(page):

@@ -1,0 +1,43 @@
+name: Publish the package archive
+# By hand. It rebuilds the signed index from packages/ and commits it, so the
+# packages in this repository are the packages an image can install.
+#
+# Signing is not optional here: the image's apt source is `signed-by=<keyring>`, so
+# an unsigned index is a repository every install would refuse. The job fails rather
+# than commit one.
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  publish:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Refuse to publish an unsigned index
+        env:
+          KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "APT_SIGNING_KEY is not set for this repository: the index would be" >&2
+            echo "unsigned, and every install would refuse the archive. Nothing to do." >&2
+            exit 1
+          fi
+      - name: Rebuild and sign
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+          APT_SIGNING_KEY_PASSPHRASE: ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gnupg dpkg-dev
+          bash ci/build-repo.sh
+      - name: Commit the index
+        run: |
+          git config user.name "Moalgebry archive"
+          git config user.email "mohamedalgepry@users.noreply.github.com"
+          git add repo packages
+          if git diff --cached --quiet; then
+            echo "nothing changed"
+            exit 0
+          fi
+          git commit -m "archive: publish $(ls packages/*.deb | wc -l) packages"
+          git push

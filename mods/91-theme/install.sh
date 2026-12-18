@@ -503,6 +503,16 @@ while [ "$tries" -lt 240 ]; do
             continue
         fi
         echo "=== ci-session ==="
+        # The boot numbers belong here, not in the block above: this is the first
+        # moment the boot is finished, and systemd-analyze only has numbers once it
+        # is. Split the way a person waits through it: firmware, kernel, initrd,
+        # userspace.
+        echo "--- startup ---"
+        systemd-analyze 2>&1
+        echo "--- blame ---"
+        systemd-analyze blame 2>&1 | head -10
+        echo "--- critical chain ---"
+        systemd-analyze critical-chain 2>&1 | tail -8
         echo "graphical target: $(systemctl is-active graphical.target 2>/dev/null)"
         echo "gdm: $(systemctl is-active gdm.service 2>/dev/null)"
         echo "user: $name"
