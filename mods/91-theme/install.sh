@@ -456,24 +456,23 @@ cat > /usr/local/bin/moalgebry-ci-bootreport <<'REPORT'
 # named as such and does not count.
 exec >>/dev/ttyS0 2>&1
 # This unit is pulled in by multi-user.target and ordered after it, which is the
-# only ordering that does not form a cycle with graphical.target. multi-user is
-# reached before the boot is finished, so the report waits for the boot to settle
-# before it measures anything: the first version printed systemd's "Bootup is not
-# yet finished" instead of the numbers it exists to report.
-tries=0
-while [ "$tries" -lt 90 ]; do
-    state=$(systemctl is-system-running 2>/dev/null)
-    case "$state" in
-        starting|initializing|"") sleep 2; tries=$((tries + 1)) ;;
-        *) break ;;
-    esac
-done
+# only ordering that does not form a cycle with graphical.target - and it is part of
+# the boot transaction, so it cannot wait for the boot to finish: it waited, the
+# boot waited for it, and the installed system sat at a text login prompt with no
+# graphical target and no report for the whole fifteen minutes the harness allows.
+# It prints what it knows and says plainly when the split is not available yet.
+state=$(systemctl show -p SystemState --value 2>/dev/null)
 echo "=== ci-bootreport ==="
 echo "hostname: $(cat /etc/hostname 2>/dev/null)"
 echo "root: $(findmnt -rno SOURCE,FSTYPE / 2>/dev/null)"
 echo "kernel: $(uname -r)"
-echo "--- startup ---"
-systemd-analyze 2>&1
+echo "system state: ${state:-unknown}"
+if [ "$state" = "running" ]; then
+    echo "--- startup ---"
+    systemd-analyze 2>&1
+else
+    echo "--- startup --- (not measured: the boot is still finishing)"
+fi
 echo "--- uptime at report ---"
 cat /proc/uptime
 echo "=== end ci-bootreport ==="
