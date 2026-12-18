@@ -31,8 +31,14 @@ stage="$work/stage"
 mkdir -p "$stage/DEBIAN" \
          "$stage/usr/lib/python3/dist-packages" \
          "$stage/usr/share/doc/python3-dlib"
-cp -r "$work/site"/dlib* "$stage/usr/lib/python3/dist-packages/"
+# Everything pip produced, not just the dlib/ directory: the compiled extension is
+# a top-level module beside it (_dlib_pybind11...so), and copying only the package
+# directory produced a package whose own import check failed with
+# "No module named '_dlib_pybind11'".
+cp -r "$work/site"/. "$stage/usr/lib/python3/dist-packages/"
+rm -rf "$stage/usr/lib/python3/dist-packages"/bin
 find "$stage/usr/lib/python3/dist-packages" -name '__pycache__' -prune -exec rm -rf {} +
+ls -1 "$stage/usr/lib/python3/dist-packages" | sed 's/^/  packaged: /' 
 # The licence ships with the package, as it does for every other package here.
 if [ -f "$work/site/dlib-${version}.dist-info/LICENSE.txt" ]; then
     cp "$work/site/dlib-${version}.dist-info/LICENSE.txt" "$stage/usr/share/doc/python3-dlib/copyright"
