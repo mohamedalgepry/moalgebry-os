@@ -481,7 +481,18 @@ RemainAfterExit=yes
 WantedBy=multi-user.target
 UNIT
 if grep -qsE '^MOALGEBRY_(CI_SHOWCASE|CI_INSTALL|CI_GREETER|STARTMENU)=1$' /root/moalgebry-ci.env; then
-    systemctl enable moalgebry-ci-bootreport.service >/dev/null 2>&1 || true
+    # A symlink, not systemctl enable: this runs inside a chroot with no systemd
+    # to ask, and enable failed there without a word - the unit was never enabled
+    # on the installed system, its report never reached the serial console, and
+    # the harness had no way to tell a booted disk from a blank screen.
+    install -d /etc/systemd/system/multi-user.target.wants
+    ln -sf /etc/systemd/system/moalgebry-ci-bootreport.service \
+        /etc/systemd/system/multi-user.target.wants/moalgebry-ci-bootreport.service
+    if [[ ! -L /etc/systemd/system/multi-user.target.wants/moalgebry-ci-bootreport.service ]]; then
+        print_error "the CI boot report is not enabled: the installed system will not report"
+        exit 1
+    fi
+    print_ok "enabled the CI boot report for the installed system"
 else
     rm -f /etc/systemd/system/moalgebry-ci-bootreport.service /usr/local/bin/moalgebry-ci-bootreport
 fi

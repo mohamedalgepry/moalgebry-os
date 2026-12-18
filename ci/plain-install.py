@@ -431,8 +431,18 @@ try:
             print(f"  partition {index + 1}: type=0x{entry[4]:02x} "
                   f"start_lba={int.from_bytes(entry[8:12], 'little')} "
                   f"sectors={int.from_bytes(entry[12:16], 'little')}")
-    if not (boot_code and signature):
+    # Only a BIOS install puts boot code in the first sector. An EFI install boots
+    # from the ESP and the MBR holds nothing but the partition table, so demanding
+    # boot code there failed a UEFI run whose disk started perfectly well.
+    firmware = os.environ.get("MOALGEBRY_CI_FIRMWARE", "bios").lower()
+    if firmware == "uefi":
+        if not signature:
+            print("the disk has no partition table signature")
+        else:
+            print("EFI install: the first sector carries the partition table, not boot code")
+    elif not (boot_code and signature):
         print("the installer did not write a bootable boot sector")
+        raise SystemExit("the installer did not write a bootable boot sector")
 
     # Hand over to a second machine that boots the disk and nothing else. The
     # install machine runs with -no-reboot, so a reset ends it rather than
