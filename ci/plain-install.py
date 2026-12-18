@@ -262,6 +262,26 @@ try:
         frame_to(path)
         return path
 
+    def nudge():
+        """Move the pointer a little, the way a person does while waiting.
+
+        A GNOME session blanks the screen after a few minutes of no input, and a
+        blanked screen is a two-colour frame with no window in it. Run 50251610171
+        lost 15 minutes to exactly that: the desktop was up at 08:27, Calamares
+        was drawing at 08:31, and every frame in between showed nothing because
+        the display had gone to sleep with nobody touching the mouse.
+        """
+        nudge.point = 1 - getattr(nudge, "point", 0)
+        x = int((0.30 + 0.02 * nudge.point) * 32767)
+        y = int((0.30 + 0.02 * nudge.point) * 32767)
+        try:
+            send({"execute": "input-send-event", "arguments": {"events": [
+                {"type": "abs", "data": {"axis": "x", "value": x}},
+                {"type": "abs", "data": {"axis": "y", "value": y}},
+            ]}})
+        except RuntimeError:
+            pass
+
     def wait_for_window(page, seconds=900):
         """Wait until the installer window is on screen, so a click has a target.
 
@@ -277,6 +297,7 @@ try:
         attempt = 0
         while time.monotonic() < deadline:
             attempt += 1
+            nudge()
             frame_to(progress)
             corner = pngcheck.window_corner(str(progress))
             print(f"page {page}: attempt {attempt} frame {pngcheck.size(progress)} "
@@ -474,6 +495,7 @@ try:
     attempt = 0
     while time.monotonic() < deadline:
         attempt += 1
+        nudge()
         frame_to(greeter_frame)
         text = serial_text()
         print(f"installed attempt {attempt}: frame {pngcheck.size(greeter_frame)} "
