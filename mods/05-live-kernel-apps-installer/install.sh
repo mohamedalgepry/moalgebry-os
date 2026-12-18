@@ -68,7 +68,6 @@ apt install -y \
     sudo \
     curl \
     gnupg \
-    zram-tools \
     gnome-terminal \
     gnome-text-editor \
     gnome-calendar \
@@ -90,8 +89,9 @@ judge "Install the snap store and Flatpak"
 # Deliberately not installed: LibreOffice and Thunderbird (size), and every
 # vendor package, which this base has none of by construction.
 
-# zram is on by default at half of RAM, on the Live image as well as the
-# installed system, so the machine feels responsive before anything is installed.
-print_ok "Enabling zram at 50 percent of RAM..."
-printf 'ALGO=zstd\nPERCENT=50\nPRIORITY=100\n' > /etc/default/zramswap
-judge "Enable zram at 50 percent of RAM"
+# No zram here. Everything installed in this image is copied to the target by
+# unpackfs, so a zram-tools line in this list installed zram on every machine
+# whether or not its owner chose it, and the installer's zram choice installed
+# nothing on top. zram is the installer's decision now: the packagechooser asks,
+# and the packages module installs zram-tools into the target only when it was
+# picked. The live session runs without it.
