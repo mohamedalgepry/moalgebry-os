@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Build the package the installer's proprietary-drivers choice installs.
 #
-# It carries no files: its whole job is its postinst, which runs ubuntu-drivers
-# autoinstall inside the target while the installer still has the system mounted.
+# It carries a helper that Calamares invokes inside the target once dpkg exits.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 src=packages/src/moalgebry-proprietary-drivers

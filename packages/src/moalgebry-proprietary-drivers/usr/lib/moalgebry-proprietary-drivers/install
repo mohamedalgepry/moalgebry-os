@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+# Distinguish an empty hardware match (normal in QEMU) from a driver failure.
+if ! offered=$(ubuntu-drivers list); then
+    echo 'moalgebry-drivers: could not detect drivers' >&2
+    exit 0
+fi
+if [ -z "$offered" ]; then
+    echo 'moalgebry-drivers: no matching proprietary drivers'
+    exit 0
+fi
+printf 'moalgebry-drivers: candidates:\n%s\n' "$offered"
+# The archives in the target use normal APT signature verification. The helper
+# is local; the driver packages may need to be downloaded from Ubuntu.
+if DEBIAN_FRONTEND=noninteractive ubuntu-drivers autoinstall; then
+    echo 'moalgebry-drivers: ubuntu-drivers completed'
+else
+    echo 'moalgebry-drivers: ubuntu-drivers failed; review the output above' >&2
+fi

@@ -41,7 +41,11 @@ theme_packages=(
 # The theme packages live once, in the repository's packages/ directory, which
 # the builder copies into the chroot. The mod-local directory is kept as a
 # fallback for building a single mod outside the full image.
-vendored=(/root/packages/moalgebry-*.deb "$here"/packages/*.deb)
+vendored=()
+for deb in /root/packages/moalgebry-*.deb "$here"/packages/*.deb; do
+    # The live build must not install the optional driver helper via this glob.
+    [[ ${deb##*/} == moalgebry-proprietary-drivers_*.deb ]] || vendored+=("$deb")
+done
 
 # moalgebry-desktop-defaults needs dconf-cli for its own postinst, and the base
 # does not carry it. Both routes need it, so it comes first either way.

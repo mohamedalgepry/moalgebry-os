@@ -1,5 +1,5 @@
 Package: moalgebry-proprietary-drivers
-Version: 1.0.0
+Version: 1.0.1
 Architecture: all
 Maintainer: Moalgebry OS maintainers
 Section: admin
@@ -8,5 +8,5 @@ Depends: ubuntu-drivers-common, apt
 Description: The proprietary drivers Ubuntu offers for this machine
  Installs the drivers Ubuntu's own tooling recommends for the hardware in this
  machine - the graphics and Wi-Fi drivers that are not open source. It is
- installed by the installer only when its owner ticks the box that says what it
- is, and it does its work inside the installed system, before the first boot.
+ installed from the ISO only when proprietary drivers are selected. Calamares
+ calls the helper before the first boot, after dpkg has released its locks.

@@ -433,6 +433,14 @@ try:
             if "rc=0" not in tail:
                 print(text[-6000:])
                 raise SystemExit(f"the installer failed: {tail}")
+            if "moalgebry-drivers: helper installed from ISO" not in text:
+                print(text[-6000:])
+                raise SystemExit("the default driver choice did not install the ISO helper")
+            if not any(f"moalgebry-drivers: {result}" in text for result in (
+                "no matching proprietary drivers", "ubuntu-drivers completed",
+            )):
+                print(text[-6000:])
+                raise SystemExit("the default driver choice did not complete driver detection")
             break
         if process.poll() is not None:
             print(serial_text()[-6000:])

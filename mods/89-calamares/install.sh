@@ -73,6 +73,13 @@ dpkg-deb --root-owner-group --build "$src" "$tmp/moalgebry-calamares-settings.de
 dpkg -i "$tmp/moalgebry-calamares-settings.deb"
 judge "Install the Moalgebry Calamares settings"
 
+# Bake the optional driver helper into the squashfs without installing it.
+# build.sh excludes apt/archives from the squashfs, so use our own cache.
+driver_version=$(sed -n 's/^Version: //p' /root/packages/src/moalgebry-proprietary-drivers/DEBIAN/control)
+driver_deb="/root/packages/moalgebry-proprietary-drivers_${driver_version}_all.deb"
+install -D -m 0644 "$driver_deb" /var/cache/moalgebry-installer/moalgebry-proprietary-drivers.deb
+judge "Stage optional driver helper in the ISO"
+
 # Calamares reads its configuration from /etc/calamares, which the settings
 # package owns. The live session starts it through the desktop entry the
 # framework ships; no autostart file of ours is needed.
