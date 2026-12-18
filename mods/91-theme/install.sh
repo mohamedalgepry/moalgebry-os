@@ -446,36 +446,82 @@ fi
 # on CI builds only, and writes the numbers to the serial console.
 cat > /usr/local/bin/moalgebry-ci-bootreport <<'REPORT'
 #!/bin/sh
-# Test-only. Waits for the graphical target, then reports the boot split.
-exec >/dev/ttyS0 2>&1
+# Test-only. Reports two separate things on the serial console, because they
+# answer two different questions and only one of them is about the boot.
+#
+# First the boot itself: which machine booted, from which disk, and the boot split
+# a person experiences. Then the session: a greeter is not a desktop, so this waits
+# for an active x11 or wayland session belonging to the account the installer
+# created, and reports its type and that account's groups. A greeter session is
+# named as such and does not count.
+exec >>/dev/ttyS0 2>&1
 echo "=== ci-bootreport ==="
 echo "hostname: $(cat /etc/hostname 2>/dev/null)"
+echo "root: $(findmnt -rno SOURCE,FSTYPE / 2>/dev/null)"
+echo "kernel: $(uname -r)"
 echo "--- startup ---"
 systemd-analyze 2>&1
-echo "--- firmware to kernel ---"
-systemd-analyze 2>&1 | sed -n 's/.*\([0-9.]*s\) (firmware).*/\1/p'
-echo "--- graphical target ---"
-systemctl show -p ActiveEnterTimestampMonotonic --value graphical.target 2>&1
-systemctl show -p ActiveEnterTimestampMonotonic --value gdm.service 2>&1
 echo "--- uptime at report ---"
 cat /proc/uptime
-echo "--- blame ---"
-systemd-analyze blame 2>&1 | head -25
-echo "--- critical chain ---"
-systemd-analyze critical-chain 2>&1 | tail -25
 echo "=== end ci-bootreport ==="
+
+account=$(awk -F: '$3 >= 1000 && $3 < 65534 {print $1; exit}' /etc/passwd)
+echo "waiting for a session for: ${account:-no account with uid 1000 or more}"
+tries=0
+greeter_seen=""
+while [ "$tries" -lt 240 ]; do
+    for id in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
+        type=$(loginctl show-session "$id" -p Type --value 2>/dev/null)
+        name=$(loginctl show-session "$id" -p Name --value 2>/dev/null)
+        active=$(loginctl show-session "$id" -p Active --value 2>/dev/null)
+        case "$type" in x11|wayland) ;; *) continue ;; esac
+        [ "$active" = yes ] || continue
+        if [ -z "$account" ] || [ "$name" != "$account" ]; then
+            if [ "$greeter_seen" != "$name" ]; then
+                echo "session without the installed account (a greeter): user=$name type=$type"
+                greeter_seen="$name"
+            fi
+            continue
+        fi
+        echo "=== ci-session ==="
+        echo "user: $name"
+        echo "type: $type"
+        echo "seat: $(loginctl show-session "$id" -p Seat --value 2>/dev/null)"
+        echo "groups: $(id -nG "$name" 2>/dev/null)"
+        if id -nG "$name" 2>/dev/null | tr ' ' '\n' | grep -qx sudo; then
+            echo "sudo: yes"
+        else
+            echo "sudo: no"
+        fi
+        echo "desktop: yes"
+        echo "=== end ci-session ==="
+        exit 0
+    done
+    tries=$((tries + 1))
+    sleep 5
+done
+echo "=== ci-session ==="
+echo "desktop: none"
+echo "=== end ci-session ==="
 REPORT
 chmod 0755 /usr/local/bin/moalgebry-ci-bootreport
 cat > /etc/systemd/system/moalgebry-ci-bootreport.service <<'UNIT'
 [Unit]
 Description=Moalgebry CI boot report
-After=graphical.target
-Wants=graphical.target
+# Ordered after multi-user, which is where this unit is pulled in. The first
+# version said After=graphical.target while being wanted by multi-user.target,
+# which is an ordering cycle; systemd breaks those by dropping a job, and the one
+# it dropped was this one, so the report never ran and the installed system looked
+# silent.
+After=multi-user.target
+Wants=multi-user.target
 
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/moalgebry-ci-bootreport
 RemainAfterExit=yes
+StandardOutput=journal+console
+StandardError=journal+console
 
 [Install]
 WantedBy=multi-user.target

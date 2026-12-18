@@ -501,8 +501,16 @@ try:
         print(f"installed attempt {attempt}: frame {pngcheck.size(greeter_frame)} "
               f"{pngcheck.distinct_colours(greeter_frame)} colours, "
               f"hostname {'seen' if 'moalgebry-test' in text else 'not seen'}")
-        if pngcheck.is_desktop_frame(greeter_frame) and "moalgebry-test" in text:
+        # The installed system has to say so itself. A frame alone cannot tell the
+        # installed system from the live image booting again, and a blank screen
+        # with a colourful splash cannot tell anything at all.
+        if pngcheck.is_desktop_frame(greeter_frame) and "=== ci-bootreport ===" in text:
             greeter_up = True
+            print("installed boot report:")
+            start = text.rindex("=== ci-bootreport ===")
+            block = text[start:]
+            end = block.find("=== end ci-bootreport ===")
+            print(block[:end + 24] if end > 0 else block[:2000])
             break
         time.sleep(10)
     if not greeter_up:
@@ -514,7 +522,11 @@ try:
     # The login itself. The password field is the only thing on the greeter that
     # takes input; its exact place depends on the theme, so each candidate point
     # is tried and the session's own report is what proves one of them worked.
-    session_marker = "=== ci-bootreport ==="
+    # The session marker is separate from the boot report on purpose: the boot
+    # report runs at boot, before anyone logs in, so it proves the disk started and
+    # nothing about a login. This one is only printed by the installed system once
+    # an active x11 or wayland session exists for the installed account.
+    session_marker = "=== ci-session ==="
     password = os.environ.get("INSTALL_PASSWORD", "moalgebry")
     logged_in = False
     for spot in ("0.5,0.55", "0.5,0.62", "0.5,0.5"):
@@ -548,6 +560,15 @@ try:
             "a session reported itself but no desktop frame followed it")
     named = "moalgebry-test" in text
     print("installed hostname seen on serial:", named)
+    start = text.rindex("=== ci-session ===")
+    block = text[start:]
+    end = block.find("=== end ci-session ===")
+    session_block = block[:end + 20] if end > 0 else block[:2000]
+    print(session_block)
+    if "desktop: yes" not in session_block:
+        raise SystemExit(
+            "the installed system never reported a desktop session for the account "
+            "the installer created, so a login at the greeter is not proven")
     # 5. The boot split, measured inside the installed system by its own boot
     #    report. Printed here so the run's log carries the numbers, not only the
     #    serial file inside the artifact.
