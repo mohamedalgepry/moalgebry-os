@@ -104,8 +104,31 @@ chown -R root:root /etc/skel/.config
 # launcher in the dock, carrying the Ubuntu logo. Diverting the binary is the
 # packaged way to keep a program from running without deleting a file the package
 # owns, and it survives an upgrade of that package.
-if [[ -x /usr/libexec/gnome-initial-setup ]]; then
-    dpkg-divert --package moalgebry --rename --add /usr/libexec/gnome-initial-setup >/dev/null
-    judge "Disable the first-run setup program"
-fi
+# Both paths, because diverting one was not enough: a live desktop frame still
+# showed the setup window's "Later / Finish setup" page behind the installer, and
+# it takes the keyboard when it appears.
+for program in /usr/libexec/gnome-initial-setup /usr/bin/gnome-initial-setup; do
+    if [[ -x "$program" ]]; then
+        dpkg-divert --package moalgebry --rename --add "$program" >/dev/null
+        print_ok "diverted $program"
+    fi
+done
+judge "Disable the first-run setup program"
+
+# And prove it, so the build log carries the evidence rather than a later frame:
+# no runnable setup program and no autostart entry that would launch one.
+for program in /usr/libexec/gnome-initial-setup /usr/bin/gnome-initial-setup; do
+    if [[ -x "$program" ]]; then
+        print_error "$program is still executable: the live session will open its setup window"
+        exit 1
+    fi
+done
+for entry in /etc/xdg/autostart/*initial-setup* /usr/share/gnome/autostart/*initial-setup*; do
+    if [[ -f "$entry" ]] && ! grep -q '^Hidden=true' "$entry"; then
+        print_error "$entry still starts the first-run setup"
+        exit 1
+    fi
+done
+print_ok "no first-run setup program or autostart entry is left"
+judge "Verify the first-run setup is gone"
 judge "Suppress the first-run welcome and the tour"

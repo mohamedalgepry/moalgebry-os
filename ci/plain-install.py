@@ -316,13 +316,42 @@ try:
     if not wait_for_window("users"):
         raise SystemExit("the installer window never appeared on the users page")
     frame_to(progress)
-    for dx, dy in ((724, 296), (519, 296)):
+    password = os.environ.get("INSTALL_PASSWORD", "moalgebry")
+
+    def fill_field(dx, dy):
+        """Click one field, empty it, and type the password into it.
+
+        Ctrl+A then Backspace first: on a retry the field already holds the
+        previous attempt's text, and appending to it is what produces "Your
+        passwords do not match" a second time.
+        """
         click_at(send, point_from_corner(progress, dx, dy, "0.334,0.440"))
         time.sleep(0.5)
-        type_text(send, os.environ.get("INSTALL_PASSWORD", "moalgebry"))
-    if not advance("users"):
+        for keys in ([{"type": "qcode", "data": "ctrl"},
+                      {"type": "qcode", "data": "a"}],
+                     [{"type": "qcode", "data": "backspace"}]):
+            send({"execute": "send-key", "arguments": {"keys": keys}})
+            time.sleep(0.2)
+        type_text(send, password)
+
+    # Three attempts, because one is not enough: the run on 7aba6e8 sat on this
+    # page with the first field filled, the repeat field empty and "Your passwords
+    # do not match" under it, and the install never started. The live session's
+    # own first-run window was on screen behind the installer and can take the
+    # keyboard between the two fields, so the typing is retried and the page is
+    # only left when it actually moved.
+    advanced = False
+    for attempt in range(1, 4):
+        fill_field(724, 296)
+        fill_field(519, 296)
+        if advance("users"):
+            advanced = True
+            break
+        print(f"page users: attempt {attempt} left the page unmoved; retyping both fields")
+        frame_to(progress)
+    if not advanced:
         raise SystemExit(
-            "the installer did not advance past the users page after one click: "
+            "the installer did not advance past the users page after three attempts: "
             "see step-users-before.png and step-users-after.png")
 
     # 3. The install itself. Its own marker on the serial console is what ends
