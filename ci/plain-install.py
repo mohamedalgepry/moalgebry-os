@@ -324,7 +324,11 @@ try:
         print(f"page {page}: did NOT advance after one click; stopping here")
         return False
 
-    for page in ("locale", "keyboard", "partition"):
+    # The shipped flow's pages, in the shipped order. A page the test never draws is
+    # a page nobody has looked at: the welcome page, the software page, the zram
+    # chooser and the summary were all absent from this list, and the frames the user
+    # was shown came from a flow that only existed for the test.
+    for page in ("welcome", "locale", "keyboard", "software", "partition", "zram"):
         if not wait_for_window(page):
             raise SystemExit(f"the installer window never appeared on the {page} page")
         if not advance(page):
@@ -376,6 +380,16 @@ try:
         raise SystemExit(
             "the installer did not advance past the users page after three attempts: "
             "see step-users-before.png and step-users-after.png")
+
+    # The last page before the install. Its button says Install rather than Next and
+    # sits where Next has been on every page before it, which is the one position in
+    # this window that has been stable across resolutions.
+    if not wait_for_window("summary"):
+        raise SystemExit("the installer window never appeared on the summary page")
+    if not advance("summary"):
+        raise SystemExit(
+            "the installer did not start from the summary page after one click: "
+            "see step-summary-before.png and step-summary-after.png")
 
     # 3. The install itself. Its own marker on the serial console is what ends
     #    this wait, not a timeout, so the window is generous: unpackfs copies

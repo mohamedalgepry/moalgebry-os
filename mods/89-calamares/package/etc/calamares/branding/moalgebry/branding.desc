@@ -14,8 +14,14 @@ strings:
   releaseNotesUrl: ""
 
 images:
+  # The emblem on its own, not the lockup with the wordmark in it. Calamares draws
+  # this in a narrow column with the product name underneath, and the lockup - 290
+  # by 45 pixels of emblem and lettering - was squeezed into that column until both
+  # were unreadable and the name sat on top of them.
   productLogo: "logo.png"
-  productIcon: "moalgebry"
+  # The About dialog's picture. It was a theme icon name that does not exist, so the
+  # dialog fell back to Calamares' own logo.
+  productIcon: "icon.png"
   productWelcome: "welcome.png"
 
 slideshow: "show.qml"

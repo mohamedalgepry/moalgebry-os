@@ -54,8 +54,11 @@ trap 'rm -rf -- "$tmp"' EXIT
 # first, so the installer shows the same emblem and lockup as the rest of the
 # system rather than a second copy that can drift.
 branding="$src/etc/calamares/branding/moalgebry"
+# The welcome banner only. The sidebar logo is the emblem shipped in the branding
+# directory itself: the greeter lockup is 290 by 45 pixels of emblem and lettering,
+# and Calamares squeezes it into a narrow column where neither can be read and the
+# product name lands on top of it.
 for pair in \
-    "/usr/share/pixmaps/moalgebry-greeter-logo.png:logo.png" \
     "/usr/share/pixmaps/moalgebry-greeter-logo.png:welcome.png"; do
     from=${pair%%:*}
     to=${pair##*:}

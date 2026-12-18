@@ -541,6 +541,12 @@ Wants=multi-user.target
 Type=oneshot
 ExecStart=/usr/local/bin/moalgebry-ci-bootreport
 RemainAfterExit=yes
+# The report waits for a session to appear, and a session appears minutes after the
+# boot, not seconds. systemd's default start timeout is 90 seconds: it killed the
+# report mid-wait, the session block was never printed, and a login that had actually
+# reached a real desktop was reported as no login at all. The frame from that run
+# shows the installed desktop with its dash and its clock.
+TimeoutStartSec=0
 StandardOutput=journal+console
 StandardError=journal+console
 
