@@ -21,11 +21,15 @@ if [ ! -f "$defaults" ]; then
     exit 1
 fi
 
-if grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' "$defaults"; then
-    sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"$/GRUB_CMDLINE_LINUX_DEFAULT="\1 console=ttyS0,115200"/' "$defaults"
-else
-    echo 'GRUB_CMDLINE_LINUX_DEFAULT="console=ttyS0,115200"' >> "$defaults"
-fi
+# The value is read out and written back rather than pattern-replaced, because the
+# first version only matched double quotes: the target's line is single-quoted
+# ('quiet splash resume=UUID=...'), the substitution matched nothing, the check
+# below failed the install, and a run that had installed cleanly up to job 29 died
+# with "External command finished with errors". Both quote styles are handled now.
+value=$(sed -n 's/^GRUB_CMDLINE_LINUX_DEFAULT=//p' "$defaults" | head -1)
+value=$(printf '%s' "$value" | sed -e "s/^[\"']//" -e "s/[\"']$//")
+sed -i '/^GRUB_CMDLINE_LINUX_DEFAULT=/d' "$defaults"
+printf 'GRUB_CMDLINE_LINUX_DEFAULT="%s console=ttyS0,115200"\n' "$value" >> "$defaults"
 
 line=$(grep '^GRUB_CMDLINE_LINUX_DEFAULT=' "$defaults")
 case "$line" in
