@@ -503,6 +503,13 @@ while [ "$tries" -lt 180 ]; do
        blame=$(timeout 10 systemd-analyze blame 2>&1) &&
        chain=$(timeout 10 systemd-analyze critical-chain graphical.target 2>&1); then
         echo "=== ci-boot-timing ==="
+        if [ -r /run/moalgebry-ci-benchmark ]; then
+            printf 'variant: %s\n' "$(cat /run/moalgebry-ci-benchmark)"
+            printf 'kdump enabled: %s\n' "$(systemctl is-enabled kdump-tools.service 2>&1 || true)"
+            printf 'kdump active: %s\n' "$(systemctl is-active kdump-tools.service 2>&1 || true)"
+            printf 'apparmor kernel: %s\n' "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null || true)"
+            printf 'apparmor service: %s\n' "$(systemctl is-active apparmor.service 2>&1 || true)"
+        fi
         printf '%s\n' "$split"
         echo "--- blame (longest 10) ---"
         printf '%s\n' "$blame" | head -10

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Disposable VM only. QEMU selects a variant; the systemd mask lives in /run.
+# A regular boot has no such firmware setting and gets no mask.
+set -eu
+case "$(systemd-detect-virt 2>/dev/null)" in qemu|kvm) ;; *) exit 0 ;; esac
+modprobe qemu_fw_cfg 2>/dev/null || exit 0
+opt=/sys/firmware/qemu_fw_cfg/by_name/opt/org.moalgebry/benchmark/raw
+[ -r "$opt" ] || exit 0
+variant=$(tr -d '\000' < "$opt")
+case "$variant" in
+    baseline) ;;
+    no-kdump) ln -s /dev/null "$2/kdump-tools.service" ;;
+    *) exit 0 ;;
+esac
+printf '%s\n' "$variant" > /run/moalgebry-ci-benchmark

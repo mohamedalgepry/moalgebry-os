@@ -295,3 +295,36 @@ def forward_point(path, dx=139, dy=19):
     x = max(0, right - dx)
     y = max(0, bottom - dy)
     return round(x / dims[0], 4), round(y / dims[1], 4)
+
+
+def interface_pixels(path, bounds, match, minimum):
+    """Count matching pixels in a proportional screen region, not wallpaper."""
+    width, height = size(path) or (0, 0)
+    if width < 1024 or height < 700:
+        return False
+    left, top, right, bottom = bounds
+    count = 0
+    for y, line, channels in rows(path):
+        if y >= int(height * bottom):
+            return False
+        if y < int(height * top):
+            continue
+        for x in range(int(width * left), int(width * right)):
+            i = x * channels
+            if match(line[i], line[i + 1], line[i + 2]):
+                count += 1
+                if count >= minimum:
+                    return True
+    return False
+
+
+def has_session_panel(path):
+    # GDM uses the same wallpaper but has no task bar in the bottom middle.
+    return interface_pixels(path, (0.36, 0.962, 0.65, 0.99),
+                            lambda r, g, b: max(r, g, b) > 110, 450)
+
+
+def has_welcome_button(path):
+    # The first-run Welcome's filled cyan Finish setup button is in this band.
+    return interface_pixels(path, (0.58, 0.66, 0.77, 0.80),
+                            lambda r, g, b: r < 60 and g > 175 and b > 175, 650)

@@ -100,6 +100,8 @@ if grep -qs '^MOALGEBRY_CI_INSTALL=1$' /root/moalgebry-ci.env; then
         ln -s /usr/share/calamares/qml /etc/calamares-ci/qml
     fi
     install -m 0755 /root/calamares-ci/run-install.sh /usr/local/bin/moalgebry-ci-install
+    install -D -m 0755 /root/calamares-ci/boot-benchmark-generator \
+        /etc/systemd/system-generators/moalgebry-ci-boot-benchmark
     # A flag rather than a second autostart entry: the session report is known to
     # run, and a second .desktop in the same directory did not. One launcher,
     # one place to look when it does not happen.

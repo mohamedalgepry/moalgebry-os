@@ -336,6 +336,15 @@ try:
     for page in ("welcome", "locale", "keyboard", "software", "partition", "drivers"):
         if not wait_for_window(page):
             raise SystemExit(f"the installer window never appeared on the {page} page")
+        if page == "welcome":
+            about_reference = shot("step-about-reference.png")
+            click_at(send, point_from_corner(about_reference, 980, 12, "0.253,0.721"))
+            time.sleep(7)
+            about = shot("step-installer-about.png")
+            print("installer About: changed pixels",
+                  pngcheck.changed_fraction(str(about_reference), str(about)))
+            send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
+            time.sleep(3)
         if not advance(page):
             raise SystemExit(
                 f"the installer did not advance past the {page} page after one click: "
@@ -519,7 +528,16 @@ try:
     report_log.replace(out / "guest-report-live.log")
     report_log.write_text("")
     qmp_boot = out / "qmp-boot.sock"
-    process, send = start(common + ["-boot", "c",
+    disk_backing = disk.resolve()
+    first_boot = out / "installed-first-boot.qcow2"
+    subprocess.run(["qemu-img", "create", "-f", "qcow2", "-F", "raw",
+                    "-b", str(disk_backing), str(first_boot)], check=True)
+    first_common = [f"file={first_boot},format=qcow2,if=virtio"
+                    if arg == f"file={disk},format=raw,if=virtio" else arg for arg in common]
+    firmware_copy = out / "OVMF_VARS-pristine.fd"
+    if firmware == "uefi":
+        firmware_copy.write_bytes(vars_file.read_bytes())
+    process, send = start(first_common + ["-boot", "c",
                                     "-qmp", f"unix:{qmp_boot},server=on,wait=off"],
                           qmp_boot)
 
@@ -599,7 +617,24 @@ try:
             print(f"login: the session started after clicking {spot}")
             break
     installed = out / "installed-desktop.png"
-    booted = wait_for_desktop(installed, 180, "installed-session")
+    booted = False
+    desktop_deadline = time.monotonic() + 240
+    welcome = out / "installed-welcome.png"
+    welcome_seen = False
+    while logged_in and time.monotonic() < desktop_deadline:
+        frame_to(installed)
+        if not welcome_seen and pngcheck.has_welcome_button(installed):
+            welcome.write_bytes(installed.read_bytes())
+            welcome_seen = True
+            # Close the first-run window without clicking Finish setup or editing settings.
+            send({"execute": "send-key", "arguments": {"keys": [
+                {"type": "qcode", "data": "alt"}, {"type": "qcode", "data": "f4"}]}})
+            time.sleep(8)
+            continue
+        if welcome_seen and pngcheck.has_session_panel(installed) and not pngcheck.has_welcome_button(installed):
+            booted = True
+            break
+        time.sleep(8)
     text = serial_text()
     if not logged_in:
         print(text[-6000:])
@@ -608,9 +643,7 @@ try:
             "the account password was typed at candidate positions on the greeter and the "
             "session's own report never appeared, so a login is not proven")
     if not booted:
-        print(text[-6000:])
-        raise SystemExit(
-            "a session reported itself but no desktop frame followed it")
+        print("VISUAL EVIDENCE INCOMPLETE: need first-run Welcome and an unobscured desktop")
     named = "moalgebry-test" in text
     print("installed hostname seen on serial:", named)
     start = text.rindex("=== ci-session ===")
@@ -643,7 +676,58 @@ try:
     else:
         print("no boot report on the installed system: its unit did not run")
 
-    print("PASS: installed, booted the disk, logged in at the greeter and reached a desktop")
+    print("Verified installation, disk boot and password login from guest reports")
+
+    # Compare pristine overlays of the same installed disk on the same runner.
+    # No package changes, no touches to the backing disk, and no persisted mask.
+    if firmware == "uefi" and os.environ.get("MOALGEBRY_CI_KDUMP_BENCHMARK") == "1":
+        process.terminate()
+        process.wait(timeout=30)
+        for index, variant in enumerate(("baseline", "no-kdump", "no-kdump", "baseline"), start=1):
+            label = f"bench-{index}-{variant}"
+            clone = out / f"{label}.qcow2"
+            bench_report = out / f"{label}-guest-report.log"
+            bench_serial = out / f"{label}-serial.log"
+            bench_vars = out / f"{label}-vars.fd"
+            bench_qmp = out / f"{label}.sock"
+            bench_vars.write_bytes(firmware_copy.read_bytes())
+            subprocess.run(["qemu-img", "create", "-f", "qcow2", "-F", "raw",
+                            "-b", str(disk_backing), str(clone)], check=True)
+            replacements = {
+                f"file={disk},format=raw,if=virtio": f"file={clone},format=qcow2,if=virtio",
+                f"if=pflash,format=raw,file={vars_file}": f"if=pflash,format=raw,file={bench_vars}",
+                f"file:{serial}": f"file:{bench_serial}",
+                f"file,id=guestreport,path={report_log}": f"file,id=guestreport,path={bench_report}",
+            }
+            args = [replacements.get(arg, arg) for arg in common]
+            process, send = start(args + ["-boot", "c", "-qmp", f"unix:{bench_qmp},server=on,wait=off",
+                                            "-fw_cfg", f"name=opt/org.moalgebry/benchmark,string={variant}"], bench_qmp)
+            try:
+                deadline = time.monotonic() + 480
+                sample = ""
+                while time.monotonic() < deadline and process.poll() is None:
+                    if bench_report.exists():
+                        sample = bench_report.read_text(errors="replace")
+                        if "=== end ci-boot-timing ===" in sample:
+                            break
+                    time.sleep(5)
+                timing_text = sample.partition("=== ci-boot-timing ===")[2].partition("=== end ci-boot-timing ===")[0]
+                print(f"{label}:\n{timing_text}")
+                if ("=== end ci-boot-timing ===" not in sample or f"variant: {variant}" not in timing_text
+                        or "apparmor kernel: Y" not in timing_text
+                        or "apparmor service: active" not in timing_text):
+                    raise SystemExit(f"{label}: missing a full timing report or AppArmor was not active")
+                if variant == "no-kdump" and not ("kdump enabled: masked" in timing_text and "kdump active: inactive" in timing_text):
+                    raise SystemExit(f"{label}: does not prove kdump was masked and inactive")
+                if variant == "baseline" and ("kdump enabled: masked" in timing_text or "kdump-tools.service" not in timing_text):
+                    raise SystemExit(f"{label}: does not prove kdump ran normally")
+                frame_to(out / f"{label}-greeter.png")
+            finally:
+                process.terminate()
+                process.wait(timeout=30)
+    if not booted:
+        raise SystemExit("a logged-in session was proven but the required post-login frames are incomplete")
+    print("PASS: installed, booted, logged in and captured first-run Welcome plus the desktop")
 finally:
     process.terminate()
     try:

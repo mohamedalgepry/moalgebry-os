@@ -18,3 +18,7 @@ QListView#products::item:selected {
 }
 QLabel#productName { font-weight: 600; padding: 4px 8px; }
 QLabel#productDescription { padding: 4px 8px; }
+
+/* Keep the list scrollable by wheel/keyboard without showing scrollbar tracks. */
+QListView#sidebarMenuApp QScrollBar:vertical { width: 0px; }
+QListView#sidebarMenuApp QScrollBar:horizontal { height: 0px; }
