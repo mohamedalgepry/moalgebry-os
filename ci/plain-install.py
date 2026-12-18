@@ -27,6 +27,8 @@ with disk.open("wb") as handle:
 qmp = out / "qmp-install.sock"
 serial = out / "serial.log"
 serial.write_text("")
+report_log = out / "guest-report.log"
+report_log.write_text("")
 log = (out / "qemu.log").open("wb")
 # The machine, the disk and the inputs are the same for the install and for the
 # boot from the installed disk; only what it boots from changes. They are two
@@ -42,6 +44,9 @@ common = [
     "-drive", f"file={disk},format=raw,if=virtio",
     "-display", "none",
     "-serial", "file:" + str(serial),
+    "-device", "virtio-serial-pci",
+    "-chardev", f"file,id=guestreport,path={report_log}",
+    "-device", "virtserialport,chardev=guestreport,name=org.moalgebry.ci.report",
     # -nodefaults also removes the PS/2 keyboard and mouse, so every key this
     # harness sent went nowhere: the install pages never advanced and the lock
     # screen only ever woke by chance. virtio input devices give send-key and
@@ -157,7 +162,7 @@ try:
         return False
 
     def serial_text():
-        return serial.read_text(errors="replace")
+        return serial.read_text(errors="replace") + "\n" + report_log.read_text(errors="replace")
 
     def click_at(sender, fractions):
         """Move the pointer, then press, as two separate events.
@@ -511,6 +516,8 @@ try:
     except subprocess.TimeoutExpired:
         process.kill()
     serial.write_text("")
+    report_log.replace(out / "guest-report-live.log")
+    report_log.write_text("")
     qmp_boot = out / "qmp-boot.sock"
     process, send = start(common + ["-boot", "c",
                                     "-qmp", f"unix:{qmp_boot},server=on,wait=off"],
@@ -538,7 +545,9 @@ try:
         # The installed system has to say so itself. A frame alone cannot tell the
         # installed system from the live image booting again, and a blank screen
         # with a colourful splash cannot tell anything at all.
-        if pngcheck.is_desktop_frame(greeter_frame) and "=== ci-bootreport ===" in text:
+        if (pngcheck.is_desktop_frame(greeter_frame)
+                and "=== end ci-bootreport ===" in text
+                and "session without the installed account: user=gdm-greeter" in text):
             greeter_up = True
             print("installed boot report:")
             start = text.rindex("=== ci-bootreport ===")
@@ -562,6 +571,8 @@ try:
     # an active x11 or wayland session exists for the installed account.
     session_marker = "=== ci-session ==="
     password = os.environ.get("INSTALL_PASSWORD", "moalgebry")
+    if session_marker in serial_text():
+        raise SystemExit("the installed account logged in before the harness typed the password")
     # GDM draws the account as a tile above the middle of the screen and asks for a
     # password only after that tile is clicked. The first version clicked the middle
     # and below it, which is empty space: run 50299280318 typed the password three
@@ -580,7 +591,7 @@ try:
         send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
         login_deadline = time.monotonic() + 120
         while time.monotonic() < login_deadline:
-            if session_marker in serial_text():
+            if "=== end ci-session ===" in serial_text():
                 logged_in = True
                 break
             time.sleep(10)
@@ -594,7 +605,7 @@ try:
         print(text[-6000:])
         raise SystemExit(
             "the installed system booted to the greeter but no session ever started: "
-            "the account password was typed at three positions on the greeter and the "
+            "the account password was typed at candidate positions on the greeter and the "
             "session's own report never appeared, so a login is not proven")
     if not booted:
         print(text[-6000:])
@@ -611,6 +622,16 @@ try:
         raise SystemExit(
             "the installed system never reported a desktop session for the account "
             "the installer created, so a login at the greeter is not proven")
+    if "user: moalgebry\n" not in session_block or "sudo: yes" not in session_block:
+        raise SystemExit("the desktop report does not identify the installed sudo account")
+    timing_deadline = time.monotonic() + 180
+    while "=== end ci-boot-timing ===" not in text and time.monotonic() < timing_deadline:
+        time.sleep(5)
+        text = serial_text()
+    if "=== end ci-boot-timing ===" not in text:
+        raise SystemExit("the installed guest never produced its systemd boot measurements")
+    timing = text.split("=== ci-boot-timing ===", 1)[1].split("=== end ci-boot-timing ===", 1)[0]
+    print(timing)
     # 5. The boot split, measured inside the installed system by its own boot
     #    report. Printed here so the run's log carries the numbers, not only the
     #    serial file inside the artifact.

@@ -1,0 +1,20 @@
+/* Apply only to the PackageChooser widgets used by the Drivers page. */
+QListView#products {
+    min-width: 172px;
+    background: #F4F8FA;
+    color: #172F38;
+    border: 1px solid #BFCED4;
+    border-radius: 7px;
+    padding: 4px;
+}
+QListView#products::item {
+    min-height: 32px;
+    padding: 3px 7px;
+    border-radius: 4px;
+}
+QListView#products::item:selected {
+    background: #CDEBF0;
+    color: #063742;
+}
+QLabel#productName { font-weight: 600; padding: 4px 8px; }
+QLabel#productDescription { padding: 4px 8px; }

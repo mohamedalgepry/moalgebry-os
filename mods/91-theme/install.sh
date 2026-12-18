@@ -458,13 +458,19 @@ cat > /usr/local/bin/moalgebry-ci-bootreport <<'REPORT'
 # for an active x11 or wayland session belonging to the account the installer
 # created, and reports its type and that account's groups. A greeter session is
 # named as such and does not count.
-exec >>/dev/ttyS0 2>&1
-# This unit is pulled in by multi-user.target and ordered after it, which is the
-# only ordering that does not form a cycle with graphical.target - and it is part of
-# the boot transaction, so it cannot wait for the boot to finish: it waited, the
-# boot waited for it, and the installed system sat at a text login prompt with no
-# graphical target and no report for the whole fifteen minutes the harness allows.
-# It prints what it knows and says plainly when the split is not available yet.
+# Keep report I/O separate from the serial console and its getty in install CI.
+# Other image tests do not have the virtio port; keep their previous output.
+report=/dev/virtio-ports/org.moalgebry.ci.report
+modprobe virtio_console 2>/dev/null || true
+for i in 1 2 3 4 5 6; do
+    [ ! -c "$report" ] || break
+    sleep 2
+done
+if [ -c "$report" ]; then
+    exec >"$report" 2>&1
+else
+    exec >>/dev/ttyS0 2>&1
+fi
 state=$(systemctl show -p SystemState --value 2>/dev/null)
 echo "=== ci-bootreport ==="
 echo "hostname: $(cat /etc/hostname 2>/dev/null)"
@@ -478,12 +484,6 @@ echo "gdm enabled: $(systemctl is-enabled gdm.service 2>/dev/null || echo unknow
 echo "gdm active now: $(systemctl is-active gdm.service 2>/dev/null)"
 echo "graphical target now: $(systemctl is-active graphical.target 2>/dev/null)"
 echo "system state: ${state:-unknown}"
-if [ "$state" = "running" ]; then
-    echo "--- startup ---"
-    systemd-analyze 2>&1
-else
-    echo "--- startup --- (not measured: the boot is still finishing)"
-fi
 echo "--- uptime at report ---"
 cat /proc/uptime
 echo "=== end ci-bootreport ==="
@@ -492,59 +492,78 @@ account=$(awk -F: '$3 >= 1000 && $3 < 65534 {print $1; exit}' /etc/passwd)
 echo "waiting for a session for: ${account:-no account with uid 1000 or more}"
 tries=0
 greeter_seen=""
-while [ "$tries" -lt 240 ]; do
-    for id in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
-        type=$(loginctl show-session "$id" -p Type --value 2>/dev/null)
-        name=$(loginctl show-session "$id" -p Name --value 2>/dev/null)
-        active=$(loginctl show-session "$id" -p Active --value 2>/dev/null)
-        case "$type" in x11|wayland) ;; *) continue ;; esac
-        [ "$active" = yes ] || continue
-        if [ -z "$account" ] || [ "$name" != "$account" ]; then
-            if [ "$greeter_seen" != "$name" ]; then
-                echo "session without the installed account (a greeter): user=$name type=$type"
-                greeter_seen="$name"
+measured=""
+session_seen=""
+while [ "$tries" -lt 180 ]; do
+    # The system manager records the startup split only when its startup jobs
+    # have finished. A desktop can be usable before this happens.
+    if [ -z "$measured" ] && timeout 6 systemctl is-active --quiet graphical.target &&
+       split=$(timeout 6 systemd-analyze time 2>&1) &&
+       printf '%s\n' "$split" | grep -q '^Startup finished' &&
+       blame=$(timeout 10 systemd-analyze blame 2>&1) &&
+       chain=$(timeout 10 systemd-analyze critical-chain graphical.target 2>&1); then
+        echo "=== ci-boot-timing ==="
+        printf '%s\n' "$split"
+        echo "--- blame (longest 10) ---"
+        printf '%s\n' "$blame" | head -10
+        echo "--- critical chain (graphical.target) ---"
+        printf '%s\n' "$chain"
+        echo "=== end ci-boot-timing ==="
+        measured=yes
+    fi
+    [ -z "$session_seen" ] || [ -z "$measured" ] || exit 0
+    if [ -z "$session_seen" ]; then
+        sessions=$(timeout 6 loginctl list-sessions --no-legend 2>/dev/null) || sessions=""
+        for id in $(printf '%s\n' "$sessions" | awk 'NF {print $1}'); do
+            info=$(timeout 6 loginctl show-session "$id" -p Type -p Name -p Active -p Seat -p Class 2>/dev/null) || continue
+            type=$(printf '%s\n' "$info" | sed -n 's/^Type=//p')
+            name=$(printf '%s\n' "$info" | sed -n 's/^Name=//p')
+            seat=$(printf '%s\n' "$info" | sed -n 's/^Seat=//p')
+            case "$type" in x11|wayland) ;; *) continue ;; esac
+            [ "$seat" = seat0 ] || continue
+            printf '%s\n' "$info" | grep -qx Active=yes || continue
+            if [ -z "$account" ] || [ "$name" != "$account" ]; then
+                if [ "$greeter_seen" != "$name" ]; then
+                    echo "session without the installed account: user=$name type=$type"
+                    greeter_seen="$name"
+                fi
+                continue
             fi
-            continue
-        fi
-        echo "=== ci-session ==="
-        # The boot numbers belong here, not in the block above: this is the first
-        # moment the boot is finished, and systemd-analyze only has numbers once it
-        # is. Split the way a person waits through it: firmware, kernel, initrd,
-        # userspace.
-        echo "--- startup ---"
-        systemd-analyze 2>&1
-        echo "--- blame ---"
-        systemd-analyze blame 2>&1 | head -10
-        echo "--- critical chain ---"
-        systemd-analyze critical-chain 2>&1 | tail -8
-        echo "graphical target: $(systemctl is-active graphical.target 2>/dev/null)"
-        echo "gdm: $(systemctl is-active gdm.service 2>/dev/null)"
-        echo "user: $name"
-        echo "type: $type"
-        echo "seat: $(loginctl show-session "$id" -p Seat --value 2>/dev/null)"
-        echo "groups: $(id -nG "$name" 2>/dev/null)"
-        if id -nG "$name" 2>/dev/null | tr ' ' '\n' | grep -qx sudo; then
-            echo "sudo: yes"
-        else
-            echo "sudo: no"
-        fi
-        echo "desktop: yes"
-        echo "=== end ci-session ==="
-        exit 0
-    done
+            printf '%s\n' "$info" | grep -qx Class=user || continue
+            echo "=== ci-session ==="
+            echo "graphical target: $(systemctl is-active graphical.target 2>/dev/null)"
+            echo "gdm: $(systemctl is-active gdm.service 2>/dev/null)"
+            echo "user: $name"
+            echo "type: $type"
+            echo "seat: $seat"
+            echo "groups: $(id -nG "$name" 2>/dev/null)"
+            if id -nG "$name" 2>/dev/null | tr ' ' '\n' | grep -qx sudo; then
+                echo "sudo: yes"
+            else
+                echo "sudo: no"
+            fi
+            echo "desktop: yes"
+            echo "=== end ci-session ==="
+            session_seen=yes
+            break
+        done
+    fi
     tries=$((tries + 1))
     # A line a minute, so the console says whether this is still running. The run
     # before this one printed the greeter line and then nothing for the rest of its
     # window, and there was no way to tell a report that had been killed from a
     # report that was still waiting.
     if [ $((tries % 12)) -eq 0 ]; then
-        echo "still waiting for a session: ${tries} polls, $((tries * 5))s since boot"
+        echo "ci-bootreport polling: ${tries} passes; session=${session_seen:-pending}; timing=${measured:-pending}"
     fi
     sleep 5
 done
-echo "=== ci-session ==="
-echo "desktop: none"
-echo "=== end ci-session ==="
+if [ -z "$session_seen" ]; then
+    echo "=== ci-session ==="
+    echo "desktop: none"
+    echo "=== end ci-session ==="
+fi
+[ -n "$measured" ] || echo "ci-boot-timing: no finished startup sample"
 REPORT
 chmod 0755 /usr/local/bin/moalgebry-ci-bootreport
 cat > /etc/systemd/system/moalgebry-ci-bootreport.service <<'UNIT'
@@ -559,15 +578,9 @@ After=multi-user.target
 Wants=multi-user.target
 
 [Service]
-Type=oneshot
+# A diagnostic poll must not keep the system boot transaction open.
+Type=exec
 ExecStart=/usr/local/bin/moalgebry-ci-bootreport
-RemainAfterExit=yes
-# The report waits for a session to appear, and a session appears minutes after the
-# boot, not seconds. systemd's default start timeout is 90 seconds: it killed the
-# report mid-wait, the session block was never printed, and a login that had actually
-# reached a real desktop was reported as no login at all. The frame from that run
-# shows the installed desktop with its dash and its clock.
-TimeoutStartSec=0
 StandardOutput=journal+console
 StandardError=journal+console
 

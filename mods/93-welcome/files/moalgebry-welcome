@@ -789,8 +789,14 @@ class WelcomeWindow(Adw.ApplicationWindow):
 
 
 def main():
-    if "--autostart" in sys.argv and os.path.exists(DONE_FLAG):
-        return 0
+    if "--autostart" in sys.argv:
+        if os.path.exists(DONE_FLAG):
+            return 0
+        # Do not leave first-login setup under the installer in the live ISO.
+        # Manual launch still works here, and the installed first boot is unchanged.
+        with open("/proc/cmdline", encoding="utf-8") as cmdline:
+            if "rd.moalgebry.live=1" in cmdline.read().split():
+                return 0
     return Welcome().run(sys.argv[:1])
 
 
