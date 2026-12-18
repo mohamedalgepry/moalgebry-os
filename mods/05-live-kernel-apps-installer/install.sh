@@ -23,6 +23,28 @@ apt install -y \
     --install-recommends
 judge "Install the Ubuntu kernel and the minimal desktop"
 
+# Both bootloaders, named explicitly rather than left to a Recommends edge.
+#
+# The image carried grub-pc only, so on a UEFI machine the installer had no EFI
+# bootloader to write into the ESP and no efibootmgr to make an entry with. That
+# is invisible on the BIOS test machine and fatal on almost every machine made
+# since 2015, which is why it is a package list and not a note.
+print_ok "Installing both bootloaders: BIOS and EFI, signed for Secure Boot..."
+apt install -y --install-recommends \
+    grub-pc \
+    grub-pc-bin \
+    grub-efi-amd64-bin \
+    grub-efi-amd64-signed \
+    shim-signed \
+    efibootmgr
+for tool in grub-install grub-mkconfig efibootmgr; do
+    command -v "$tool" >/dev/null || {
+        print_error "$tool is missing: the installer cannot make a bootable disk without it"
+        exit 1
+    }
+done
+judge "Install both bootloaders"
+
 # What the vendor layer used to hand us for free, spelled out here so it is
 # ours: Arabic as a first-class language, input methods, driver tooling, the
 # session, and a plymouth splash we control.
