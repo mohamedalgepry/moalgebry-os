@@ -304,6 +304,12 @@ try:
         deadline = time.monotonic() + seconds
         attempt = 0
         while time.monotonic() < deadline:
+            serial_now = serial_text()
+            if "=== ci-install rc=" in serial_now:
+                tail = serial_now.rsplit("=== ci-install rc=", 1)[1].splitlines()[0]
+                if not tail.startswith("0 ==="):
+                    print(serial_now[-7000:])
+                    raise SystemExit(f"Calamares ended before page {page}: rc={tail}")
             attempt += 1
             nudge()
             frame_to(progress)

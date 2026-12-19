@@ -12,5 +12,6 @@ resulting executable in `moalgebry-calamares`. Regular vendor libraries and
 plugins still come from Ubuntu. The package requires the matching Calamares
 version. On an Ubuntu revision update, refresh the pin and rebuild, then test
 opening About and walking a real installation before updating the shipped deb.
-The tested amd64 image uses the Moalgebry executable via its own menu entry;
+The build uses an amd64-only Ubuntu root and verifies that the ELF has no
+x86-64-v2/v3/v4 requirement before it is packaged. The tested amd64 image uses the Moalgebry executable via its own menu entry;
 the Ubuntu package's files are neither diverted nor overwritten.
