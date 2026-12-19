@@ -17,7 +17,7 @@ jobs:
         with: {persist-credentials: false}
       - name: Build our executable package from Ubuntu source
         run: bash ci/build-moalgebry-calamares.sh
-      - uses: actions/upload-artifact@ea165f8d65e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: moalgebry-calamares-package
           path: packages/moalgebry-calamares_*.deb
