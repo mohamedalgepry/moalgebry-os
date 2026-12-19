@@ -12,8 +12,14 @@ print_ok "Installing what the welcome window needs..."
 # The cleanup mod wipes the apt lists, so refresh them before installing.
 apt update
 apt install -y python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 \
-    pkexec flatpak network-manager
+    pkexec flatpak network-manager zram-tools
 judge "Install the welcome window's dependencies"
+
+# Keep the installed default at half RAM. Only Welcome exposes the switch;
+# Calamares neither asks about zram nor installs it conditionally.
+printf 'ALGO=zstd\nPERCENT=50\nPRIORITY=100\n' > /etc/default/zramswap
+systemctl enable zramswap.service
+judge "Enable the default half-RAM zram configuration"
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 

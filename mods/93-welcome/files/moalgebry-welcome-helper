@@ -21,10 +21,7 @@ case "$action" in
     zram)
         mode=${1:-on}
         if [[ $mode == on ]]; then
-            # The package is installed here, not in the installer: the installer no
-            # longer offers zram at all, and this is the only place it can be turned
-            # on. Without this the switch would write a config file for a service
-            # that does not exist on the machine.
+            # New images carry the package. Old installations may still need it.
             if ! dpkg -s zram-tools >/dev/null 2>&1; then
                 echo "installing zram-tools..."
                 DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends zram-tools \

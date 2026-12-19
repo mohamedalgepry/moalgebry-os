@@ -537,6 +537,11 @@ while [ "$tries" -lt 180 ]; do
                 continue
             fi
             printf '%s\n' "$info" | grep -qx Class=user || continue
+            echo "=== ci-zram ==="
+            printf 'zram configured: %s\n' "$(grep '^PERCENT=' /etc/default/zramswap 2>/dev/null || true)"
+            printf 'zram service: %s\n' "$(systemctl is-active zramswap.service 2>/dev/null || true)"
+            awk 'NR > 1 && $1 ~ /^\/dev\/zram/ {print "zram swap KiB: " $3}' /proc/swaps
+            echo "=== end ci-zram ==="
             echo "=== ci-session ==="
             echo "graphical target: $(systemctl is-active graphical.target 2>/dev/null)"
             echo "gdm: $(systemctl is-active gdm.service 2>/dev/null)"

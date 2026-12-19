@@ -359,6 +359,11 @@ try:
                 print("installer About did not visibly open on click")
             send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
             time.sleep(3)
+        if page == "drivers" and firmware == "bios":
+            # Test the opt-out too, using the actual keyboard-focused checkbox.
+            shot("step-drivers-default-checked.png")
+            send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "spc"}]}})
+            time.sleep(3)
         if not advance(page):
             raise SystemExit(
                 f"the installer did not advance past the {page} page after one click: "
@@ -450,14 +455,21 @@ try:
             if "rc=0" not in tail:
                 print(text[-6000:])
                 raise SystemExit(f"the installer failed: {tail}")
-            if "moalgebry-drivers: helper installed from ISO" not in text:
-                print(text[-6000:])
-                raise SystemExit("the default driver choice did not install the ISO helper")
-            if not any(f"moalgebry-drivers: {result}" in text for result in (
-                "no matching proprietary drivers", "ubuntu-drivers completed",
-            )):
-                print(text[-6000:])
-                raise SystemExit("the default driver choice did not complete driver detection")
+            if firmware == "bios":
+                if ("moalgebry-drivers: open-source-only" not in text
+                        or "ci-target: driver helper absent" not in text
+                        or "moalgebry-drivers: helper installed from ISO" in text):
+                    print(text[-6000:])
+                    raise SystemExit("the cleared drivers checkbox did not skip the ISO helper")
+            else:
+                if "moalgebry-drivers: helper installed from ISO" not in text:
+                    print(text[-6000:])
+                    raise SystemExit("the default driver choice did not install the ISO helper")
+                if not any(f"moalgebry-drivers: {result}" in text for result in (
+                    "no matching proprietary drivers", "ubuntu-drivers completed",
+                )):
+                    print(text[-6000:])
+                    raise SystemExit("the default driver choice did not complete driver detection")
             break
         if process.poll() is not None:
             print(serial_text()[-6000:])
@@ -660,6 +672,11 @@ try:
             "the installer created, so a login at the greeter is not proven")
     if "user: moalgebry\n" not in session_block or "sudo: yes" not in session_block:
         raise SystemExit("the desktop report does not identify the installed sudo account")
+    zram = text.partition("=== ci-zram ===")[2].partition("=== end ci-zram ===")[0]
+    if not all(fact in zram for fact in ("zram configured: PERCENT=50", "zram service: active",
+                                         "zram swap KiB:")):
+        print(zram)
+        raise SystemExit("the installed guest did not report its default half-RAM zram swap")
     timing_deadline = time.monotonic() + 180
     while "=== end ci-boot-timing ===" not in text and time.monotonic() < timing_deadline:
         time.sleep(5)

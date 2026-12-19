@@ -39,6 +39,12 @@ if [ -f "$target/etc/gdm3/custom.conf" ]; then
 fi
 rm -f "$target"/etc/gdm3/custom.conf.d/*autologin* 2>/dev/null || true
 
+if chroot "$target" dpkg-query -W -f='${Status}' moalgebry-proprietary-drivers 2>/dev/null | grep -qx 'install ok installed'; then
+    echo "ci-target: driver helper installed"
+else
+    echo "ci-target: driver helper absent"
+fi
+
 echo "=== target accounts (uid 1000 and up) ==="
 awk -F: '$3 >= 1000 && $3 < 65534 {print "  " $1 ":" $3 ":" $7}' "$target/etc/passwd"
 echo "=== target /etc/sudoers.d ==="

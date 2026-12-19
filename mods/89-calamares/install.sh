@@ -12,7 +12,7 @@ apt update
 # calamares-data carries /usr/share/calamares/qml, without which Calamares
 # refuses to start at all: "Cowardly refusing to continue startup without a QML
 # directory". Named explicitly rather than trusted to be pulled in.
-apt install -y calamares calamares-data --install-recommends
+apt install -y calamares calamares-data qml6-module-qtquick-controls --install-recommends
 # Calamares' unpackfs module copies the mounted squashfs into the target with
 # rsync, and this image did not have it: the install died at "rsync failed with
 # error code 127" - command not found - after mounting the image successfully, and

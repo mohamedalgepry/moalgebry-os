@@ -22,3 +22,29 @@ QLabel#productDescription { padding: 4px 8px; }
 /* Keep the list scrollable by wheel/keyboard without showing scrollbar tracks. */
 QListView#sidebarMenuApp QScrollBar:vertical { width: 0px; }
 QListView#sidebarMenuApp QScrollBar:horizontal { height: 0px; }
+
+/* Match the real sidebar background, not the Qt theme's dark text palette. */
+QWidget#sidebarApp QPushButton#aboutButton,
+QWidget#sidebarApp QPushButton#debugButton {
+    color: #E8F6FF;
+    background: #14252D;
+    border: 1px solid #385460;
+    border-radius: 4px;
+    padding: 4px 5px;
+}
+QWidget#sidebarApp QPushButton#aboutButton:hover,
+QWidget#sidebarApp QPushButton#debugButton:hover,
+QWidget#sidebarApp QPushButton#aboutButton:checked,
+QWidget#sidebarApp QPushButton#debugButton:checked {
+    color: #FFFFFF;
+    background: #24434F;
+    border-color: #73C9D5;
+}
+QWidget#sidebarApp QPushButton#aboutButton:focus,
+QWidget#sidebarApp QPushButton#debugButton:focus {
+    border-color: #73C9D5;
+}
+QWidget#sidebarApp QPushButton#aboutButton:disabled,
+QWidget#sidebarApp QPushButton#debugButton:disabled {
+    color: #B8CBD2;
+}
