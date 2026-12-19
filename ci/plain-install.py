@@ -324,24 +324,41 @@ try:
         return False
 
     def advance(page):
-        """Click Next once, then prove the page moved. Stop if it did not."""
+        """Press the page's forward button, then prove the page moved. Stop if it did not."""
         before = shot(f"step-{page}-before.png")
+
+        def moved(seconds):
+            deadline = time.monotonic() + seconds
+            while time.monotonic() < deadline:
+                time.sleep(8)
+                after = shot(f"step-{page}-after.png")
+                change = pngcheck.changed_fraction(str(before), str(after))
+                if change >= 0.02:
+                    print(f"page {page}: advanced ({change:.3f} of the frame changed)")
+                    return True
+            return False
+
         if page == "summary":
             # Calamares names the final button &Install; the footer moves as
             # summary entries become ready. Use its mnemonic rather than the
             # old window corner to start the synthetic VM install.
             press_alt(send, "i", "Install")
-        else:
-            click_next(send, 0, before)
-        deadline = time.monotonic() + 90
-        while time.monotonic() < deadline:
-            time.sleep(8)
-            after = shot(f"step-{page}-after.png")
-            moved = pngcheck.changed_fraction(str(before), str(after))
-            if moved >= 0.02:
-                print(f"page {page}: advanced ({moved:.3f} of the frame changed)")
+            if moved(90):
                 return True
-        print(f"page {page}: did NOT advance after one click; stopping here")
+        else:
+            # Escape first, in case a dialog is open, then the button's own
+            # mnemonic: window_corner cannot find the footer on a page whose
+            # white body runs to the bottom of the screen, and a BIOS run
+            # clicked empty space under the summary's buttons for that reason.
+            send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
+            time.sleep(1)
+            press_alt(send, "n", "Next")
+            if moved(45):
+                return True
+            click_next(send, 0, before)
+            if moved(45):
+                return True
+        print(f"page {page}: did NOT advance after one press; stopping here")
         return False
 
     # The shipped flow's pages, in the shipped order. A page the test never draws is
@@ -405,7 +422,25 @@ try:
     # as the button.
     if not wait_for_window("users"):
         raise SystemExit("the installer window never appeared on the users page")
+
+    def form_drawn(frame_path):
+        """The account page draws a form of dark labels and fields; a page that is
+        still painting is a blank sheet, and typing into it goes nowhere."""
+        return pngcheck.interface_pixels(
+            frame_path, (0.36, 0.30, 0.74, 0.64),
+            lambda r, g, b: max(r, g, b) < 160, 400)
+
+    drawn_deadline = time.monotonic() + 300
     frame_to(progress)
+    while not form_drawn(str(progress)):
+        if time.monotonic() > drawn_deadline:
+            raise SystemExit(
+                "the users page never drew its form: it was still a blank sheet "
+                "five minutes after the drivers page: see install-progress.png")
+        time.sleep(10)
+        frame_to(progress)
+    print("page users: the account form is drawn")
+
     password = os.environ.get("INSTALL_PASSWORD", "moalgebry")
 
     def fill_field(dx, dy):
@@ -425,21 +460,43 @@ try:
         type_text(send, password)
 
     # Three attempts, because one is not enough: the run on 7aba6e8 sat on this
-    # page with the first field filled, the repeat field empty and "Your passwords
-    # do not match" under it, and the install never started. The live session's
-    # own first-run window was on screen behind the installer and can take the
-    # keyboard between the two fields, so the typing is retried and the page is
-    # only left when it actually moved.
+    # page with the first field filled, the repeat field empty and "Your
+    # passwords do not match" under it, and the install never started. The live
+    # session's own first-run window was on screen behind the installer and can
+    # take the keyboard between the two fields, so the typing is retried and the
+    # page is only left when it actually moved.
     advanced = False
+    install_began = False
     for attempt in range(1, 4):
         fill_field(724, 296)
         fill_field(519, 296)
         if advance("users"):
             advanced = True
             break
+        # The account page can already be behind us. Then the page on screen is
+        # the summary, whose Install button the corner offset misses; press it
+        # by mnemonic and let the installer's own job log say it started.
+        press_alt(send, "i", "Install")
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            time.sleep(6)
+            if 'Starting job "' in serial_text():
+                install_began = True
+                break
+            frame_to(progress)
+            if form_drawn(str(progress)):
+                continue
+            # A blank sheet means the installer left this page for the summary.
+            after = shot(f"step-users-leave-{attempt}.png")
+            if pngcheck.changed_fraction(str(out / "step-users-before.png"), str(after)) >= 0.02:
+                print("page users: the summary page was on screen and Install was pressed")
+                advanced = True
+                break
+        if install_began or advanced:
+            break
         print(f"page users: attempt {attempt} left the page unmoved; retyping both fields")
         frame_to(progress)
-    if not advanced:
+    if not advanced and not install_began:
         raise SystemExit(
             "the installer did not advance past the users page after three attempts: "
             "see step-users-before.png and step-users-after.png")
@@ -447,13 +504,16 @@ try:
     # The last page before the install. Its button says Install rather than Next and
     # sits where Next has been on every page before it, which is the one position in
     # this window that has been stable across resolutions.
-    if not wait_for_window("summary"):
-        raise SystemExit("the installer window never appeared on the summary page")
+    if install_began:
+        print("page summary: the install already started from the users stage")
+    else:
+        if not wait_for_window("summary"):
+            raise SystemExit("the installer window never appeared on the summary page")
 
-    if not advance("summary"):
-        raise SystemExit(
-            "the installer did not start from the summary page after one click: "
-            "see step-summary-before.png and step-summary-after.png")
+        if not advance("summary"):
+            raise SystemExit(
+                "the installer did not start from the summary page after one press: "
+                "see step-summary-before.png and step-summary-after.png")
 
     # 3. The install itself. Its own marker on the serial console is what ends
     #    this wait, not a timeout, so the window is generous: unpackfs copies
