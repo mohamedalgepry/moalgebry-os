@@ -320,7 +320,13 @@ try:
     def advance(page):
         """Click Next once, then prove the page moved. Stop if it did not."""
         before = shot(f"step-{page}-before.png")
-        click_next(send, 0, before)
+        if page == "summary":
+            # Calamares names the final button &Install; the footer moves as
+            # summary entries become ready. Use its mnemonic rather than the
+            # old window corner to start the synthetic VM install.
+            press_alt(send, "i", "Install")
+        else:
+            click_next(send, 0, before)
         deadline = time.monotonic() + 90
         while time.monotonic() < deadline:
             time.sleep(8)
@@ -359,6 +365,8 @@ try:
                 print("installer About did not visibly open on click")
             send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
             time.sleep(3)
+        if page == "drivers" and 'QmlViewStep "packagechooserq@drivers" loading failed' in serial_text():
+            raise SystemExit("the real driver checkbox page failed to load")
         if page == "drivers" and firmware == "bios":
             # Test the opt-out too, using the actual keyboard-focused checkbox.
             shot("step-drivers-default-checked.png")

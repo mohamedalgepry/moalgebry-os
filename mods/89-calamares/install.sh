@@ -12,7 +12,35 @@ apt update
 # calamares-data carries /usr/share/calamares/qml, without which Calamares
 # refuses to start at all: "Cowardly refusing to continue startup without a QML
 # directory". Named explicitly rather than trusted to be pulled in.
-apt install -y calamares calamares-data qml6-module-qtquick-controls --install-recommends
+if [[ $(dpkg --print-architecture) == amd64 ]]; then
+    shopt -s nullglob
+    patched=(/root/packages/moalgebry-calamares_*_amd64.deb)
+    shopt -u nullglob
+    if [[ ${#patched[@]} != 1 ]]; then
+        print_error "Need exactly one packaged amd64 Moalgebry installer executable"
+        exit 1
+    fi
+    apt install -y calamares calamares-data qml6-module-qtquick-controls "${patched[0]}" --install-recommends
+    test -x /usr/libexec/moalgebry-calamares
+    # Override the menu entry using XDG precedence. The Ubuntu package's own
+    # files remain untouched. Keep its existing privileged launch mechanism.
+    install -d -m 0755 /usr/local/share/applications
+    cat > /usr/local/share/applications/calamares.desktop <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Install Moalgebry
+Name[ar]=تثبيت Moalgebry
+Comment=Install Moalgebry from the live image
+Exec=sudo -E /usr/libexec/moalgebry-calamares -D6
+Icon=moalgebry
+Terminal=false
+Categories=System;
+StartupNotify=true
+DESKTOP
+else
+    apt install -y calamares calamares-data qml6-module-qtquick-controls --install-recommends
+    print_warn "The branded installer executable is built and tested on amd64 only"
+fi
 # Calamares' unpackfs module copies the mounted squashfs into the target with
 # rsync, and this image did not have it: the install died at "rsync failed with
 # error code 127" - command not found - after mounting the image successfully, and

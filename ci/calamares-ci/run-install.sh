@@ -16,7 +16,7 @@ findmnt -no SOURCE,FSTYPE / || true
 findmnt -no SOURCE,FSTYPE /run/overlay 2>/dev/null || true
 echo "--- swap ---"
 swapon --show || true
-calamares -d -c /etc/calamares-ci
+/usr/libexec/moalgebry-calamares -d -c /etc/calamares-ci
 rc=$?
 echo "=== ci-install rc=$rc ==="
 exit "$rc"

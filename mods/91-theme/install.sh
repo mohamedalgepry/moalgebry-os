@@ -44,7 +44,10 @@ theme_packages=(
 vendored=()
 for deb in /root/packages/moalgebry-*.deb "$here"/packages/*.deb; do
     # The live build must not install the optional driver helper via this glob.
-    [[ ${deb##*/} == moalgebry-proprietary-drivers_*.deb ]] || vendored+=("$deb")
+    case ${deb##*/} in
+        moalgebry-proprietary-drivers_*.deb|moalgebry-calamares_*.deb) ;;
+        *) vendored+=("$deb") ;;
+    esac
 done
 
 # moalgebry-desktop-defaults needs dconf-cli for its own postinst, and the base
@@ -503,12 +506,17 @@ while [ "$tries" -lt 180 ]; do
        blame=$(timeout 10 systemd-analyze blame 2>&1) &&
        chain=$(timeout 10 systemd-analyze critical-chain graphical.target 2>&1); then
         echo "=== ci-boot-timing ==="
+        if dpkg-query -W -f='${Status}' kdump-tools 2>/dev/null | grep -qx 'install ok installed'; then
+            echo "kdump package: installed"
+        else
+            echo "kdump package: absent"
+        fi
+        printf 'apparmor kernel: %s\n' "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null || true)"
+        printf 'apparmor service: %s\n' "$(systemctl is-active apparmor.service 2>&1 || true)"
         if [ -r /run/moalgebry-ci-benchmark ]; then
             printf 'variant: %s\n' "$(cat /run/moalgebry-ci-benchmark)"
             printf 'kdump enabled: %s\n' "$(systemctl is-enabled kdump-tools.service 2>&1 || true)"
             printf 'kdump active: %s\n' "$(systemctl is-active kdump-tools.service 2>&1 || true)"
-            printf 'apparmor kernel: %s\n' "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null || true)"
-            printf 'apparmor service: %s\n' "$(systemctl is-active apparmor.service 2>&1 || true)"
         fi
         printf '%s\n' "$split"
         echo "--- blame (longest 10) ---"

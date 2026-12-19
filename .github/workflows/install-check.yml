@@ -16,7 +16,6 @@ jobs:
       # The installer in this image asks nothing: the test drives it end to end
       # and the image is thrown away with the runner.
       MOALGEBRY_CI_INSTALL: "1"
-      MOALGEBRY_CI_KDUMP_BENCHMARK: "1"
       MOALGEBRY_REPO_URL: https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo
       MOALGEBRY_CI_FIRMWARE: ${{ matrix.firmware }}
       # The size people actually use, so the installer is photographed the way it

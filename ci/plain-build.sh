@@ -48,6 +48,15 @@ if grep -qE '^anduinos-' "$manifest"; then
 else
     echo 'PASS: no anduinos package in the image'
 fi
+if [[ ${MOALGEBRY_CI_KEEP_KDUMP:-0} == 1 && ${MOALGEBRY_CI_INSTALL:-0} == 1 ]]; then
+    if ! grep -q '^kdump-tools ' "$manifest"; then
+        echo 'FAIL: the comparison baseline is missing kdump-tools'
+        failures=$((failures + 1))
+    fi
+elif grep -q '^kdump-tools ' "$manifest"; then
+    echo 'FAIL: kdump-tools must not be shipped'
+    failures=$((failures + 1))
+fi
 for package in snapd flatpak; do
     if grep -qE "^$package " "$manifest"; then
         echo "PASS: $package is in the image"
