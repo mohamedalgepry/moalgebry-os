@@ -1,5 +1,7 @@
 name: Plain Ubuntu base test
-on: {push: {branches: [ubuntu-base]}}
+on:
+  push: {branches: [ubuntu-base]}
+  workflow_dispatch: {}
 permissions: {contents: read}
 jobs:
   test:

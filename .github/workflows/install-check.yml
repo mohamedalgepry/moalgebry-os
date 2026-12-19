@@ -1,5 +1,9 @@
 name: Install and boot from disk
-on: {push: {branches: [ubuntu-base]}}
+on:
+  push: {branches: [ubuntu-base]}
+  # A run can also be asked for by hand, which is how the first run of a new
+  # repository is started: the push that creates a repository does not trigger one.
+  workflow_dispatch: {}
 permissions: {contents: read}
 jobs:
   install:

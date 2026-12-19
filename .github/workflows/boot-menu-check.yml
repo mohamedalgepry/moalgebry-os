@@ -3,7 +3,9 @@ name: Boot menu with another operating system
 # appears for five seconds when another one is installed. The install test covers
 # the first case; this one puts a disk that os-prober reads as Windows next to the
 # installed system and looks at what the boot loader actually draws.
-on: {push: {branches: [ubuntu-base]}}
+on:
+  push: {branches: [ubuntu-base]}
+  workflow_dispatch: {}
 permissions: {contents: read}
 jobs:
   boot-menu:
