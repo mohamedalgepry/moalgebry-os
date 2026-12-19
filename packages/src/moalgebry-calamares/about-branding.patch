@@ -1,0 +1,35 @@
+Description: Use the product name and icon in the installer About dialog
+ The sidebar About action opens a Calamares dialog that hard-codes the
+ upstream title and icon. Take both values from the existing branding
+ descriptor. Keep the Calamares version, credits, copyright and links in
+ the dialog body, and retain the upstream icon if no product icon is set.
+Forwarded: not-needed
+
+--- a/src/calamares/DebugWindow.cpp
++++ b/src/calamares/DebugWindow.cpp
+@@ -236,16 +236,19 @@
+     QString title = Calamares::Settings::instance()->isSetupMode()
+         ? QCoreApplication::translate( "WelcomePage", "About %1 Setup", "@title" )
+         : QCoreApplication::translate( "WelcomePage", "About %1 Installer", "@title" );
++    const auto* branding = Calamares::Branding::instance();
+     QMessageBox mb( QMessageBox::Information,
+-                    title.arg( CALAMARES_APPLICATION_NAME ),
+-                    Calamares::aboutString().arg( Calamares::Branding::instance()->versionedName() ),
++                    title.arg( branding->productName() ),
++                    Calamares::aboutString().arg( branding->versionedName() ),
+                     QMessageBox::Ok,
+                     nullptr );
+     Calamares::fixButtonLabels( &mb );
+-    mb.setIconPixmap(
+-        Calamares::defaultPixmap( Calamares::Squid,
+-                                  Calamares::Original,
+-                                  QSize( Calamares::defaultFontHeight() * 6, Calamares::defaultFontHeight() * 6 ) ) );
++    const int iconExtent = Calamares::defaultFontHeight() * 6;
++    const QSize iconSize( iconExtent, iconExtent );
++    const QPixmap productIcon = branding->image( Calamares::Branding::ProductIcon, iconSize );
++    mb.setIconPixmap( productIcon.isNull()
++                          ? Calamares::defaultPixmap( Calamares::Squid, Calamares::Original, iconSize )
++                          : productIcon );
+     QGridLayout* layout = reinterpret_cast< QGridLayout* >( mb.layout() );
+     if ( layout )
+     {
