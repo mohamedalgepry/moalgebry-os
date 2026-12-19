@@ -479,6 +479,14 @@ echo "=== ci-bootreport ==="
 echo "hostname: $(cat /etc/hostname 2>/dev/null)"
 echo "root: $(findmnt -rno SOURCE,FSTYPE / 2>/dev/null)"
 echo "kernel: $(uname -r)"
+# What the screen during boot is made of. The kernel command line decides whether
+# Plymouth draws a splash at all, the theme decides what it draws, and the boot
+# loader's own timeout decides how long its menu sits there. These are facts about
+# the installed system, so they are reported by the installed system.
+echo "kernel command line: $(cat /proc/cmdline 2>/dev/null)"
+echo "plymouth themes: $(ls /usr/share/plymouth/themes 2>/dev/null | tr '\n' ' ')"
+echo "plymouth default theme: $(plymouth-set-default-theme 2>&1 | head -1)"
+echo "grub timeout: $(grep -E '^GRUB_(TIMEOUT|TIMEOUT_STYLE|RECORDFAIL)' /etc/default/grub 2>/dev/null | tr '\n' ' ')"
 # The two facts that decide whether this is a graphical system at all. A text login
 # prompt on the serial console appears on a graphical system too, because console=
 # puts one there, so the prompt says nothing either way and these do.
