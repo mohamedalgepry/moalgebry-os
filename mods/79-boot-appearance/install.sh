@@ -71,9 +71,9 @@ fi
 
 install -m 0755 "$here/files/99_moalgebry_timeout" /etc/grub.d/99_moalgebry_timeout
 
-for file in "$plymouth_theme/moalgebry.plymouth" "$plymouth_theme/animation-0001.png" \
-            "$plymouth_theme/animation-0060.png" "$plymouth_theme/entry.png" \
-            "$plymouth_theme/bullet.png" "$plymouth_theme/lock.png" \
+for file in "$plymouth_theme/moalgebry.plymouth" "$plymouth_theme/progress-0001.png" \
+            "$plymouth_theme/animation-0001.png" "$plymouth_theme/throbber-0001.png" \
+            "$plymouth_theme/entry.png" "$plymouth_theme/bullet.png" "$plymouth_theme/lock.png" \
             "$grub_theme/theme.txt" "$grub_theme/background.png" \
             /etc/plymouth/plymouthd.conf /etc/grub.d/99_moalgebry_timeout; do
     test -s "$file" || { print_error "missing $file"; exit 1; }
