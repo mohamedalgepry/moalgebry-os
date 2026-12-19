@@ -66,6 +66,16 @@ if resolution:
 else:
     common += ["-vga", "std"]
 
+# A second disk that looks like a Windows installation. It is attached to both the
+# install and the boot, so the installer's own os-prober step sees another system
+# and the boot menu has a reason to appear.
+fake_windows = os.environ.get("MOALGEBRY_CI_FAKE_WINDOWS", "").strip()
+if fake_windows:
+    if not os.path.exists(fake_windows):
+        raise SystemExit(f"MOALGEBRY_CI_FAKE_WINDOWS is set but {fake_windows} does not exist")
+    common += ["-drive", f"file={fake_windows},format=raw,if=virtio"]
+    print(f"second disk attached: {fake_windows}")
+
 firmware = os.environ.get("MOALGEBRY_CI_FIRMWARE", "bios").strip().lower()
 if firmware == "uefi":
     code = next((p for p in ("/usr/share/OVMF/OVMF_CODE_4M.fd",
