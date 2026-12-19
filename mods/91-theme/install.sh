@@ -487,6 +487,11 @@ echo "kernel command line: $(cat /proc/cmdline 2>/dev/null)"
 echo "plymouth themes: $(ls /usr/share/plymouth/themes 2>/dev/null | tr '\n' ' ')"
 echo "plymouth default theme: $(plymouth-set-default-theme 2>&1 | head -1)"
 echo "grub timeout: $(grep -E '^GRUB_(TIMEOUT|TIMEOUT_STYLE|RECORDFAIL)' /etc/default/grub 2>/dev/null | tr '\n' ' ')"
+echo "grub drop-in: $(cat /etc/default/grub.d/50-moalgebry.cfg 2>/dev/null | grep -v '^#' | tr '\n' ' ')"
+echo "grub.cfg theme lines: $(grep -c 'themes/moalgebry/theme.txt' /boot/grub/grub.cfg 2>/dev/null)"
+echo "grub.cfg timeout: $(grep -E '^[[:space:]]*set timeout' /boot/grub/grub.cfg 2>/dev/null | tr '\n' ' ')"
+echo "initrd plymouth entries: $(lsinitrd /boot/initrd.img-$(uname -r) 2>/dev/null | grep -c plymouth)"
+echo "initrd moalgebry theme entries: $(lsinitrd /boot/initrd.img-$(uname -r) 2>/dev/null | grep -c 'themes/moalgebry')"
 # The two facts that decide whether this is a graphical system at all. A text login
 # prompt on the serial console appears on a graphical system too, because console=
 # puts one there, so the prompt says nothing either way and these do.

@@ -32,6 +32,10 @@ jobs:
       - name: Build the image
         run: bash ci/plain-build.sh --build-only
       - name: Install onto a disposable disk and boot it
+        env:
+          # One job asks GRUB for its menu so the theme can be looked at; the other
+          # boots the way a user's machine does, with no menu at all.
+          MOALGEBRY_CI_GRUB_MENU: ${{ matrix.firmware == 'uefi' && '1' || '0' }}
         run: python3 ci/plain-install.py "$ISO_PATH" "test-results/install-${{ matrix.firmware }}"
       - name: Upload frames and logs
         if: always()

@@ -1,0 +1,26 @@
+#!/bin/sh
+set -e
+# The boot loader's screen and its timing, written into grub.cfg itself so they do
+# not depend on how /etc/default/grub happens to be assembled.
+#
+# The menu earns its place: five seconds on screen when another operating system is
+# installed on the disk, and not on screen at all when Moalgebry is the only system,
+# which is what someone switching a laptop on expects. A key held down still opens
+# it - that is GRUB's own behaviour with a hidden menu - and a boot that failed keeps
+# the recovery window the header already set for recordfail.
+theme=/boot/grub/themes/moalgebry/theme.txt
+if [ -f "$theme" ]; then
+    echo "set theme=$theme"
+fi
+
+if command -v os-prober >/dev/null 2>&1 && [ "$(os-prober 2>/dev/null | wc -l)" -gt 0 ]; then
+    echo 'if [ "$recordfail" != "1" ]; then'
+    echo "  set timeout=5"
+    echo "  set timeout_style=menu"
+    echo "fi"
+else
+    echo 'if [ "$recordfail" != "1" ]; then'
+    echo "  set timeout=0"
+    echo "  set timeout_style=hidden"
+    echo "fi"
+fi

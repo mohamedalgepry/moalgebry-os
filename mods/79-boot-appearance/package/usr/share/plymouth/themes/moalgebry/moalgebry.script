@@ -1,0 +1,60 @@
+# Moalgebry boot splash: our emblem, a turning arc under it, on the colour the
+# desktop uses. Plymouth's script plugin has no drawing calls of its own, so the
+# arc is one PNG turned in steps and cached.
+
+# Globals first: the script plugin wants them named before they are used.
+screen;
+logo;
+spinner;
+message;
+
+Window.SetBackgroundTopColor(0.039, 0.086, 0.106);
+Window.SetBackgroundBottomColor(0.063, 0.106, 0.125);
+
+screen.width = Window.GetWidth();
+screen.height = Window.GetHeight();
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX((screen.width - logo.image.GetWidth()) / 2);
+logo.sprite.SetY(screen.height * 0.38 - logo.image.GetHeight() / 2);
+logo.sprite.SetZ(10);
+
+spinner.image = Image("spinner.png");
+spinner.sprite = Sprite(spinner.image);
+spinner.sprite.SetX((screen.width - spinner.image.GetWidth()) / 2);
+spinner.sprite.SetY(screen.height * 0.60);
+spinner.sprite.SetZ(10);
+spinner.steps = 36;
+spinner.index = 0;
+
+for (i = 0; i < spinner.steps; i++) {
+    spinner.cache[i] = spinner.image.Rotate((Math.Pi * 2 * i) / spinner.steps);
+}
+spinner.sprite.SetImage(spinner.cache[0]);
+
+# The message line, so "Installing updates" or a filesystem check is never
+# invisible: Plymouth asks for it with SetMessageFunction.
+message.sprite = Sprite();
+message.sprite.SetZ(20);
+message.sprite.SetOpacity(0);
+
+fun show_message(text) {
+    message.image = Image.Text(text, 0.85, 0.90, 0.92);
+    message.sprite.SetImage(message.image);
+    message.sprite.SetX((screen.width - message.image.GetWidth()) / 2);
+    message.sprite.SetY(screen.height * 0.74);
+    message.sprite.SetOpacity(1);
+}
+
+fun hide_message() {
+    message.sprite.SetOpacity(0);
+}
+
+fun refresh() {
+    spinner.index = (spinner.index + 1) % spinner.steps;
+    spinner.sprite.SetImage(spinner.cache[spinner.index]);
+}
+
+Plymouth.SetRefreshFunction(refresh);
+Plymouth.SetMessageFunction(show_message);

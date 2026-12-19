@@ -686,6 +686,8 @@ try:
     # timed. The boot only counts as passed from the session report, never from
     # these pictures.
     boot_start = time.monotonic()
+    grub_menu_shown = False
+    grub_menu_released = False
     boot_shots = []
     boot_capture_cap = int(os.environ.get("BOOT_CAPTURE_FRAMES", "140"))
 
@@ -712,6 +714,18 @@ try:
         else:
             current = greeter_frame
             frame_to(current)
+        # With the menu hidden, the only way to look at it is to ask for it: hold a
+        # key during the countdown, look at what GRUB draws, then let it boot.
+        if os.environ.get("MOALGEBRY_CI_GRUB_MENU") == "1":
+            elapsed = time.monotonic() - boot_start
+            if 5.5 <= elapsed < 8.5 and not grub_menu_shown:
+                send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
+                grub_menu_shown = True
+                print(f"boot: pressed Escape at {elapsed:.1f}s to open the boot menu")
+            elif 22.0 <= elapsed < 25.0 and not grub_menu_released:
+                send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
+                grub_menu_released = True
+                print(f"boot: pressed Enter at {elapsed:.1f}s to boot the selected entry")
         text = serial_text()
         print(f"installed attempt {attempt}: frame {pngcheck.size(current)} "
               f"{pngcheck.distinct_colours(current)} colours at "
