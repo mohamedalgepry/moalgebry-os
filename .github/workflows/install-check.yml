@@ -44,6 +44,7 @@ jobs:
             test-results/install-${{ matrix.firmware }}/serial-install.log
             test-results/install-${{ matrix.firmware }}/guest-report*.log
             test-results/install-${{ matrix.firmware }}/bench-*.log
+            test-results/install-${{ matrix.firmware }}/boot-frames.txt
             test-results/install-${{ matrix.firmware }}/qemu.log
           if-no-files-found: ignore
           retention-days: 1

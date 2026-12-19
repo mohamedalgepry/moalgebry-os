@@ -678,18 +678,49 @@ try:
     deadline = time.monotonic() + reboot_wait
     greeter_up = False
     attempt = 0
+
+    # Everything the screen shows between power-on and the greeter: firmware, the
+    # boot loader's own menu, the splash and whatever text each stage prints. A
+    # frame every couple of seconds, stamped with the seconds since this VM
+    # started, so the sequence reads in order and a stage that sits still can be
+    # timed. The boot only counts as passed from the session report, never from
+    # these pictures.
+    boot_start = time.monotonic()
+    boot_shots = []
+    boot_capture_cap = int(os.environ.get("BOOT_CAPTURE_FRAMES", "140"))
+
+    def write_boot_frames():
+        lines = ["index\tseconds\tcolours\tchanged_from_previous\tfile"]
+        previous = None
+        for index, seconds, path in boot_shots:
+            colours = pngcheck.distinct_colours(path)
+            change = "-"
+            if previous is not None and len(boot_shots) <= 60:
+                change = f"{pngcheck.changed_fraction(str(previous), str(path)):.3f}"
+            lines.append(f"{index:03d}\t{seconds}\t{colours}\t{change}\t{path.name}")
+            previous = path
+        (out / "boot-frames.txt").write_text("\n".join(lines) + "\n")
+        print(f"boot frames: {len(boot_shots)} written, see boot-frames.txt")
+
     while time.monotonic() < deadline:
         attempt += 1
         nudge()
-        frame_to(greeter_frame)
+        if len(boot_shots) < boot_capture_cap:
+            current = out / f"boot-{len(boot_shots) + 1:03d}.png"
+            frame_to(current)
+            boot_shots.append((len(boot_shots) + 1, round(time.monotonic() - boot_start, 1), current))
+        else:
+            current = greeter_frame
+            frame_to(current)
         text = serial_text()
-        print(f"installed attempt {attempt}: frame {pngcheck.size(greeter_frame)} "
-              f"{pngcheck.distinct_colours(greeter_frame)} colours, "
+        print(f"installed attempt {attempt}: frame {pngcheck.size(current)} "
+              f"{pngcheck.distinct_colours(current)} colours at "
+              f"{time.monotonic() - boot_start:.1f}s, "
               f"hostname {'seen' if 'moalgebry-test' in text else 'not seen'}")
         # The installed system has to say so itself. A frame alone cannot tell the
         # installed system from the live image booting again, and a blank screen
         # with a colourful splash cannot tell anything at all.
-        if (pngcheck.is_desktop_frame(greeter_frame)
+        if (pngcheck.is_desktop_frame(current)
                 and "=== end ci-bootreport ===" in text
                 and "session without the installed account: user=gdm-greeter" in text):
             greeter_up = True
@@ -699,7 +730,8 @@ try:
             end = block.find("=== end ci-bootreport ===")
             print(block[:end + 24] if end > 0 else block[:2000])
             break
-        time.sleep(10)
+        time.sleep(2.5)
+    write_boot_frames()
     if not greeter_up:
         print(serial_text()[-6000:])
         raise SystemExit(
