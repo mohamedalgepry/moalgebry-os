@@ -16,11 +16,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 plymouth_theme=/usr/share/plymouth/themes/moalgebry
 install -d -m 0755 "$plymouth_theme"
-install -m 0644 "$here/package/usr/share/plymouth/themes/moalgebry/logo.png" \
-    "$here/package/usr/share/plymouth/themes/moalgebry/spinner.png" \
-    "$here/package/usr/share/plymouth/themes/moalgebry/moalgebry.plymouth" \
-    "$here/package/usr/share/plymouth/themes/moalgebry/moalgebry.script" \
-    "$plymouth_theme/"
+install -m 0644 "$here/package/usr/share/plymouth/themes/moalgebry/"*.png "$plymouth_theme/"
+install -m 0644 "$here/package/usr/share/plymouth/themes/moalgebry/moalgebry.plymouth" "$plymouth_theme/"
 
 # Plymouth's own configuration: our theme, and no delay before it is on screen.
 install -d -m 0755 /etc/plymouth
@@ -35,10 +32,14 @@ PLYMOUTH
 # about, and a theme whose files are missing draws nothing at all, which is
 # exactly the black screen this mod is here to remove.
 install -d -m 0755 /etc/dracut.conf.d
-cat > /etc/dracut.conf.d/50-moalgebry-plymouth.conf <<'DRACUT'
-add_dracutmodules+=" plymouth "
-install_items+=" /usr/share/plymouth/themes/moalgebry/moalgebry.plymouth /usr/share/plymouth/themes/moalgebry/moalgebry.script /usr/share/plymouth/themes/moalgebry/logo.png /usr/share/plymouth/themes/moalgebry/spinner.png "
-DRACUT
+plymouth_items="$plymouth_theme/moalgebry.plymouth"
+for file in "$plymouth_theme"/*.png; do
+    plymouth_items="$plymouth_items $file"
+done
+{
+    echo 'add_dracutmodules+=" plymouth "'
+    echo "install_items+=\" $plymouth_items \""
+} > /etc/dracut.conf.d/50-moalgebry-plymouth.conf
 
 grub_theme=/boot/grub/themes/moalgebry
 install -d -m 0755 "$grub_theme"
@@ -54,12 +55,14 @@ cat > /etc/default/grub.d/50-moalgebry.cfg <<'GRUBDEFAULTS'
 GRUB_THEME="/boot/grub/themes/moalgebry/theme.txt"
 GRUB_TIMEOUT=0
 GRUB_TIMEOUT_STYLE=hidden
+GRUB_RECORDFAIL_TIMEOUT=5
 GRUBDEFAULTS
 
 install -m 0755 "$here/files/99_moalgebry_timeout" /etc/grub.d/99_moalgebry_timeout
 
-for file in "$plymouth_theme/moalgebry.plymouth" "$plymouth_theme/moalgebry.script" \
-            "$plymouth_theme/logo.png" "$plymouth_theme/spinner.png" \
+for file in "$plymouth_theme/moalgebry.plymouth" "$plymouth_theme/animation-0001.png" \
+            "$plymouth_theme/animation-0060.png" "$plymouth_theme/entry.png" \
+            "$plymouth_theme/bullet.png" "$plymouth_theme/lock.png" \
             "$grub_theme/theme.txt" "$grub_theme/background.png" \
             /etc/plymouth/plymouthd.conf /etc/grub.d/99_moalgebry_timeout; do
     test -s "$file" || { print_error "missing $file"; exit 1; }
