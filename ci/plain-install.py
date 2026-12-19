@@ -374,10 +374,26 @@ try:
         if page == "drivers" and 'QmlViewStep "packagechooserq@drivers" loading failed' in serial_text():
             raise SystemExit("the real driver checkbox page failed to load")
         if page == "drivers" and firmware == "bios":
-            # Test the opt-out too, using the actual keyboard-focused checkbox.
-            shot("step-drivers-default-checked.png")
-            send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "spc"}]}})
-            time.sleep(3)
+            # The page's framework can take keyboard focus from the embedded
+            # control. Click the checkbox itself, and prove the tick cleared
+            # before clicking Next so we cannot accidentally skip Users.
+            marked = shot("step-drivers-default-checked.png")
+            width, height = pngcheck.size(marked)
+            point = point_from_corner(marked, 764, 410, "0.368,0.352")
+            center_x, center_y = (float(x) for x in point.split(","))
+            bounds = (center_x - 8 / width, center_y - 8 / height,
+                      center_x + 8 / width, center_y + 8 / height)
+
+            def tick_visible(frame):
+                return pngcheck.interface_pixels(frame, bounds, lambda r, g, b: max(r, g, b) < 140, 18)
+
+            if not tick_visible(marked):
+                raise SystemExit("the default Drivers checkbox tick was not visible")
+            click_at(send, point)
+            time.sleep(5)
+            cleared = shot("step-drivers-unchecked.png")
+            if tick_visible(cleared) or pngcheck.changed_fraction(str(marked), str(cleared)) > 0.06:
+                raise SystemExit("the real driver checkbox did not visibly clear on the same page")
         if not advance(page):
             raise SystemExit(
                 f"the installer did not advance past the {page} page after one click: "
