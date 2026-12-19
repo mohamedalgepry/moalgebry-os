@@ -101,7 +101,7 @@ def type_text(sender, text):
         sender({"execute": "send-key", "arguments": {"keys": [key]}})
         time.sleep(0.05)
 
-def start(args, socket_path):
+def start_vm(args, socket_path):
     """Start QEMU and return its process and a sender for its control socket."""
     proc = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT)
     deadline = time.monotonic() + 120
@@ -131,7 +131,7 @@ def start(args, socket_path):
     return proc, sender
 
 
-process, send = start(cmd, qmp)
+process, send = start_vm(cmd, qmp)
 
 try:
 
@@ -339,13 +339,24 @@ try:
     for page in ("welcome", "locale", "keyboard", "software", "partition", "drivers"):
         if not wait_for_window(page):
             raise SystemExit(f"the installer window never appeared on the {page} page")
-        if page == "welcome":
+        if page == "locale":
+            # The button is near the lower left of the now-stable installer window.
+            # Keep the trial frame separate from a screenshot with a visible dialog.
             about_reference = shot("step-about-reference.png")
-            click_at(send, point_from_corner(about_reference, 980, 12, "0.253,0.721"))
-            time.sleep(7)
-            about = shot("step-installer-about.png")
-            print("installer About: changed pixels",
-                  pngcheck.changed_fraction(str(about_reference), str(about)))
+            dims = pngcheck.size(about_reference)
+            point = "0.257,0.721" if dims == (1920, 1080) else point_from_corner(
+                about_reference, 980, 12, "0.253,0.721")
+            click_at(send, point)
+            deadline = time.monotonic() + 35
+            while time.monotonic() < deadline:
+                time.sleep(4)
+                trial = shot("step-installer-about-preview.png")
+                if pngcheck.changed_fraction(str(about_reference), str(trial)) >= 0.04:
+                    trial.replace(out / "step-installer-about.png")
+                    print("installer About: dialog-sized visual change captured")
+                    break
+            else:
+                print("installer About did not visibly open on click")
             send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
             time.sleep(3)
         if not advance(page):
@@ -404,17 +415,6 @@ try:
     if not wait_for_window("summary"):
         raise SystemExit("the installer window never appeared on the summary page")
 
-    # The About dialog, while the window is on the summary page and before anything
-    # starts. It is the one screen that wore Calamares' own logo and carried its own
-    # wording, and a picture of it is the only way to know it is ours now. The button
-    # is in the bottom-left corner of the window, measured from the window's corner
-    # for the same reason the forward button is.
-    print("about: opening the About dialog")
-    click_at(send, point_from_corner(progress, 1001, 18, "0.248,0.720"))
-    time.sleep(3)
-    shot("about.png")
-    send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
-    time.sleep(2)
     if not advance("summary"):
         raise SystemExit(
             "the installer did not start from the summary page after one click: "
@@ -540,7 +540,7 @@ try:
     firmware_copy = out / "OVMF_VARS-pristine.fd"
     if firmware == "uefi":
         firmware_copy.write_bytes(vars_file.read_bytes())
-    process, send = start(first_common + ["-boot", "c",
+    process, send = start_vm(first_common + ["-boot", "c",
                                     "-qmp", f"unix:{qmp_boot},server=on,wait=off"],
                           qmp_boot)
 
@@ -571,8 +571,8 @@ try:
                 and "session without the installed account: user=gdm-greeter" in text):
             greeter_up = True
             print("installed boot report:")
-            start = text.rindex("=== ci-bootreport ===")
-            block = text[start:]
+            report_start = text.rindex("=== ci-bootreport ===")
+            block = text[report_start:]
             end = block.find("=== end ci-bootreport ===")
             print(block[:end + 24] if end > 0 else block[:2000])
             break
@@ -649,8 +649,8 @@ try:
         print("VISUAL EVIDENCE INCOMPLETE: need first-run Welcome and an unobscured desktop")
     named = "moalgebry-test" in text
     print("installed hostname seen on serial:", named)
-    start = text.rindex("=== ci-session ===")
-    block = text[start:]
+    report_start = text.rindex("=== ci-session ===")
+    block = text[report_start:]
     end = block.find("=== end ci-session ===")
     session_block = block[:end + 20] if end > 0 else block[:2000]
     print(session_block)
@@ -672,8 +672,8 @@ try:
     #    report. Printed here so the run's log carries the numbers, not only the
     #    serial file inside the artifact.
     if "=== ci-bootreport ===" in text:
-        start = text.rindex("=== ci-bootreport ===")
-        block = text[start:]
+        report_start = text.rindex("=== ci-bootreport ===")
+        block = text[report_start:]
         end = block.find("=== end ci-bootreport ===")
         print(block[:end + 30] if end > 0 else block[:6000])
     else:
@@ -703,7 +703,7 @@ try:
                 f"file,id=guestreport,path={report_log}": f"file,id=guestreport,path={bench_report}",
             }
             args = [replacements.get(arg, arg) for arg in common]
-            process, send = start(args + ["-boot", "c", "-qmp", f"unix:{bench_qmp},server=on,wait=off",
+            process, send = start_vm(args + ["-boot", "c", "-qmp", f"unix:{bench_qmp},server=on,wait=off",
                                             "-fw_cfg", f"name=opt/org.moalgebry/benchmark,string={variant}"], bench_qmp)
             try:
                 deadline = time.monotonic() + 480
