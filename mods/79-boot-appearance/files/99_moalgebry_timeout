@@ -1,33 +1,22 @@
 #!/bin/sh
 set -e
-# The boot loader's screen and its timing, written into grub.cfg itself so they do
-# not depend on how /etc/default/grub happens to be assembled.
+# The boot loader's screen, and the one case where its menu is on screen by itself.
 #
-# Three cases, and each one is deliberate:
-#   - another operating system on the disk: five seconds of menu, because choosing
-#     between two systems is a real choice;
-#   - a boot that did not finish (recordfail): five seconds of menu, because that is
-#     the way back into recovery;
-#   - Moalgebry on its own, booting normally: no menu at all, straight through.
-# A key held down still opens the menu in every case: that is GRUB's own behaviour
-# with a hidden menu, and it is the way in if something goes wrong later.
+# Nothing is written when Moalgebry is the only system on the machine: the header
+# already boots straight through (GRUB_TIMEOUT=0, style hidden) and already shows a
+# five second menu after a boot that did not finish (GRUB_RECORDFAIL_TIMEOUT=5), so
+# there is nothing to override and no reason to write an if-block into grub.cfg.
+#
+# With another operating system installed, choosing between two systems is a real
+# choice and the menu is worth five seconds. A key held down opens the menu in every
+# case: that is GRUB's own behaviour with a hidden menu, and it is the way in if
+# something goes wrong later.
 theme=/boot/grub/themes/moalgebry/theme.txt
 if [ -f "$theme" ]; then
     echo "set theme=$theme"
 fi
 
-other_os=0
 if command -v os-prober >/dev/null 2>&1 && [ "$(os-prober 2>/dev/null | wc -l)" -gt 0 ]; then
-    other_os=1
+    echo "set timeout=5"
+    echo "set timeout_style=menu"
 fi
-echo "set moalgebry_other_os=$other_os"
-
-cat <<'GRUB'
-if [ "$recordfail" = "1" ] || [ "$moalgebry_other_os" = "1" ]; then
-  set timeout=5
-  set timeout_style=menu
-else
-  set timeout=0
-  set timeout_style=hidden
-fi
-GRUB

@@ -53,6 +53,10 @@ cat > /etc/default/grub.d/50-moalgebry.cfg <<'GRUBDEFAULTS'
 # Our boot menu, and the rule that it only appears when there is a reason:
 # another operating system on the disk, or a key held down.
 GRUB_THEME="/boot/grub/themes/moalgebry/theme.txt"
+# Straight through on a normal boot. GRUB_RECORDFAIL_TIMEOUT is the recovery
+# window after a boot that did not finish: five seconds, not the distribution's
+# thirty, because thirty seconds of menu on a machine that is working is exactly
+# what people complain about.
 GRUB_TIMEOUT=0
 GRUB_TIMEOUT_STYLE=hidden
 GRUB_RECORDFAIL_TIMEOUT=5
