@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build our separate executable package from signed Ubuntu source metadata.
-# The vendor calamares binaries, library packages and plugins are unchanged.
+# Use an amd64-only toolchain root: hosted runners also expose amd64v3 indexes.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 repo=$PWD
@@ -9,36 +9,67 @@ arch=$(dpkg --print-architecture)
 [[ $arch == amd64 && $(. /etc/os-release; echo "$VERSION_CODENAME") == resolute ]]
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]
 sudo -n true
-# Actions runners get signed Ubuntu binary indexes by default; use the very
-# same mirror/keyring for the source indexes instead of an unverified tarball.
-if [[ -f /etc/apt/sources.list.d/ubuntu.sources ]]; then
-    sudo sed -i -E 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
-fi
 sudo apt-get update
-sudo apt-get install -y --no-install-recommends build-essential dpkg-dev patch
-sudo apt-get build-dep -y "calamares=$version"
+sudo apt-get install -y --no-install-recommends debootstrap ubuntu-keyring binutils
 work=$(mktemp -d)
-trap 'rm -rf -- "$work"' EXIT
-cd "$work"
-apt-get source "calamares=$version"
+root="$work/root"
+cleanup() {
+    if mountpoint -q "$root/proc"; then sudo umount "$root/proc" || return; fi
+    sudo rm -rf -- "$work"
+}
+trap cleanup EXIT
+mirror=http://archive.ubuntu.com/ubuntu
+sudo debootstrap --arch=amd64 --variant=minbase --include=ubuntu-keyring,ca-certificates \
+    resolute "$root" "$mirror"
+sudo mount -t proc proc "$root/proc"
+sudo install -d -m 0755 "$root/build-inputs"
+sudo install -d -m 0755 -o 1000 -g 1000 "$root/build"
+sudo install -m 0644 "$repo/packages/src/moalgebry-calamares/about-branding.patch" "$root/build-inputs/"
+# Restrict every Ubuntu index to the general amd64 architecture. Do not reuse
+# the host's apt preferences or v3 runtime start files.
+printf 'Types: deb deb-src\nURIs: %s\nSuites: resolute resolute-updates resolute-security\nComponents: main universe restricted multiverse\nArchitectures: amd64\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' "$mirror" \
+    | sudo tee "$root/etc/apt/sources.list.d/moalgebry-amd64.sources"
+sudo truncate -s 0 "$root/etc/apt/sources.list"
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get update
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    build-essential dpkg-dev patch binutils util-linux
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get build-dep -y "calamares=$version"
+sudo chroot "$root" setpriv --reuid=1000 --regid=1000 --clear-groups env HOME=/build \
+    DEB_CFLAGS_APPEND='-march=x86-64 -mtune=generic' \
+    DEB_CXXFLAGS_APPEND='-march=x86-64 -mtune=generic' \
+    DEB_BUILD_OPTIONS='nocheck parallel=3' bash -seu -- "$version" <<'BUILD'
+cd /build
+# Fail before the full build if the toolchain links a baseline test binary that
+# nonetheless advertises CPU instructions unavailable on ordinary amd64.
+printf 'int main(void) { return 0; }\n' | cc -x c - -march=x86-64 -o abi-smoke
+readelf -n abi-smoke
+if readelf -n abi-smoke | grep -Eq 'x86 ISA needed:.*x86-64-v[234]'; then
+    echo 'The amd64 toolchain produced a non-baseline binary' >&2
+    exit 1
+fi
+apt-get source "calamares=$1"
 cd calamares-3.3.14
-# Apply after Ubuntu's quilt patches. Stop on upstream drift rather than
-# silently packaging the unmodified dialog, and never edit the vendor .deb.
-patch -p1 --fuzz=0 < "$repo/packages/src/moalgebry-calamares/about-branding.patch"
-export DEB_BUILD_OPTIONS='nocheck parallel=3'
+patch -p1 --fuzz=0 < /build-inputs/about-branding.patch
 dpkg-buildpackage -b -us -uc --no-pre-clean
-rebuilt="$work/calamares_${version}_${arch}.deb"
+BUILD
+rebuilt="$root/build/calamares_${version}_${arch}.deb"
 [[ -s $rebuilt ]]
 stage="$work/moalgebry"
 dpkg-deb -x "$rebuilt" "$work/rebuilt"
-install -D -m 0755 "$work/rebuilt/usr/bin/calamares" "$stage/usr/libexec/moalgebry-calamares"
+exe="$work/rebuilt/usr/bin/calamares"
+readelf -n "$exe"
+if readelf -n "$exe" | grep -Eq 'x86 ISA needed:.*x86-64-v[234]'; then
+    echo 'Refusing to package a Calamares executable incompatible with baseline amd64' >&2
+    exit 1
+fi
+install -D -m 0755 "$exe" "$stage/usr/libexec/moalgebry-calamares"
 install -D -m 0644 "$repo/packages/src/moalgebry-calamares/about-branding.patch" \
     "$stage/usr/share/doc/moalgebry-calamares/about-branding.patch"
-install -D -m 0644 debian/copyright "$stage/usr/share/doc/moalgebry-calamares/copyright"
+install -D -m 0644 "$root/build/calamares-3.3.14/debian/copyright" "$stage/usr/share/doc/moalgebry-calamares/copyright"
 install -d "$stage/DEBIAN"
 cat > "$stage/DEBIAN/control" <<CONTROL
 Package: moalgebry-calamares
-Version: ${version}+moalgebry1
+Version: ${version}+moalgebry2
 Architecture: $arch
 Maintainer: Moalgebry OS maintainers
 Section: utils
@@ -49,6 +80,6 @@ Description: Calamares entry point with Moalgebry's About title and icon
  original. Its About dialog takes the product name and icon from the branding
  descriptor and retains Calamares credits and copyright notices.
 CONTROL
-out="$repo/packages/moalgebry-calamares_${version}+moalgebry1_${arch}.deb"
+out="$repo/packages/moalgebry-calamares_${version}+moalgebry2_${arch}.deb"
 dpkg-deb --root-owner-group --build "$stage" "$out"
 dpkg-deb -I "$out"
