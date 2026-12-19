@@ -297,6 +297,30 @@ def forward_point(path, dx=139, dy=19):
     return round(x / dims[0], 4), round(y / dims[1], 4)
 
 
+def region_fraction(path, bounds, match):
+    """Fraction of the pixels in a proportional screen region that match."""
+    dims = size(path)
+    if not dims:
+        return 1.0
+    width, height = dims
+    if width < 1024 or height < 700:
+        return 1.0
+    left, top, right, bottom = bounds
+    total = 0
+    count = 0
+    for y, line, channels in rows(path):
+        if y < int(height * top):
+            continue
+        if y >= int(height * bottom):
+            break
+        total += int(width * right) - int(width * left)
+        for x in range(int(width * left), int(width * right)):
+            i = x * channels
+            if match(line[i], line[i + 1], line[i + 2]):
+                count += 1
+    return count / total if total else 1.0
+
+
 def interface_pixels(path, bounds, match, minimum):
     """Count matching pixels in a proportional screen region, not wallpaper."""
     width, height = size(path) or (0, 0)

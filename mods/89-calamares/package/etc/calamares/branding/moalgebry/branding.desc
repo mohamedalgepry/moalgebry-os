@@ -30,6 +30,12 @@ slideshow: "show.qml"
 stylesheet: "moalgebry.qss"
 
 style:
-  sidebarBackground: "#0b1220"
-  sidebarText: "#e8f6ff"
-  sidebarTextSelect: "#5ff7ff"
+  # Calamares 3.3.14 looks these up by their enum names. With the lowercase
+  # names the upstream documentation shows, the installer logs "Unknown branding
+  # *style* entry" for each of them and paints the step list in black on black,
+  # with the current step on a white bar taken from the window palette. The grey
+  # is the window's own title-bar grey, sampled from a run.
+  SidebarBackground: "#2e2e32"
+  SidebarText: "#c9d9e0"
+  SidebarTextCurrent: "#ffffff"
+  SidebarBackgroundCurrent: "#34343a"

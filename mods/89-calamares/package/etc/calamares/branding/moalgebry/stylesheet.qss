@@ -23,28 +23,34 @@ QLabel#productDescription { padding: 4px 8px; }
 QListView#sidebarMenuApp QScrollBar:vertical { width: 0px; }
 QListView#sidebarMenuApp QScrollBar:horizontal { height: 0px; }
 
-/* Match the real sidebar background, not the Qt theme's dark text palette. */
+/* One flat grey column: the widget around the step list and the list itself
+   share the window's own grey, so the sidebar reads as part of the window
+   instead of a black stripe. The step names are painted by Calamares' own
+   delegate from the branding style entries. */
+QWidget#sidebarApp,
+QListView#sidebarMenuApp {
+    background: #2e2e32;
+    border: none;
+}
 QWidget#sidebarApp QPushButton#aboutButton,
 QWidget#sidebarApp QPushButton#debugButton {
-    color: #E8F6FF;
-    background: #14252D;
-    border: 1px solid #385460;
-    border-radius: 4px;
-    padding: 4px 5px;
+    color: #c9d9e0;
+    background: transparent;
+    border: none;
+    padding: 2px 6px;
+    text-align: left;
 }
 QWidget#sidebarApp QPushButton#aboutButton:hover,
 QWidget#sidebarApp QPushButton#debugButton:hover,
 QWidget#sidebarApp QPushButton#aboutButton:checked,
-QWidget#sidebarApp QPushButton#debugButton:checked {
-    color: #FFFFFF;
-    background: #24434F;
-    border-color: #73C9D5;
-}
+QWidget#sidebarApp QPushButton#debugButton:checked,
 QWidget#sidebarApp QPushButton#aboutButton:focus,
 QWidget#sidebarApp QPushButton#debugButton:focus {
-    border-color: #73C9D5;
+    color: #ffffff;
+    background: transparent;
+    border: none;
 }
 QWidget#sidebarApp QPushButton#aboutButton:disabled,
 QWidget#sidebarApp QPushButton#debugButton:disabled {
-    color: #B8CBD2;
+    color: #8a9aa1;
 }

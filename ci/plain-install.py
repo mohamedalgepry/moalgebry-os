@@ -388,6 +388,27 @@ try:
                 print("installer About did not visibly open on click")
             send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
             time.sleep(3)
+        if page == "welcome" and "Unknown branding *style* entry" in serial_text():
+            raise SystemExit(
+                "Calamares did not recognise a branding style entry, so the sidebar "
+                "falls back to black with a white selection bar: see the warnings in "
+                "the serial log")
+
+        if page == "drivers":
+            # The sidebar column, in the words of the report that asked for this:
+            # black with the page name on a white bar. Count what is actually
+            # painted there instead of trusting the colours in the branding file.
+            sidebar = shot("step-drivers-sidebar.png")
+            black = pngcheck.region_fraction(
+                str(sidebar), (0.245, 0.36, 0.325, 0.62), lambda r, g, b: max(r, g, b) < 12)
+            white = pngcheck.region_fraction(
+                str(sidebar), (0.245, 0.36, 0.325, 0.62), lambda r, g, b: min(r, g, b) > 200)
+            print(f"sidebar: {black:.2f} of it pure black, {white:.2f} near white")
+            if black >= 0.30:
+                raise SystemExit("the sidebar is still painted black, not the window grey")
+            if white >= 0.06:
+                raise SystemExit("the sidebar still draws a white bar behind the current step")
+
         if page == "drivers" and 'QmlViewStep "packagechooserq@drivers" loading failed' in serial_text():
             raise SystemExit("the real driver checkbox page failed to load")
         if page == "drivers" and firmware == "bios":
