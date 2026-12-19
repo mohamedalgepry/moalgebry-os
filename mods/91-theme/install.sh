@@ -494,6 +494,10 @@ echo "initrd plymouth entries: $(lsinitrd /boot/initrd.img-$(uname -r) 2>/dev/nu
 echo "initrd moalgebry theme entries: $(lsinitrd /boot/initrd.img-$(uname -r) 2>/dev/null | grep -c 'themes/moalgebry')"
 echo "plymouth plugins: $(ls /usr/lib/x86_64-linux-gnu/plymouth/*.so 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')"
 echo "plymouthd config: $(grep -v '^#' /etc/plymouth/plymouthd.conf 2>/dev/null | tr '\n' ' ')"
+echo "grub fonts: $(ls /boot/grub/fonts 2>/dev/null | tr '\n' ' ')"
+echo "grub theme files: $(ls /boot/grub/themes/moalgebry 2>/dev/null | wc -l) files"
+echo "grub theme line: $(grep -m2 'set theme' /boot/grub/grub.cfg 2>/dev/null | tr '\n' '|')"
+echo "grub loadfont: $(grep -c loadfont /boot/grub/grub.cfg 2>/dev/null)"
 echo "os-prober now: $(os-prober 2>&1 | tr '\n' '|' | head -c 600)"
 echo "disks now: $(lsblk -rno NAME,SIZE,FSTYPE,LABEL 2>/dev/null | tr '\n' '|')"
 # The two facts that decide whether this is a graphical system at all. A text login

@@ -1,12 +1,13 @@
-# Moalgebry boot menu. Hidden by default: it is only on screen when another
-# operating system is installed or a key is held down, which 99_moalgebry_timeout
-# decides at update-grub time.
-title-text: ""
+# Moalgebry boot menu. Hidden unless another system is installed or a key is held.
+# Only the pieces GRUB is certain to have are used here: a background image, the
+# colours, and the font that ships with GRUB itself (Unifont). An unknown font name
+# is enough for GRUB to drop the whole theme and draw its own blue box instead,
+# which is exactly what happened the first time this file was tried.
 desktop-image: "background.png"
 desktop-color: "#0a161b"
-terminal-font: "Unicode Regular 16"
+terminal-font: "Unifont Regular 16"
 terminal-left: "8%"
-terminal-top: "20%"
+terminal-top: "18%"
 terminal-width: "40%"
 terminal-height: "60%"
 terminal-border: "0"
@@ -16,19 +17,11 @@ terminal-border: "0"
     top = 30%
     width = 38%
     height = 42%
-    item_font = "Unicode Regular 20"
+    item_font = "Unifont Regular 20"
     item_color = "#c9d9e0"
     selected_item_color = "#ffffff"
     item_height = 46
     item_padding = 12
     item_spacing = 8
     selected_item_pixmap_style = "select_*.png"
-}
-
-+ label {
-    top = 86%
-    left = 6%
-    text = "Moalgebry"
-    font = "Unicode Regular 24"
-    color = "#c9d9e0"
 }

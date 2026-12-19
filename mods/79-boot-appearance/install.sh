@@ -62,6 +62,13 @@ GRUB_TIMEOUT_STYLE=hidden
 GRUB_RECORDFAIL_TIMEOUT=5
 GRUBDEFAULTS
 
+# GRUB can only draw text in a font it has loaded, and a theme that names a font
+# nobody loaded is dropped whole. The font that ships with GRUB is copied where GRUB
+# looks for fonts at boot.
+if [ -f /usr/share/grub/unicode.pf2 ]; then
+    install -D -m 0644 /usr/share/grub/unicode.pf2 /boot/grub/fonts/unicode.pf2
+fi
+
 install -m 0755 "$here/files/99_moalgebry_timeout" /etc/grub.d/99_moalgebry_timeout
 
 for file in "$plymouth_theme/moalgebry.plymouth" "$plymouth_theme/animation-0001.png" \
