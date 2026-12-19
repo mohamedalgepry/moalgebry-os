@@ -29,7 +29,12 @@ fi
 value=$(sed -n 's/^GRUB_CMDLINE_LINUX_DEFAULT=//p' "$defaults" | head -1)
 value=$(printf '%s' "$value" | sed -e "s/^[\"']//" -e "s/[\"']$//")
 sed -i '/^GRUB_CMDLINE_LINUX_DEFAULT=/d' "$defaults"
-printf 'GRUB_CMDLINE_LINUX_DEFAULT="%s console=ttyS0,115200"\n' "$value" >> "$defaults"
+# plymouth.ignore-serial-consoles is part of the test, not of the product: with a
+# serial console on the command line Plymouth draws on that terminal instead of the
+# screen, so the graphical console stayed black through the whole boot and the test
+# was photographing its own harness. The shipped image does not carry console=ttyS0,
+# so it does not need this either.
+printf 'GRUB_CMDLINE_LINUX_DEFAULT="%s console=ttyS0,115200 plymouth.ignore-serial-consoles"\n' "$value" >> "$defaults"
 
 line=$(grep '^GRUB_CMDLINE_LINUX_DEFAULT=' "$defaults")
 case "$line" in
