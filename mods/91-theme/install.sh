@@ -544,6 +544,19 @@ while [ "$tries" -lt 180 ]; do
         printf '%s\n' "$blame" | head -10
         echo "--- critical chain (graphical.target) ---"
         printf '%s\n' "$chain"
+        # The unit facts behind each boot change, printed once: what the unit is,
+        # what it depends on, and what depends on it. A change to a unit without
+        # this is a change made blind.
+        echo "--- unit facts ---"
+        for unit in plymouth-quit-wait.service plymouth-quit.service snapd.seeded.service ldconfig.service apparmor.service; do
+            printf '%s: enabled=%s active=%s\n' "$unit" \
+                "$(systemctl is-enabled "$unit" 2>&1 || true)" \
+                "$(systemctl is-active "$unit" 2>&1 || true)"
+            printf '  wants: %s\n' "$(systemctl show -p WantedBy -p RequiredBy --value "$unit" 2>/dev/null | tr '\n' ' ')"
+            printf '  after: %s\n' "$(systemctl show -p After --value "$unit" 2>/dev/null | tr ' ' '\n' | grep -E 'multi-user|graphical|plymouth|basic' | tr '\n' ' ')"
+            printf '  before: %s\n' "$(systemctl show -p Before --value "$unit" 2>/dev/null | tr ' ' '\n' | grep -E 'multi-user|graphical|plymouth|basic' | tr '\n' ' ')"
+        done
+        echo "--- end unit facts ---"
         echo "=== end ci-boot-timing ==="
         measured=yes
     fi
