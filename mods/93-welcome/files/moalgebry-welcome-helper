@@ -60,8 +60,23 @@ case "$action" in
             on)
                 export DEBIAN_FRONTEND=noninteractive
                 if ! dpkg -s moalgebry-face-unlock >/dev/null 2>&1; then
-                    apt-get update -q
-                    apt-get install -y --no-install-recommends moalgebry-face-unlock
+                    # The package comes from our archive and its dependencies come
+                    # from Ubuntu's, so switching this on needs the network. Say so
+                    # before apt does, in words that name the thing to fix: apt's own
+                    # "Temporary failure resolving" reads like a broken computer.
+                    if ! getent hosts raw.githubusercontent.com >/dev/null 2>&1 &&
+                       ! getent hosts archive.ubuntu.com >/dev/null 2>&1; then
+                        echo "face sign-in needs an internet connection to install its package. Connect this computer and switch it on again." >&2
+                        exit 1
+                    fi
+                    apt-get update -q || {
+                        echo "face sign-in could not reach the package archives. Check this computer's connection and try again." >&2
+                        exit 1
+                    }
+                    apt-get install -y --no-install-recommends moalgebry-face-unlock || {
+                        echo "face sign-in could not install its package. Check this computer's connection and try again." >&2
+                        exit 1
+                    }
                 fi
                 # Turning it on is an explicit act, so the PAM entry is wired here
                 # even on a machine without an infrared camera: that is the case the
