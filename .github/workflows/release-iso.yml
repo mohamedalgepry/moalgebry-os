@@ -44,6 +44,26 @@ jobs:
             echo
             echo "Boot it in a virtual machine with at least 4 GB of memory and a 25 GB disk."
           } > /tmp/release-notes.md
+      - name: Split the image for GitHub's 2 GiB asset limit
+        # A release asset may not reach 2 GiB and this image is about 2.6 GB, so it
+        # is published as numbered parts with one checksum file. The join command is
+        # in the release notes; nothing about the image changes.
+        run: |
+          set -euo pipefail
+          base=$(basename "$ISO")
+          split -b 1500M -d --suffix-length=1 "$ISO" "/tmp/${base}.part-"
+          ( cd /tmp && sha256sum "${base}".part-* > "${base}.parts.sha256" )
+          cp /tmp/"${base}.parts.sha256" /tmp/parts.sha256
+          ls -l /tmp/"${base}".part-*
+          {
+            echo
+            echo "Download every part into one folder, then join them:"
+            echo
+            echo '```'
+            echo "cat ${base}.part-* > ${base}"
+            echo "sha256sum ${base}   # must print ${SHA256}"
+            echo '```'
+          } >> /tmp/release-notes.md
       - name: Attach the ISO to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -55,5 +75,5 @@ jobs:
           else
             gh release create "$tag" --title "moalgebry $tag" --notes-file /tmp/release-notes.md
           fi
-          gh release upload "$tag" "$ISO" --clobber
+          gh release upload "$tag" /tmp/*.part-* /tmp/parts.sha256 --clobber
           gh release view "$tag" --json assets --jq '.assets[] | "\(.name) \(.size) \(.url)"'
