@@ -34,12 +34,28 @@ if [ "${#profiles[@]}" -eq 0 ]; then
     exit 1
 fi
 
+# The parser refuses to write a cache when it cannot read the kernel's policy
+# features ("Cache read/write disabled: interface file missing"), which is what a
+# bare chroot looks like. The build runs as root on the runner, so the interface is
+# mounted first; without it the compile still succeeds but the result is thrown
+# away, which is the boot cost this mod exists to remove.
+if [ ! -r /sys/kernel/security/apparmor/features ]; then
+    mkdir -p /sys/kernel/security
+    mount -t securityfs securityfs /sys/kernel/security 2>/dev/null || true
+fi
+if [ -r /sys/kernel/security/apparmor/features ]; then
+    printf 'AppArmor: policy features readable at /sys/kernel/security/apparmor/features\n'
+else
+    printf 'AppArmor: policy features are NOT readable; the parser will not write a cache\n'
+fi
+
 # -Q: do not load anything into the kernel; there is no running kernel here.
 # -T: do not read a cache, compile from the shipped policy.
+# -W: write the result to the cache, which is the whole point.
 compiled=0
 failed=0
 for profile in "${profiles[@]}"; do
-    if apparmor_parser -QT "$profile" >/tmp/moalgebry-apparmor.log 2>&1; then
+    if apparmor_parser -QTW "$profile" >/tmp/moalgebry-apparmor.log 2>&1; then
         compiled=$((compiled + 1))
     else
         failed=$((failed + 1))
