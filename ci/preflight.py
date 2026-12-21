@@ -9,10 +9,17 @@ assigned at module level, or a builtin.
 """
 import ast
 import builtins
+import os
+import subprocess
 import sys
 from pathlib import Path
 
 BUILTINS = set(dir(builtins))
+
+# The archive the build is wired to when nobody sets MOALGEBRY_REPO_URL. Every
+# workflow exports the variable, so a green run proves the archive works but never
+# proves the default works. This is the value args.sh must supply on its own.
+EXPECTED_REPO_DEFAULT = "https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo"
 
 
 def module_names(tree):
@@ -47,10 +54,32 @@ def check(path):
     return problems
 
 
+def check_repo_default():
+    """Read the archive the build would use with MOALGEBRY_REPO_URL unset."""
+    env = {key: value for key, value in os.environ.items() if key != "MOALGEBRY_REPO_URL"}
+    try:
+        result = subprocess.run(
+            ["bash", "-c", '. ./args.sh && printf %s "$MOALGEBRY_REPO_URL"'],
+            capture_output=True, text=True, env=env, timeout=120)
+    except (OSError, subprocess.SubprocessError) as error:
+        return [f"args.sh could not be read with MOALGEBRY_REPO_URL unset: {error}"]
+    if result.returncode != 0:
+        return [
+            "args.sh did not survive MOALGEBRY_REPO_URL being unset, so the default "
+            f"archive is unknown: {result.stderr.strip()[-400:]}"]
+    value = result.stdout.strip()
+    if value != EXPECTED_REPO_DEFAULT:
+        return [
+            f"with MOALGEBRY_REPO_URL unset the build uses {value!r} instead of the "
+            f"archive {EXPECTED_REPO_DEFAULT!r}"]
+    return []
+
+
 def main():
     problems = []
     for path in sorted(Path("ci").glob("*.py")):
         problems.extend(check(path))
+    problems.extend(check_repo_default())
     for line in problems:
         print(line, file=sys.stderr)
     if problems:
@@ -58,6 +87,7 @@ def main():
               file=sys.stderr)
         return 1
     print("ci scripts: every called name is defined")
+    print(f"the default moalgebry archive is {EXPECTED_REPO_DEFAULT}")
     return 0
 
 
