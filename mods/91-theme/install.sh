@@ -512,6 +512,65 @@ echo "--- uptime at report ---"
 cat /proc/uptime
 echo "=== end ci-bootreport ==="
 
+# How long the desktop takes to put a window on screen when a person opens an
+# application. Timed from the launch to a new visible window, the same way every
+# time, so a change can be measured instead of felt. GDK_BACKEND=x11 keeps the
+# window visible to xdotool on a Wayland session, which is what makes the same
+# measurement possible before and after a change.
+measure_app_launch() {
+    app_user="$1"
+    echo "=== ci-app-launch ==="
+    xauth=""
+    for candidate in "/run/user/$(id -u "$app_user" 2>/dev/null)/gdm/Xauthority" \
+                     "$(getent passwd "$app_user" | cut -d: -f6)/.Xauthority"; do
+        if [ -n "$candidate" ] && [ -r "$candidate" ]; then
+            xauth="$candidate"
+            break
+        fi
+    done
+    visible_windows() {
+        if [ -n "$xauth" ]; then
+            su "$app_user" -c "DISPLAY=:0 XAUTHORITY=$xauth xdotool search --onlyvisible --name . 2>/dev/null"
+        else
+            su "$app_user" -c "DISPLAY=:0 xdotool search --onlyvisible --name . 2>/dev/null"
+        fi | sort | tr '\n' ' '
+    }
+    for app in nautilus gnome-terminal gnome-control-center gnome-software; do
+        if ! command -v "$app" >/dev/null 2>&1; then
+            echo "app-launch $app missing"
+            continue
+        fi
+        before=$(visible_windows)
+        start=$(date +%s%N)
+        if [ -n "$xauth" ]; then
+            su "$app_user" -c "DISPLAY=:0 XAUTHORITY=$xauth GDK_BACKEND=x11 $app" >/dev/null 2>&1 &
+        else
+            su "$app_user" -c "DISPLAY=:0 GDK_BACKEND=x11 $app" >/dev/null 2>&1 &
+        fi
+        launched=no
+        waited=0
+        while [ "$waited" -lt 300 ]; do
+            sleep 0.1
+            waited=$((waited + 1))
+            after=$(visible_windows)
+            if [ "$after" != "$before" ]; then
+                launched=yes
+                break
+            fi
+        done
+        end=$(date +%s%N)
+        elapsed=$(( (end - start) / 1000000 ))
+        if [ "$launched" = yes ]; then
+            echo "app-launch $app ${elapsed}ms"
+        else
+            echo "app-launch $app timeout-after-${elapsed}ms"
+        fi
+        pkill -u "$app_user" -f "/$app" 2>/dev/null || true
+        sleep 2
+    done
+    echo "=== end ci-app-launch ==="
+}
+
 account=$(awk -F: '$3 >= 1000 && $3 < 65534 {print $1; exit}' /etc/passwd)
 echo "waiting for a session for: ${account:-no account with uid 1000 or more}"
 tries=0
@@ -585,6 +644,7 @@ while [ "$tries" -lt 180 ]; do
             fi
             echo "desktop: yes"
             echo "=== end ci-session ==="
+            measure_app_launch "$name"
             session_seen=yes
             break
         done

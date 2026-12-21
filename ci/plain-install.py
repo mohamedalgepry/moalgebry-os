@@ -863,6 +863,18 @@ try:
     else:
         print("no boot report on the installed system: its unit did not run")
 
+    # How long the desktop takes to open an application, measured in the same
+    # session by the same report. Printed here so the run's log carries the numbers.
+    launch_deadline = time.monotonic() + 300
+    while "=== end ci-app-launch ===" not in text and time.monotonic() < launch_deadline:
+        time.sleep(5)
+        text = serial_text()
+    if "=== ci-app-launch ===" in text:
+        block = text.split("=== ci-app-launch ===", 1)[1].split("=== end ci-app-launch ===", 1)[0]
+        print("=== ci-app-launch ===" + block + "=== end ci-app-launch ===")
+    else:
+        print("no app launch measurement on the installed system")
+
     print("Verified installation, disk boot and password login from guest reports")
 
     # Compare pristine overlays of the same installed disk on the same runner.
