@@ -609,6 +609,14 @@ while [ "$tries" -lt 180 ]; do
         timeout 15 systemctl status apparmor.service --no-pager 2>&1 | head -10 | sed 's/^/  /'
         timeout 20 journalctl -u apparmor.service -b --no-pager 2>&1 | tail -20 | sed 's/^/  /'
         echo "--- end apparmor facts ---"
+        # Whether our own archive is one of the origins unattended-upgrades will
+        # install from. Read from the merged apt configuration and from
+        # unattended-upgrades itself, not from the file this build wrote, so an
+        # Ubuntu package that overrode it would show here.
+        echo "--- unattended upgrade origins ---"
+        apt-config dump 2>/dev/null | grep -i 'Allowed-Origins' | sed 's/^/  /'
+        timeout 60 unattended-upgrade --dry-run -d 2>&1 | grep -iE 'allowed origins|Packages that will be upgraded|No packages found' | head -10 | sed 's/^/  /'
+        echo "--- end unattended upgrade origins ---"
         echo "=== end ci-boot-timing ==="
         measured=yes
     fi
