@@ -595,6 +595,20 @@ while [ "$tries" -lt 180 ]; do
         echo "critical chain for dev-vda3.device:"
         timeout 15 systemd-analyze critical-chain dev-vda3.device 2>&1 | sed 's/^/  /' | head -12
         echo "--- end device triage ---"
+        # Whether the shipped policy cache is the one this kernel reads, or whether
+        # the parser compiles the policy again on every boot. apparmor.service is on
+        # the critical path, so this decides whether its seconds are a compile or a
+        # kernel load. Print only: nothing here changes the policy or the unit.
+        echo "--- apparmor facts ---"
+        echo "cache dir the parser would use: $(timeout 15 apparmor_parser --print-cache-dir 2>&1 | tail -1)"
+        echo "cache dirs shipped: $(ls /etc/apparmor.d/cache 2>/dev/null | tr '\n' ' ')"
+        echo "cache files shipped: $(find /etc/apparmor.d/cache -type f 2>/dev/null | wc -l)"
+        echo "profiles loaded: $(timeout 15 aa-status --profiled 2>/dev/null || echo unknown)"
+        echo "parser.conf: $(grep -vE '^#|^$' /etc/apparmor/parser.conf 2>/dev/null | tr '\n' ' ')"
+        timeout 15 systemctl cat apparmor.service 2>&1 | head -22 | sed 's/^/  /'
+        timeout 15 systemctl status apparmor.service --no-pager 2>&1 | head -10 | sed 's/^/  /'
+        timeout 20 journalctl -u apparmor.service -b --no-pager 2>&1 | tail -20 | sed 's/^/  /'
+        echo "--- end apparmor facts ---"
         echo "=== end ci-boot-timing ==="
         measured=yes
     fi
