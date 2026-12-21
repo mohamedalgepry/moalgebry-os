@@ -63,6 +63,24 @@ Pin-Priority: 1001
 EOF
 judge "Write the moalgebry apt pin"
 
+# Our archive is an origin of its own, and Ubuntu's unattended-upgrades list names
+# only Ubuntu's, so a machine would never receive our updates unless a person ran
+# apt by hand. This is a drop-in of ours rather than an edit of
+# 50unattended-upgrades: a future Ubuntu package replaces that file, and this has
+# to survive it. The origin is the archive's own Origin field from the signed
+# Release, the same field the pin above uses.
+cat > /etc/apt/apt.conf.d/52moalgebry-unattended <<EOF
+// Install updates from our own archive, not only from Ubuntu's.
+Unattended-Upgrade::Allowed-Origins {
+	"Moalgebry:${MOALGEBRY_REPO_SUITE:-stable}";
+};
+EOF
+judge "Add our archive to the unattended upgrade origins"
+# The merged configuration, not the file just written: this is what
+# unattended-upgrades itself will read.
+printf 'unattended origins now: %s\n' \
+    "$(apt-config dump 2>/dev/null | grep -i 'Allowed-Origins' | tr -s ' \n' ' ')"
+
 # Prove the archive works from inside the image before anything relies on it:
 # apt must reach the signed index and accept the signature. A failure here fails
 # the build, because a source line that cannot be used is worse than none.
