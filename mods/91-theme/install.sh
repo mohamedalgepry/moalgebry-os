@@ -557,6 +557,13 @@ while [ "$tries" -lt 180 ]; do
             printf '  before: %s\n' "$(systemctl show -p Before --value "$unit" 2>/dev/null | tr ' ' '\n' | grep -E 'multi-user|graphical|plymouth|basic' | tr '\n' ' ')"
         done
         echo "--- end unit facts ---"
+        # Why ldconfig.service did or did not run: the build records /etc as up to
+        # date, so the first boot should find nothing to rebuild. "skipped" is the
+        # condition being false; "success" means it ran anyway.
+        printf 'ldconfig.service condition: %s\n' \
+            "$(systemctl show -p ConditionResult --value ldconfig.service 2>/dev/null)"
+        printf 'etc marker: %s\n' \
+            "$(stat -c '%y' /etc/.updated 2>/dev/null || echo missing)"
         # What the next boot will pay for snap seeding. Seeding happens once in the
         # life of an installed system, so the number that matters to a person is the
         # cost of the wait once it is already done: timed here directly instead of
