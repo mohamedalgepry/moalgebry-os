@@ -201,7 +201,7 @@ for path in usr/lib/x86_64-linux-gnu/security/pam_howdy.so \
             "$dlib_data/mmod_human_face_detector.dat" \
             etc/howdy/config.ini; do
     case "$contents" in
-        *"./${path#/}") ;;
+        *"./${path#/}"*) ;;
         *)
             echo "the package is missing $path" >&2
             printf '%s\n' "$contents" >&2
