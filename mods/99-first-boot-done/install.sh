@@ -41,6 +41,12 @@ fi
 # Written last, after every other file the build installs, so their times are older.
 : > /etc/.updated
 : > /var/.updated
+for marker in /etc/.updated /var/.updated; do
+    if [ ! -e "$marker" ]; then
+        print_error "$marker was not written, so the first boot will still rebuild what the build already built"
+        exit 1
+    fi
+done
 printf 'linker cache: %s bytes, marked /etc and /var up to date at %s\n' \
     "$(stat -c%s "$cache")" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 print_ok "Built the linker cache at build time; the first boot will not rebuild it"
