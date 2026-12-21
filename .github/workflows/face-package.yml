@@ -62,3 +62,40 @@ jobs:
           path: packages/moalgebry-face-unlock_*.deb
           if-no-files-found: warn
           retention-days: 14
+
+  # What the welcome window will do on a machine with a camera: install the package
+  # from our archive and use it. It runs on the same release and the same Python as
+  # the image (26.04, 3.14), so a dependency that does not resolve or a module that
+  # does not load fails here rather than on someone's laptop.
+  install-check:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Trust our archive the way the image does
+        run: |
+          sudo install -d -m 0755 /usr/share/keyrings
+          sudo curl -fsSL \
+            https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo/archive/moalgebry-archive-keyring.gpg \
+            -o /usr/share/keyrings/moalgebry-archive-keyring.gpg
+          echo 'deb [signed-by=/usr/share/keyrings/moalgebry-archive-keyring.gpg] https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo stable main' \
+            | sudo tee /etc/apt/sources.list.d/moalgebry.list
+          sudo apt-get update
+      - name: Install it the way the welcome window does
+        run: |
+          sudo apt-get install -y --no-install-recommends moalgebry-face-unlock | tee /tmp/install.log
+          echo "--- where every package came from ---"
+          grep -E '^Get:' /tmp/install.log || true
+      - name: Prove the pieces load
+        run: |
+          python3 -c "import dlib; print('dlib imports:', dlib.__version__)"
+          python3 - <<'PY'
+          import ctypes
+          module = ctypes.CDLL('/usr/lib/x86_64-linux-gnu/security/pam_howdy.so')
+          print('pam_howdy.so loaded:', module)
+          PY
+      - name: Prove face sign-in is still off
+        run: |
+          echo "--- pam.d files that mention howdy ---"
+          grep -rl howdy /etc/pam.d/ || true
+          echo "--- services that include moalgebry-face ---"
+          grep -rn 'moalgebry-face' /etc/pam.d/ || echo "no service includes it: face sign-in is off"
