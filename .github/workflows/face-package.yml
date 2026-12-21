@@ -1,17 +1,26 @@
 name: Build the face sign-in package
 # By hand, not on every push: it fetches Howdy from the network, checks its
-# licence and builds a PAM-carrying package, and the result should be looked at
-# before it goes into the archive. The image build never depends on it, so a
-# network failure here cannot turn the tree red.
+# licence, compiles its PAM module and builds a package, and the result should be
+# looked at before it goes into the archive. The image build never depends on it,
+# so a network failure here cannot turn the tree red.
 on: {workflow_dispatch: {}}
 permissions: {contents: read}
 jobs:
   package:
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
+      - name: Install the build tools Howdy needs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+              meson ninja-build pkg-config build-essential dpkg-dev \
+              libpam0g-dev libevdev-dev libinih-dev libinih1 \
+              curl bzip2 python3 python3-dev
+          meson --version
+          python3 --version
       - name: Build the package
         run: bash ci/build-face-unlock-package.sh
       - name: Upload it
@@ -21,4 +30,4 @@ jobs:
           name: face-unlock-package
           path: packages/moalgebry-face-unlock_*.deb
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 14

@@ -2,44 +2,51 @@
 # Package face sign-in into our archive as moalgebry-face-unlock.
 #
 # The recogniser is Howdy, which is the tool Linux actually has for this: it
-# enrols a face from an infrared camera and answers PAM challenges with it. It is
-# not in the Ubuntu archive, so it is fetched at a pinned commit here, its licence
-# is checked before anything is built from it, and the result is a package we own.
+# enrols a face from a camera and answers PAM challenges with it. It is not in the
+# Ubuntu archive, so it is fetched at a pinned tag here, its licence is checked
+# before anything is built from it, and the result is a package we own.
 #
-# Nothing installs this package unless an infrared camera is present: the welcome
-# window offers setup only when /usr/local/bin/moalgebry-ir-camera finds one, and
-# the privileged helper re-checks before it installs.
+# 3.0.2, not 2.6.1. Howdy 2.6.1 is the last release whose PAM handler is a Python
+# module, and that module is Python 2: this image carries Python 3.14 only, so a
+# 2.6.1 package installs and then cannot answer a single challenge. 3.0.2 builds a
+# real PAM module (src/pam/main.cc) with meson, which needs a compiler here and
+# nothing at runtime beyond its shared libraries.
+#
+# What this package must never do is what upstream's own postinst does: build dlib
+# with pip, download the face models, and run pam-auth-update. All three happen
+# here, at build time, and the PAM entry ships inactive: the welcome window's
+# switch is the only thing that turns face sign-in on, and the image's default is
+# a password.
+#
+# Nothing installs this package unless a camera is present: the welcome window
+# offers setup only when /usr/local/bin/moalgebry-ir-camera finds one, and the
+# privileged helper re-checks before it installs.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# 2.6.1, not the newest. Howdy 3.x is a C++ PAM module built with meson against
-# dlib, which is a compiler toolchain and a long fetch in the middle of an image
-# build; 2.6.1 is the last release whose PAM handler is a Python module, and a
-# Python module is something this image can carry without a build step. The
-# earlier version here was 3.0.0, which does not exist as a tag at all: the
-# checkout failed and the package was never built.
-version=${FACE_UNLOCK_VERSION:-2.6.1}
+version=${FACE_UNLOCK_VERSION:-3.0.2}
 # A tag, not a commit hash typed from memory: the tag is either there or the
 # checkout fails and says so, while a wrong hash would be a silent lie about what
 # was built.
 ref=${FACE_UNLOCK_REF:-v$version}
-out=packages/moalgebry-face-unlock_${version}_all.deb
+out=packages/moalgebry-face-unlock_${version}_amd64.deb
+dlib_data=/usr/share/dlib-data
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 echo "Fetching Howdy at $ref..."
-if ! git clone --quiet https://github.com/boltgolt/howdy "$work/howdy" 2>/dev/null; then
-    echo "could not fetch Howdy: the build host has no network, and this package" >&2
-    echo "needs it. It is not part of the image build for that reason." >&2
-    exit 1
-fi
-if ! git -C "$work/howdy" checkout --quiet "$ref" 2>/dev/null; then
-    echo "Howdy has no ref $ref. Tags available:" >&2
-    git -C "$work/howdy" tag --list | tail -20 >&2
-    exit 1
-fi
+git clone --quiet https://github.com/boltgolt/howdy "$work/howdy"
+git -C "$work/howdy" checkout --quiet "$ref"
 echo "Checked out $(git -C "$work/howdy" describe --tags --always)"
+source_tree="$work/howdy/howdy"
+
+built_version=$(sed -n "s/.*version: '\([^']*\)'.*/\1/p" "$source_tree/meson.build" | head -1)
+if [ "$built_version" != "$version" ]; then
+    echo "the tag $ref carries version $built_version, not $version" >&2
+    exit 1
+fi
+echo "Howdy version in the tree: $built_version"
 
 licence="$work/howdy/LICENSE"
 if ! grep -qi 'MIT License' "$licence" 2>/dev/null; then
@@ -49,107 +56,107 @@ if ! grep -qi 'MIT License' "$licence" 2>/dev/null; then
 fi
 echo "Licence checked: MIT"
 
+# The three models Howdy needs to detect, align and describe a face. Upstream's
+# postinst downloads them on the installed machine; they are shipped inside this
+# package instead, so installing it needs no network and no second step.
+echo "Fetching the face models..."
+models="$work/models"
+mkdir -p "$models"
+for model in dlib_face_recognition_resnet_model_v1.dat \
+             mmod_human_face_detector.dat \
+             shape_predictor_5_face_landmarks.dat; do
+    curl --fail --silent --show-error --location --retry 3 \
+        --output "$models/$model.bz2" \
+        "https://github.com/davisking/dlib-models/raw/master/$model.bz2"
+    bunzip2 -f "$models/$model.bz2"
+    [ -s "$models/$model" ] || { echo "model $model did not arrive" >&2; exit 1; }
+    echo "  $model $(stat -c%s "$models/$model") bytes"
+done
+
+# Howdy's own postinst is not used: this package is built with meson directly, so
+# there is no debian/rules to run it. That is the point - upstream's postinst is
+# the thing that pip-installs dlib and enables PAM.
+echo "Configuring the build..."
+meson setup "$work/build" "$source_tree" \
+    --prefix=/usr \
+    --libdir=lib/x86_64-linux-gnu \
+    --buildtype=release \
+    -Dconfig_dir=/etc/howdy \
+    -Ddlib_data_dir="$dlib_data" \
+    -Dpython_path=/usr/bin/python3 \
+    -Dinstall_pam_config=false \
+    -Dinstall_config=true >/dev/null
+echo "Building..."
+ninja -C "$work/build" >/dev/null
+
 stage="$work/stage"
-app="$stage/usr/lib/moalgebry/face"
-install -d "$app" "$stage/usr/share/doc/moalgebry-face-unlock" "$stage/DEBIAN" \
-    "$stage/usr/libexec" "$stage/etc/pam.d" "$stage/usr/share/polkit-1/actions"
-cp -r "$work/howdy"/. "$app"/
-rm -rf "$app/.git"
+DESTDIR="$stage" ninja -C "$work/build" install >/dev/null
+echo "Installed into the staging tree"
+
+pam_module=$(find "$stage" -name 'pam_howdy.so' | head -1)
+if [ -z "$pam_module" ]; then
+    echo "the build produced no pam_howdy.so" >&2
+    find "$stage" -name '*.so*' >&2
+    exit 1
+fi
+echo "PAM module: ${pam_module#$stage}"
+
+install -d "$stage$dlib_data" "$stage/etc/pam.d" "$stage/DEBIAN" \
+    "$stage/usr/share/doc/moalgebry-face-unlock"
+cp "$models"/*.dat "$stage$dlib_data/"
 install -m 0644 "$licence" "$stage/usr/share/doc/moalgebry-face-unlock/copyright"
 
-# What the package needs is discovered, not assumed: the CLI and the PAM handler
-# pam_python is pointed at. If either is not where this script looks, it stops and
-# says what it found instead of shipping a package that cannot work.
-cli=$(find "$app" -maxdepth 3 -name 'cli.py' | head -1)
-pam_py=$(find "$app" -maxdepth 4 -name 'pam.py' | head -1)
-if [ -z "$cli" ] || [ -z "$pam_py" ]; then
-    echo "Could not find howdy's CLI or its PAM handler in the fetched tree." >&2
-    echo "cli: ${cli:-none}  pam.py: ${pam_py:-none}" >&2
-    find "$app" -maxdepth 3 -type f -name '*.py' | head -20 >&2
-    exit 1
-fi
-echo "CLI: $cli"
-echo "PAM handler: $pam_py"
-install -d "$stage/usr/bin"
-# Howdy's own packaging points /usr/local/bin/howdy at its cli.py; the path here is
-# ours, so the link is written here rather than inherited.
-cat > "$stage/usr/bin/howdy" <<'WRAPPER'
-#!/bin/sh
-# Howdy's command line, from where this package puts it.
-exec python3 /usr/lib/moalgebry/face/cli.py "$@"
-WRAPPER
-chmod 0755 "$stage/usr/bin/howdy"
-echo "cli: ${cli#$app/}"
+# The entry exists but nothing includes it: an image that shipped this active
+# would be an image whose login can be opened by a photograph on a machine with a
+# colour camera. The welcome window's switch adds the include, after the camera
+# has been checked.
+cat > "$stage/etc/pam.d/moalgebry-face" <<'PAM'
+# Face sign-in. Inactive until a service includes this file, which the welcome
+# window does only on a machine whose camera it found and the user switched on.
+auth    sufficient      pam_howdy.so
+PAM
 
-# The PAM module is Howdy's own Python PAM handler, driven through pam_python. The
-# handler is written into the entry after it has been found: the previous version
-# ran its substitution before the file existed, so the entry always named a path
-# that was never corrected.
-install -d "$stage/etc/pam.d"
-{
-    echo "# Face sign-in, tried before the password and only when a camera answered."
-    printf 'auth    sufficient      pam_python.so /usr/lib/moalgebry/face/%s\n' "${pam_py#$app/}"
-} > "$stage/etc/pam.d/moalgebry-face"
-grep -q 'pam_python.so' "$stage/etc/pam.d/moalgebry-face" || {
-    echo "the PAM entry does not point at pam_python" >&2
-    exit 1
-}
-
-cat > "$stage/usr/libexec/moalgebry-face-enrol" <<'ENROL'
-#!/bin/sh
-# Enrolment is the user's own: it writes that user's face model, so it runs as
-# them, with the camera path and the model directory from the package's config.
-set -eu
-# The account is the one that asked, and pkexec is the only thing that knows it:
-# it runs this as root and puts the caller's uid in PKEXEC_UID. SUDO_USER is not set
-# under pkexec, and id -un here answers root, which would enrol a face for root.
-user=""
-if [ -n "${PKEXEC_UID:-}" ]; then
-    user=$(getent passwd "$PKEXEC_UID" | cut -d: -f1)
-fi
-if [ -z "$user" ]; then
-    echo "no caller in PKEXEC_UID: enrolment has to run from the user's own session" >&2
-    exit 1
-fi
-exec /usr/bin/howdy add "$user"
-ENROL
-chmod 0755 "$stage/usr/libexec/moalgebry-face-enrol"
+# The shared libraries the module actually needs, read from the module rather than
+# listed from memory: a missing library here is a login that fails to load PAM.
+deps="python3, python3-opencv, python3-numpy, python3-dlib, v4l-utils, python3-pil"
+libs=$(ldd "$pam_module" | awk '{print $3}' | grep '^/' | sort -u)
+for lib in $libs; do
+    pkg=$(dpkg -S "$lib" 2>/dev/null | head -1 | cut -d: -f1 || true)
+    [ -n "$pkg" ] || continue
+    case ",$deps," in *",$pkg,"*) continue;; esac
+    deps="$deps, $pkg"
+done
+echo "Depends: $deps"
 
 cat > "$stage/DEBIAN/control" <<CONTROL
 Package: moalgebry-face-unlock
 Version: $version
-Architecture: all
+Architecture: amd64
 Maintainer: Moalgebry OS maintainers
 Section: admin
 Priority: optional
-Depends: python3, python3-opencv, python3-numpy, libpam-python, v4l-utils, python3-dlib-data | python3-dlib, python3-pil
+Depends: $deps
 Description: Face sign-in for Moalgebry, built on Howdy
- Howdy $version (MIT) packaged for Moalgebry, with the PAM entry and the
- enrolment helper this image expects. It is installed only on a machine whose
- infrared camera the welcome window found, and it does nothing on a machine
- without one.
+ Howdy $version (MIT) packaged for Moalgebry, with its PAM module, the face
+ models it needs and the enrolment helper this image expects. It ships inactive:
+ face sign-in is switched on from the welcome window, on a machine whose camera
+ that window found, and a failed or missing face falls through to the password.
 CONTROL
 
-# PAM is only touched on a machine that has a camera: the package refuses to
-# configure itself without one, so an installed-by-mistake package cannot lock
-# anyone out of their own login.
+# No pip, no downloads, no pam-auth-update: everything the package needs is inside
+# it, and nothing here touches the PAM stack.
 cat > "$stage/DEBIAN/postinst" <<'POSTINST'
 #!/bin/sh
 set -e
-if ! /usr/local/bin/moalgebry-ir-camera >/dev/null 2>&1; then
-    echo "No IR camera on this machine: face sign-in stays inactive."
-    exit 0
-fi
-for service in gdm-password polkit-1 sudo; do
-    [ -f "/etc/pam.d/$service" ] || continue
-    grep -q 'moalgebry-face' "/etc/pam.d/$service" && continue
-    # Before the password line, and never required: a face that does not match
-    # falls through to the password exactly as before.
-    sed -i '0,/^auth/s//auth    include       moalgebry-face\nauth/' "/etc/pam.d/$service"
-done
+# The models live in the package; the directory Howdy writes its own models to is
+# per user and created on enrolment.
+install -d -m 0755 /etc/howdy
+exit 0
 POSTINST
 chmod 0755 "$stage/DEBIAN/postinst"
 
+# Removing the package must not leave a login that points at a module that is no
+# longer there.
 cat > "$stage/DEBIAN/prerm" <<'PRERM'
 #!/bin/sh
 set -e
@@ -160,12 +167,24 @@ done
 PRERM
 chmod 0755 "$stage/DEBIAN/prerm"
 
-dpkg-deb --root-owner-group --build "$stage" "$out"
+dpkg-deb --root-owner-group --build "$stage" "$out" >/dev/null
+
 # A package is not built until its own contents say so.
-for path in usr/bin/howdy etc/pam.d/moalgebry-face usr/libexec/moalgebry-face-enrol; do
-    dpkg-deb --contents "$out" | grep -q "\./$path" || {
+for path in usr/lib/x86_64-linux-gnu/security/pam_howdy.so \
+            etc/pam.d/moalgebry-face \
+            "$dlib_data/dlib_face_recognition_resnet_model_v1.dat" \
+            "$dlib_data/shape_predictor_5_face_landmarks.dat" \
+            "$dlib_data/mmod_human_face_detector.dat" \
+            etc/howdy/config.ini; do
+    dpkg-deb --contents "$out" | grep -q "\./${path#/}$" || {
         echo "the package is missing $path" >&2
+        dpkg-deb --contents "$out" >&2
         exit 1
     }
 done
-echo "built $out"
+# The one thing that must NOT be in it: an active PAM entry.
+if dpkg-deb --contents "$out" | grep -q 'pam-configs'; then
+    echo "the package carries a pam-config, which would activate face sign-in at install" >&2
+    exit 1
+fi
+echo "built $out ($(stat -c%s "$out") bytes)"
