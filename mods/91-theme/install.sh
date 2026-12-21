@@ -579,6 +579,22 @@ while [ "$tries" -lt 180 ]; do
         seed_now_end=$(date +%s%N)
         echo "seed wait when already seeded: $(( (seed_now_end - seed_now_start) / 1000000 ))ms"
         echo "--- end snapd seed ---"
+        # The device units that take longest, with the facts needed to judge them:
+        # what the device is, when it appeared, and which units wait on it. A device
+        # unit is ready when udev has processed it, so the name, the filesystem and
+        # the sysfs path decide whether the wait is about this disk, the swap
+        # partition or the virtual hardware it sits on.
+        echo "--- device triage ---"
+        echo "block devices: $(lsblk -rno NAME,SIZE,FSTYPE,LABEL,PARTLABEL 2>/dev/null | tr '\n' '|' | head -c 400)"
+        for dev_unit in dev-vda3.device dev-vda2.device dev-rfkill.device; do
+            printf '%s: sysfs=%s active_enter=%s\n' "$dev_unit" \
+                "$(systemctl show -p SysfsPath --value "$dev_unit" 2>/dev/null)" \
+                "$(systemctl show -p ActiveEnterTimestampMonotonic --value "$dev_unit" 2>/dev/null)"
+            printf '  wanted_by: %s\n' "$(systemctl show -p WantedBy -p RequiredBy --value "$dev_unit" 2>/dev/null | tr '\n' ' ')"
+        done
+        echo "critical chain for dev-vda3.device:"
+        timeout 15 systemd-analyze critical-chain dev-vda3.device 2>&1 | sed 's/^/  /' | head -12
+        echo "--- end device triage ---"
         echo "=== end ci-boot-timing ==="
         measured=yes
     fi
