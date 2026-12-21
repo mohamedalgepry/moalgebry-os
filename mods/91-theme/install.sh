@@ -557,6 +557,28 @@ while [ "$tries" -lt 180 ]; do
             printf '  before: %s\n' "$(systemctl show -p Before --value "$unit" 2>/dev/null | tr ' ' '\n' | grep -E 'multi-user|graphical|plymouth|basic' | tr '\n' ' ')"
         done
         echo "--- end unit facts ---"
+        # What the next boot will pay for snap seeding. Seeding happens once in the
+        # life of an installed system, so the number that matters to a person is the
+        # cost of the wait once it is already done: timed here directly instead of
+        # assuming it is zero.
+        echo "--- snapd seed ---"
+        if [ -f /var/lib/snapd/seed/.done ]; then
+            echo "seed done file: yes"
+        else
+            echo "seed done file: no"
+        fi
+        seed_start=$(systemctl show -p ExecMainStartTimestampMonotonic --value snapd.seeded.service 2>/dev/null || true)
+        seed_end=$(systemctl show -p ExecMainExitTimestampMonotonic --value snapd.seeded.service 2>/dev/null || true)
+        if [ -n "$seed_start" ] && [ -n "$seed_end" ] && [ "$seed_end" -gt "$seed_start" ] 2>/dev/null; then
+            echo "seed wait this boot: $(( (seed_end - seed_start) / 1000 ))ms"
+        else
+            echo "seed wait this boot: unknown"
+        fi
+        seed_now_start=$(date +%s%N)
+        timeout 30 snap wait system seed.loaded >/dev/null 2>&1 || true
+        seed_now_end=$(date +%s%N)
+        echo "seed wait when already seeded: $(( (seed_now_end - seed_now_start) / 1000000 ))ms"
+        echo "--- end snapd seed ---"
         echo "=== end ci-boot-timing ==="
         measured=yes
     fi
