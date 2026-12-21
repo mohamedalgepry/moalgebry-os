@@ -1,12 +1,43 @@
 name: Build the face sign-in package
-# By hand, not on every push: it fetches Howdy from the network, checks its
-# licence, compiles its PAM module and builds a package, and the result should be
-# looked at before it goes into the archive. The image build never depends on it,
-# so a network failure here cannot turn the tree red.
+# By hand, not on every push: it fetches Howdy and dlib from the network, compiles
+# both, and builds packages whose contents should be looked at before they go into
+# the archive. The image build never depends on them, so a failure here cannot
+# turn the tree red.
+#
+# dlib is built here as well as in dlib-package.yml, because that workflow exists
+# only on this branch and GitHub will not dispatch a workflow that is not on the
+# default branch. Both jobs run on 26.04 on purpose: the bindings are compiled
+# against the Python the image runs, and a build on another minor version would
+# install and then fail to import.
 on: {workflow_dispatch: {}}
 permissions: {contents: read}
 jobs:
-  package:
+  dlib:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - name: Install the build tools dlib needs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+              python3 python3-pip python3-dev cmake build-essential pkg-config \
+              libopenblas-dev libgomp1 dpkg-dev
+          python3 --version
+      - name: Build python3-dlib
+        run: bash ci/build-dlib-package.sh
+      - name: Upload it
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dlib-package
+          path: packages/python3-dlib_*.deb
+          if-no-files-found: warn
+          retention-days: 14
+
+  face:
+    needs: dlib
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     steps:
