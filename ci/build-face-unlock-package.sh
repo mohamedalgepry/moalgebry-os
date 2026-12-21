@@ -121,14 +121,22 @@ PAM
 
 # The shared libraries the module actually needs, read from the module rather than
 # listed from memory: a missing library here is a login that fails to load PAM.
-deps="python3, python3-opencv, python3-numpy, python3-dlib, v4l-utils, python3-pil"
+declare -A seen=()
+dep_list=()
+for pkg in python3 python3-opencv python3-numpy python3-dlib v4l-utils python3-pil; do
+    [ -n "${seen[$pkg]:-}" ] && continue
+    seen[$pkg]=1
+    dep_list+=("$pkg")
+done
 libs=$(ldd "$pam_module" | awk '{print $3}' | grep '^/' | sort -u)
 for lib in $libs; do
     pkg=$(dpkg -S "$lib" 2>/dev/null | head -1 | cut -d: -f1 || true)
     [ -n "$pkg" ] || continue
-    case ",$deps," in *",$pkg,"*) continue;; esac
-    deps="$deps, $pkg"
+    [ -n "${seen[$pkg]:-}" ] && continue
+    seen[$pkg]=1
+    dep_list+=("$pkg")
 done
+deps=$(IFS=,; echo "${dep_list[*]}" | sed 's/,/, /g')
 echo "Depends: $deps"
 
 cat > "$stage/DEBIAN/control" <<CONTROL
@@ -170,7 +178,15 @@ done
 PRERM
 chmod 0755 "$stage/DEBIAN/prerm"
 
-dpkg-deb --root-owner-group --build "$stage" "$out" >/dev/null
+# Built beside the staging tree and moved into place: a dpkg-deb that fails while
+# writing leaves a truncated archive behind, and a truncated archive in packages/
+# is a package the archive would publish. The disk is printed because the first
+# run of this failed with a truncated archive and nothing said why.
+df -h . | tail -1
+dpkg-deb --root-owner-group --build "$stage" "$work/out.deb"
+df -h . | tail -1
+mkdir -p "$(dirname "$out")"
+mv "$work/out.deb" "$out"
 
 # A package is not built until its own contents say so.
 for path in usr/lib/x86_64-linux-gnu/security/pam_howdy.so \
