@@ -189,21 +189,31 @@ mkdir -p "$(dirname "$out")"
 mv "$work/out.deb" "$out"
 
 # A package is not built until its own contents say so.
+# The listing is read once into a variable and matched with a shell pattern. A
+# `dpkg-deb --contents | grep -q` pipeline looks right and is not: grep -q exits on
+# the first match, dpkg-deb is killed by SIGPIPE, and with pipefail the pipeline
+# reports failure for a package that does contain the file.
+contents=$(dpkg-deb --contents "$out")
 for path in usr/lib/x86_64-linux-gnu/security/pam_howdy.so \
             etc/pam.d/moalgebry-face \
             "$dlib_data/dlib_face_recognition_resnet_model_v1.dat" \
             "$dlib_data/shape_predictor_5_face_landmarks.dat" \
             "$dlib_data/mmod_human_face_detector.dat" \
             etc/howdy/config.ini; do
-    dpkg-deb --contents "$out" | grep -q "\./${path#/}$" || {
-        echo "the package is missing $path" >&2
-        dpkg-deb --contents "$out" >&2
-        exit 1
-    }
+    case "$contents" in
+        *"./${path#/}") ;;
+        *)
+            echo "the package is missing $path" >&2
+            printf '%s\n' "$contents" >&2
+            exit 1
+            ;;
+    esac
 done
 # The one thing that must NOT be in it: an active PAM entry.
-if dpkg-deb --contents "$out" | grep -q 'pam-configs'; then
+case "$contents" in
+*'pam-configs'*)
     echo "the package carries a pam-config, which would activate face sign-in at install" >&2
     exit 1
-fi
+    ;;
+esac
 echo "built $out ($(stat -c%s "$out") bytes)"
