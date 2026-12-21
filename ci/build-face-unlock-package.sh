@@ -41,7 +41,10 @@ git -C "$work/howdy" checkout --quiet "$ref"
 echo "Checked out $(git -C "$work/howdy" describe --tags --always)"
 source_tree="$work/howdy/howdy"
 
-built_version=$(sed -n "s/.*version: '\([^']*\)'.*/\1/p" "$source_tree/meson.build" | head -1)
+# The project line carries two versions: the project's own and the minimum meson.
+# A greedy match on "version:" took the meson one and the build stopped claiming the
+# tag carried ">= 0.61.0". The first version with a plain number is the project's.
+built_version=$(grep -o "version: '[0-9][0-9.]*'" "$source_tree/meson.build" | head -1 | cut -d"'" -f2)
 if [ "$built_version" != "$version" ]; then
     echo "the tag $ref carries version $built_version, not $version" >&2
     exit 1
