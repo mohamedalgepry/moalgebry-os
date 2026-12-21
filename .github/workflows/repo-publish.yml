@@ -1,11 +1,24 @@
 name: Publish the package archive
-# By hand. It rebuilds the signed index from packages/ and commits it, so the
-# packages in this repository are the packages an image can install.
+# Runs when a package lands, and by hand. It rebuilds the signed index from
+# packages/ and commits it, so the packages in this repository are the packages an
+# image can install.
 #
 # Signing is not optional here: the image's apt source is `signed-by=<keyring>`, so
 # an unsigned index is a repository every install would refuse. The job fails rather
 # than commit one.
-on: {workflow_dispatch: {}}
+#
+# No publish loop, for two separate reasons. The push filter names only .deb files
+# and this script, and the commit this job makes changes repo/ (the index) and
+# never a .deb, so it does not match the filter. And that commit carries [skip ci],
+# which tells GitHub not to start any workflow for it - the index commit must not
+# spend four two-hour image runs either.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [ubuntu-base]
+    paths:
+      - 'packages/**.deb'
+      - 'ci/build-repo.sh'
 permissions: {contents: write}
 jobs:
   publish:
@@ -39,5 +52,5 @@ jobs:
             echo "nothing changed"
             exit 0
           fi
-          git commit -m "archive: publish $(ls packages/*.deb | wc -l) packages"
+          git commit -m "archive: publish $(ls packages/*.deb | wc -l) packages [skip ci]"
           git push
