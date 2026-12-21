@@ -138,7 +138,11 @@ export TARGET_ARCH="${TARGET_ARCH:-$(dpkg --print-architecture)}"
 # the base and security updates; our repository only ever carries our packages.
 # A value already in the environment wins: this file supplies the default, and a
 # plain assignment here silently threw away every setting the workflow passed in.
-export MOALGEBRY_REPO_URL="${MOALGEBRY_REPO_URL:-}"
+# The repository that carries our own packages. It has a default so that `make`
+# on any machine produces an image wired to our archive, without anyone having to
+# know a variable exists. The CI, or a builder pointing at a staging archive, can
+# still override it from the environment.
+export MOALGEBRY_REPO_URL="${MOALGEBRY_REPO_URL:-https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo}"
 export MOALGEBRY_REPO_SUITE="stable"
 export MOALGEBRY_REPO_KEY_URL="${MOALGEBRY_REPO_KEY_URL:-}"
 

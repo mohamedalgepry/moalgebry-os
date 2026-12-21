@@ -14,7 +14,8 @@ fi
 # before the mods run. With MOALGEBRY_REPO_URL empty the image is built with no
 # repository of ours at all, which is the honest state until one exists.
 if [[ -z "${MOALGEBRY_REPO_URL:-}" ]]; then
-    print_warn "NO MOALGEBRY REPOSITORY CONFIGURED: this image installs our packages from the copies in the tree, not from our archive."
+    print_warn "NO MOALGEBRY REPOSITORY CONFIGURED: MOALGEBRY_REPO_URL was set to an empty value, so this image gets no moalgebry apt source and installs our packages from the copies in the tree only."
+    print_warn "Unset it to use the default archive, or set it to the archive you want."
     exit 0
 fi
 
@@ -42,6 +43,7 @@ printf 'deb [signed-by=%s] %s %s %s\n' \
     "$keyring" "$MOALGEBRY_REPO_URL" "${MOALGEBRY_REPO_SUITE:-stable}" main \
     > /etc/apt/sources.list.d/moalgebry.list
 judge "Write the moalgebry apt source"
+print_ok "moalgebry source line: $(cat /etc/apt/sources.list.d/moalgebry.list)"
 
 # Pin only the names we own to our repository, and nothing else. Ubuntu keeps
 # the default priority for every other package, so a stale copy of an Ubuntu
