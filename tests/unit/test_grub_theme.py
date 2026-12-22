@@ -209,7 +209,7 @@ class HyperfluentVisualTests(unittest.TestCase):
         generated = render_live_grub("en_US|English|UTC|us")
         self.assertNotEqual(0, generated.returncode)
         self.assertEqual("", generated.stdout)
-        self.assertIn("exactly 29 entries", generated.stderr)
+        self.assertIn("exactly 30 entries", generated.stderr)
 
 
 if __name__ == "__main__":

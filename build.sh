@@ -193,8 +193,8 @@ function mount_folders() {
     # The look and the colour scheme are build inputs, and a chroot does not
     # inherit this shell either: without this file a light build or the Mac-shaped
     # look was asked for and silently not built.
-    printf 'MOALGEBRY_COLOR_SCHEME=%s\nMOALGEBRY_LOOK=%s\n' \
-        "${MOALGEBRY_COLOR_SCHEME:-prefer-dark}" "${MOALGEBRY_LOOK:-}" \
+    printf 'MOALGEBRY_COLOR_SCHEME=%s\nMOALGEBRY_LOOK=%s\nMOALGEBRY_CI_LANGUAGE=%s\n' \
+        "${MOALGEBRY_COLOR_SCHEME:-prefer-dark}" "${MOALGEBRY_LOOK:-}" "${MOALGEBRY_CI_LANGUAGE:-}" \
         > /tmp/moalgebry-build.env
     sudo cp /tmp/moalgebry-build.env new_building_os/root/moalgebry-build.env
     # Said out loud, because an empty value here looked exactly like a build that
@@ -436,8 +436,8 @@ function generate_live_grub_config() {
         initrd  /LiveOS/initrd
     }"
     done <<< "$SUPPORTED_LIVE_REGIONS"
-    if ((region_count != 29)); then
-        printf 'Live regional policy must contain exactly 29 entries\n' >&2
+    if ((region_count != 30)); then
+        printf 'Live regional policy must contain exactly 30 entries\n' >&2
         return 1
     fi
 
