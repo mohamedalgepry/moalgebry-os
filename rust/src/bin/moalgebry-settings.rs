@@ -78,6 +78,35 @@ fn appearance_page() -> adw::PreferencesPage {
         }
     });
     group.add(&row);
+
+    let schemes = ["prefer-dark", "prefer-light", "default"];
+    let scheme_names = [
+        tr("Dark", "غامق"),
+        tr("Light", "فاتح"),
+        tr("Follow the system", "زي النظام"),
+    ];
+    let scheme_row = adw::ComboRow::builder()
+        .title(tr("Colour scheme", "نظام الألوان"))
+        .model(&gtk::StringList::new(&scheme_names))
+        .build();
+    if let Some(index) = schemes
+        .iter()
+        .position(|scheme| *scheme == look::scheme())
+    {
+        scheme_row.set_selected(index as u32);
+    }
+    let scheme_row_for_signal = scheme_row.clone();
+    scheme_row.connect_selected_notify(move |row| {
+        let index = row.selected() as usize;
+        if let Some(scheme) = schemes.get(index) {
+            if let Err(reason) = look::set_scheme(scheme) {
+                eprintln!("moalgebry-settings: {reason}");
+                scheme_row_for_signal.set_subtitle(&reason);
+            }
+        }
+    });
+    group.add(&scheme_row);
+
     page.add(&group);
     page
 }

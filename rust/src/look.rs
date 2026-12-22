@@ -209,6 +209,21 @@ pub fn current() -> Option<&'static Look> {
     LOOKS.iter().find(|look| look.icons == icons)
 }
 
+/// The colour scheme on its own, which the appearance page offers next to the
+/// look: a person may want the Windows-shaped panel in the light scheme.
+pub fn scheme() -> String {
+    settings(INTERFACE_SCHEMA)
+        .map(|settings| settings.string("color-scheme").to_string())
+        .unwrap_or_else(|_| "default".to_string())
+}
+
+pub fn set_scheme(scheme: &str) -> Result<(), String> {
+    match scheme {
+        "prefer-dark" | "prefer-light" | "default" => set(INTERFACE_SCHEMA, "color-scheme", scheme),
+        other => Err(format!("there is no colour scheme called {other}")),
+    }
+}
+
 /// Set the whole look. Returns the reason it failed, in words a person can act
 /// on, rather than a silent no-op.
 pub fn apply(id: &str) -> Result<&'static Look, String> {
