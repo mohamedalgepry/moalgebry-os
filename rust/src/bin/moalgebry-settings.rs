@@ -296,6 +296,123 @@ fn memory_page() -> adw::PreferencesPage {
     page
 }
 
+/// What the battery says about itself, read from the kernel's own files.
+///
+/// Nothing here is asked of a helper: these are readable files, and a page that
+/// shows a number has to read the number rather than carry a copy of it.
+struct Battery {
+    percent: Option<u32>,
+    status: String,
+    cycles: Option<u32>,
+    /// Energy the battery holds when full, in microwatt-hours.
+    full: Option<u64>,
+    /// What it held when it was new, from the same units.
+    design: Option<u64>,
+}
+
+fn read_number(path: &str) -> Option<u64> {
+    std::fs::read_to_string(path).ok()?.trim().parse::<u64>().ok()
+}
+
+fn battery() -> Option<Battery> {
+    let base = std::path::Path::new("/sys/class/power_supply/BAT0");
+    if !base.is_dir() {
+        return None;
+    }
+    let status = std::fs::read_to_string(base.join("status"))
+        .map(|text| text.trim().to_string())
+        .unwrap_or_default();
+    Some(Battery {
+        percent: read_number("/sys/class/power_supply/BAT0/capacity").map(|value| value as u32),
+        status,
+        cycles: read_number("/sys/class/power_supply/BAT0/cycle_count").map(|value| value as u32),
+        full: read_number("/sys/class/power_supply/BAT0/energy_full"),
+        design: read_number("/sys/class/power_supply/BAT0/energy_full_design"),
+    })
+}
+
+fn battery_status_word(status: &str) -> &'static str {
+    match status {
+        "Charging" => tr("Charging", "بتتشحن"),
+        "Discharging" => tr("On battery", "على البطارية"),
+        "Full" => tr("Full", "مشحونة بالكامل"),
+        "Not charging" => tr("Plugged in, not charging", "موصولة، مش بتتشحن"),
+        _ => tr("Unknown", "غير معروف"),
+    }
+}
+
+/// The battery page, or nothing at all: a machine with no battery gets no page
+/// about a battery. That is the same rule the welcome window follows for its
+/// fingerprint and face rows.
+fn battery_page() -> Option<adw::PreferencesPage> {
+    let battery = battery()?;
+    let page = adw::PreferencesPage::builder()
+        .title(tr("Battery", "البطارية"))
+        .icon_name("battery-good-symbolic")
+        .build();
+    let group = adw::PreferencesGroup::builder()
+        .title(tr("Right now", "دلوقتي"))
+        .build();
+
+    let charge = match battery.percent {
+        Some(percent) => format!("{percent}%"),
+        None => tr("not reported", "مش مذكورة").to_string(),
+    };
+    let charge_text = format!("{charge} · {}", battery_status_word(&battery.status));
+    let charge_row = adw::ActionRow::builder()
+        .title(tr("Charge", "الشحن"))
+        .subtitle(&charge_text)
+        .build();
+    group.add(&charge_row);
+
+    let wear_row = adw::ActionRow::builder()
+        .title(tr("Wear", "الاستهلاك"))
+        .build();
+    match (battery.full, battery.design) {
+        // Wear is what the battery has lost, not what it has left: 80% of the
+        // original capacity is 20% wear, and calling that "80% health" in one
+        // place and "20%" in another is how a person stops trusting the number.
+        (Some(full), Some(design)) if design > 0 => {
+            let wear = 100u64.saturating_sub(full.saturating_mul(100) / design);
+            let left = 100u64.saturating_sub(wear);
+            wear_row.set_subtitle(&format!(
+                "{} · {}% {}",
+                tr(&format!("{wear}% lost"), &format!("{wear}% ضاعت")),
+                left,
+                tr("of the original capacity left", "من السعة الأصلية فاضلة"),
+            ));
+        }
+        _ => wear_row.set_subtitle(tr(
+            "this battery does not report its original capacity",
+            "البطارية دي مش بتقول سعتها الأصلية",
+        )),
+    }
+    group.add(&wear_row);
+
+    let cycles_text = match battery.cycles {
+        Some(count) => count.to_string(),
+        None => tr("not reported", "مش مذكورة").to_string(),
+    };
+    let cycles_row = adw::ActionRow::builder()
+        .title(tr("Charge cycles", "دورات الشحن"))
+        .subtitle(&cycles_text)
+        .build();
+    group.add(&cycles_row);
+
+    let note = adw::ActionRow::builder()
+        .title(tr("Where this comes from", "الأرقام دي منين"))
+        .subtitle(tr(
+            "Read from the battery itself, through the kernel, every time this page opens.",
+            "مقروءة من البطارية نفسها عن طريق الكيرنل، كل مرة الصفحة دي تفتح.",
+        ))
+        .build();
+    note.set_activatable(false);
+    group.add(&note);
+
+    page.add(&group);
+    Some(page)
+}
+
 fn build_window(app: &adw::Application) {
     let window = adw::PreferencesWindow::builder()
         .application(app)
@@ -306,6 +423,9 @@ fn build_window(app: &adw::Application) {
         .build();
     window.add(&appearance_page());
     window.add(&memory_page());
+    if let Some(page) = battery_page() {
+        window.add(&page);
+    }
     window.present();
 }
 
