@@ -179,6 +179,9 @@ SHELL_SCHEMA = "org.gnome.shell"
 DASH_TO_PANEL = "dash-to-panel@jderose9.github.com"
 ARCMENU = "arcmenu@arcmenu.com"
 DOCK = "ubuntu-dock@ubuntu.com"
+# The dock that can hide. The image ships it for this look alone, because the
+# dock above has no autohide key at all.
+DASH_TO_DOCK = "dash-to-dock@micxgx.gmail.com"
 DOCK_SCHEMA = "org.gnome.shell.extensions.dash-to-dock"
 
 
@@ -715,8 +718,12 @@ class WelcomeWindow(Adw.ApplicationWindow):
             # two extensions that draw the Windows-shaped desktop are turned off,
             # because a look that left the other one's panel running would be two
             # desktops at once.
-            set_extensions(enable=[DOCK], disable=[DASH_TO_PANEL, ARCMENU])
+            set_extensions(enable=[DASH_TO_DOCK], disable=[DOCK, DASH_TO_PANEL, ARCMENU])
             gset(DOCK_SCHEMA, "dock-position", "'BOTTOM'")
+            # Hidden until the pointer comes near it, which is the whole reason this
+            # look carries the extension rather than the image's own dock.
+            gset(DOCK_SCHEMA, "autohide", "true")
+            gset(DOCK_SCHEMA, "autohide-in-fullscreen", "true")
             # Running applications only: the pinned list belongs to the panel
             # looks, where it is drawn in the panel. It is remembered first and put
             # back on the way out.
@@ -726,7 +733,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
             # Back to the Windows-shaped desktop, in the other direction: the dock
             # goes and the panel and menu come back, so switching either way leaves
             # exactly one desktop behind.
-            set_extensions(enable=[DASH_TO_PANEL, ARCMENU], disable=[DOCK])
+            set_extensions(enable=[DASH_TO_PANEL, ARCMENU], disable=[DOCK, DASH_TO_DOCK])
             restore_favourites()
             gset("org.gnome.shell.extensions.dash-to-panel", "panel-position", "'BOTTOM'")
             gset("org.gnome.shell.extensions.dash-to-panel", "panel-element-positions",

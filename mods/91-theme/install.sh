@@ -28,6 +28,10 @@ theme_packages=(
     # any other package, and the welcome window's list has all three looks.
     moalgebry-icons-win11
     moalgebry-icons-win10
+    # The dock that can hide. Installed always, enabled only by the Mac-shaped
+    # look: the image's own dock has no autohide key, so the look that needs one
+    # brings its own.
+    moalgebry-dash-to-dock
     # Fluent is the default; Flat is the second option, installed so it can be
     # picked without a download, and it inherits from Fluent.
     moalgebry-icons-fluent
@@ -197,6 +201,7 @@ accent-color='teal'
 # the reverse. The welcome window switches between them per user; this is only the
 # default the image starts with.
 disabled-extensions=[${MOALGEBRY_SHELL_DISABLED:-'ubuntu-dock@ubuntu.com'}]
+${MOALGEBRY_SHELL_ENABLED_LINE:-}
 # The Mac-shaped dock holds what is running, not a row of pinned applications:
 # those belong to the panel looks, which draw them in the panel. Empty here so the
 # dock is dynamic from the first session; the welcome window puts a person's own
@@ -205,6 +210,8 @@ favorite-apps=${MOALGEBRY_FAVOURITES:-['firefox_firefox.desktop']}
 
 [org/gnome/shell/extensions/dash-to-dock]
 dock-position='BOTTOM'
+autohide=${MOALGEBRY_DOCK_AUTOHIDE:-false}
+autohide-in-fullscreen=${MOALGEBRY_DOCK_AUTOHIDE:-false}'
 
 [org/gnome/shell/extensions/dash-to-panel]
 # Dash to Panel announces itself with "Dash to Panel has been updated!" whenever

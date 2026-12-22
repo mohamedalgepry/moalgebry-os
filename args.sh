@@ -169,8 +169,16 @@ if [ "${MOALGEBRY_LOOK}" = "mac" ]; then
     export MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED:-'dash-to-panel@jderose9.github.com', 'arcmenu@arcmenu.com'}"
     export MOALGEBRY_ICON_THEME="Adwaita"
     export MOALGEBRY_FAVOURITES="[]"
+    # Both docks are named: the image's own dock is off because it cannot hide, and
+    # the one that can is on.
+    export MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED:-'ubuntu-dock@ubuntu.com', 'dash-to-panel@jderose9.github.com', 'arcmenu@arcmenu.com'}"
+    export MOALGEBRY_SHELL_ENABLED="${MOALGEBRY_SHELL_ENABLED:-'dash-to-dock@micxgx.gmail.com'}"
+    export MOALGEBRY_SHELL_ENABLED_LINE="enabled-extensions=[${MOALGEBRY_SHELL_ENABLED}]"
+    export MOALGEBRY_DOCK_AUTOHIDE="${MOALGEBRY_DOCK_AUTOHIDE:-true}"
 else
     export MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED:-'ubuntu-dock@ubuntu.com'}"
+    export MOALGEBRY_SHELL_ENABLED_LINE="${MOALGEBRY_SHELL_ENABLED_LINE:-}"
+    export MOALGEBRY_DOCK_AUTOHIDE="${MOALGEBRY_DOCK_AUTOHIDE:-false}"
 fi
 
 # The build switches the workflows set. Same rule: an environment value wins.
