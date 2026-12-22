@@ -74,6 +74,12 @@ GRUB_THEME="/boot/grub/themes/moalgebry/theme.txt"
 GRUB_TIMEOUT=0
 GRUB_TIMEOUT_STYLE=hidden
 GRUB_RECORDFAIL_TIMEOUT=5
+# The menu is drawn at a size it was designed at, and falls back through the sizes a
+# screen is likely to have rather than to whatever the firmware picked. gfxpayload=keep
+# hands the same mode to the kernel, so the splash is not a different resolution from
+# the menu that came before it.
+GRUB_GFXMODE=1920x1080,1280x720,auto
+GRUB_GFXPAYLOAD_LINUX=keep
 GRUBDEFAULTS
 
 # GRUB can only draw text in a font it has loaded, and a theme that names a font
