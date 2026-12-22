@@ -21,11 +21,15 @@ theme_packages=(
     # user-theme extension, which apt brings in with it, and desktop-defaults
     # enables that extension so the stylesheet is actually applied.
     moalgebry-shell-theme
-    # Win10 and Win11 icon sets reproduce Microsoft's designs and have no licence
-    # for us to give them away, so they are not installed and not published.
+    # The two Windows-shaped sets used to be left out because the plan was to
+    # reproduce Microsoft's artwork, which we have no licence to give away. They
+    # are drawn for this image instead - every glyph is a shape our own build
+    # script draws, on a tile it draws - so they are installed and published like
+    # any other package, and the welcome window's list has all three looks.
+    moalgebry-icons-win11
+    moalgebry-icons-win10
     # Fluent is the default; Flat is the second option, installed so it can be
-    # picked without a download, and it inherits from Fluent rather than from
-    # either Windows set.
+    # picked without a download, and it inherits from Fluent.
     moalgebry-icons-fluent
     # The alternative icon set he picked, so the choice in Settings and in the
     # welcome window is real rather than a dropdown entry that falls back.
