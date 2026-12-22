@@ -177,7 +177,18 @@ export MOALGEBRY_FAVOURITES="@as []"
     export MOALGEBRY_SHELL_ENABLED="${MOALGEBRY_SHELL_ENABLED:-'dash-to-dock@micxgx.gmail.com'}"
     export MOALGEBRY_SHELL_ENABLED_LINE="enabled-extensions=[${MOALGEBRY_SHELL_ENABLED}]"
     export MOALGEBRY_DOCK_AUTOHIDE="${MOALGEBRY_DOCK_AUTOHIDE:-true}"
+    # Hiding behind windows is not hiding: on an empty desktop there is nothing to
+    # hide behind, so the dock stayed on screen until the pointer left it. Off means
+    # off - the dock shows when the pointer comes near and at no other time.
+    export MOALGEBRY_DOCK_INTELLIHIDE="${MOALGEBRY_DOCK_INTELLIHIDE:-false}"
 else
+    export MOALGEBRY_DOCK_INTELLIHIDE="${MOALGEBRY_DOCK_INTELLIHIDE:-true}"
+    # The icon set each Windows-shaped look draws with. Without this the image
+    # shipped every look with the same icons, which is not a look.
+    case "${MOALGEBRY_LOOK}" in
+        win11) export MOALGEBRY_ICON_THEME="Moalgebry-Win11" ;;
+        win10) export MOALGEBRY_ICON_THEME="Moalgebry-Win10" ;;
+    esac
     export MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED:-'ubuntu-dock@ubuntu.com'}"
     # The Windows-shaped desktop needs all three: the panel, its menu and our own
     # panel extension. This is the only place the list is decided, so a look cannot

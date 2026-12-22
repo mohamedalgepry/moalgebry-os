@@ -15,6 +15,7 @@ set -euo pipefail
 : "${MOALGEBRY_SHELL_ENABLED_LINE:=}"
 : "${MOALGEBRY_FAVOURITES:=['firefox_firefox.desktop']}"
 : "${MOALGEBRY_DOCK_AUTOHIDE:=false}"
+: "${MOALGEBRY_DOCK_INTELLIHIDE:=true}"
 : "${MOALGEBRY_WALLPAPER:=/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png}"
 : "${dtp_version:=74}"
 
@@ -50,6 +51,7 @@ favorite-apps=${MOALGEBRY_FAVOURITES}
 dock-position='BOTTOM'
 autohide=${MOALGEBRY_DOCK_AUTOHIDE}
 autohide-in-fullscreen=${MOALGEBRY_DOCK_AUTOHIDE}
+intellihide=${MOALGEBRY_DOCK_INTELLIHIDE}
 
 [org/gnome/shell/extensions/dash-to-panel]
 # Dash to Panel announces itself with "Dash to Panel has been updated!" whenever
