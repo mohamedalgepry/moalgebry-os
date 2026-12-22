@@ -318,7 +318,7 @@ LOOKS = {
     "win11-theme": {
         "label": {"en": "Windows 11 with its theme", "ar": "ويندوز ١١ بثيمه"},
         "icons": "Moalgebry-Win11",
-        "gtk": "Win11",
+        "gtk": "Win11-Dark",
         "shell_theme": "Win11-Dark",
         "panel": PANEL_CENTRED,
         "menu_position": "Center",
@@ -329,7 +329,7 @@ LOOKS = {
     "fluent": {
         "label": {"en": "Fluent", "ar": "فلونت"},
         "icons": "Moalgebry-Win11",
-        "gtk": "Fluent",
+        "gtk": "Fluent-Dark",
         "shell_theme": "Fluent-Dark",
         "panel": PANEL_CENTRED,
         "menu_position": "Center",

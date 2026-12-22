@@ -133,7 +133,9 @@ pub const LOOKS: &[Look] = &[
         // addition to the look above, not a replacement: that one is our own
         // drawing of the same desktop.
         icons: "Moalgebry-Win11",
-        gtk: "Win11",
+        // The packages install the theme under its variant names: there is no
+        // plain "Win11" directory, so asking for one left the windows unstyled.
+        gtk: "Win11-Dark",
         shell_theme: "Win11-Dark",
         panel: PANEL_CENTRED,
         menu_position: "Center",
@@ -146,7 +148,7 @@ pub const LOOKS: &[Look] = &[
         name_en: "Fluent",
         name_ar: "فلونت",
         icons: "Moalgebry-Win11",
-        gtk: "Fluent",
+        gtk: "Fluent-Dark",
         shell_theme: "Fluent-Dark",
         panel: PANEL_CENTRED,
         menu_position: "Center",
