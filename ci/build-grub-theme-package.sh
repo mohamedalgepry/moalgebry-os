@@ -59,6 +59,23 @@ for size in 16 22; do
     fi
 done
 
+# The Live ISO builds its own grub.cfg and copies the theme from
+# /usr/share/grub/themes/moalgebry-grub-theme, so the same theme is installed in both
+# places, with the file that tells the Live menu to use it.
+live_dir="$stage/usr/share/grub/themes/moalgebry-grub-theme"
+install -d "$live_dir"
+install -m 0644 "$theme/theme.txt" "$live_dir/theme.txt"
+install -m 0644 "$theme/background-ar.png" "$live_dir/background-ar.png"
+install -m 0644 "$theme/background-en.png" "$live_dir/background-en.png"
+install -m 0644 "$theme/background.png" "$live_dir/background.png"
+install -m 0644 "$theme/live-grub.cfg" "$live_dir/live-grub.cfg"
+for slice in "$theme"/select_*.png; do
+    install -m 0644 "$slice" "$live_dir/${slice##*/}"
+done
+for size in 16 22; do
+    install -m 0644 "${theme_dir}/moalgebry-${size}.pf2" "$live_dir/moalgebry-${size}.pf2"
+done
+
 # The font's licence travels with the font. The .pf2 is a bitmap derived from
 # DejaVu Sans, which is under the Bitstream Vera licence, and its text is taken from
 # the installed package rather than retyped.
