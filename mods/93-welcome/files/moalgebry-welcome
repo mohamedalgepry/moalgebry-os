@@ -707,7 +707,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
 
         combo = Gtk.DropDown.new_from_strings([t("dark"), t("light"), t("system")])
         current = gget("org.gnome.desktop.interface", "color-scheme")
-        combo.set_selected(0 if current == "prefer-dark" else 2)
+        combo.set_selected({"prefer-dark": 0, "prefer-light": 1}.get(current, 2))
         combo.connect("notify::selected", self.on_scheme)
         self.scheme_combo = combo
 
@@ -735,7 +735,9 @@ class WelcomeWindow(Adw.ApplicationWindow):
         look = LOOKS[name]
         gset("org.gnome.desktop.interface", "icon-theme", look["icons"])
         gset("org.gnome.desktop.interface", "gtk-theme", look["gtk"])
-        gset("org.gnome.desktop.interface", "color-scheme", look["scheme"])
+        # The colour scheme is the person's own choice and has its own control. A
+        # look that wrote it would undo a light desktop every time the look changed,
+        # which is exactly what it did.
         # The shell's own theme, when the look brings one. The extension has to be
         # running for the shell to read the name at all.
         if look.get("shell_theme"):
@@ -875,7 +877,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
         return False
 
     def on_scheme(self, combo, _param):
-        value = {0: "'prefer-dark'", 1: "'default'", 2: "'default'"}[combo.get_selected()]
+        value = {0: "'prefer-dark'", 1: "'prefer-light'", 2: "'default'"}[combo.get_selected()]
         gset("org.gnome.desktop.interface", "color-scheme", value)
         self.refresh_ready()
 

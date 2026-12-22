@@ -312,7 +312,9 @@ pub fn apply(id: &str) -> Result<&'static Look, String> {
     let look = by_id(id).ok_or_else(|| format!("there is no look called {id}"))?;
     set(INTERFACE_SCHEMA, "icon-theme", look.icons)?;
     set(INTERFACE_SCHEMA, "gtk-theme", look.gtk)?;
-    set(INTERFACE_SCHEMA, "color-scheme", look.scheme)?;
+    // The colour scheme is the person's own choice, with its own control on the
+    // same page. A look that wrote it would undo a light desktop every time the
+    // look changed.
     // The shell's own theme, when the look brings one. The user-theme extension
     // has to be running for the shell to read the name.
     if !look.shell_theme.is_empty() {
