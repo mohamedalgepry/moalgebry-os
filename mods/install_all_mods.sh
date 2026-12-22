@@ -10,6 +10,13 @@ export HOME=/root
 # These files are copied into the chroot immediately before this script runs.
 # shellcheck disable=SC1091
 source /root/mods/shared.sh
+# Build inputs the workflow asked for. They are written here because a chroot does
+# not inherit the caller's environment, and they are read before args.sh so the
+# defaults in that file only apply when nothing was asked for.
+if [ -f /root/moalgebry-build.env ]; then
+    # shellcheck disable=SC1091
+    . /root/moalgebry-build.env
+fi
 # shellcheck disable=SC1091
 source /root/mods/args.sh
 

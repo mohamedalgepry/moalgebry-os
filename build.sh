@@ -190,6 +190,13 @@ function mount_folders() {
         "${MOALGEBRY_CI_GREETER:-0}" "${MOALGEBRY_STARTMENU:-1}" "${MOALGEBRY_CI_KEEP_KDUMP:-0}" \
         > /tmp/moalgebry-ci.env
     sudo cp /tmp/moalgebry-ci.env new_building_os/root/moalgebry-ci.env
+    # The look and the colour scheme are build inputs, and a chroot does not
+    # inherit this shell either: without this file a light build or the Mac-shaped
+    # look was asked for and silently not built.
+    printf 'MOALGEBRY_COLOR_SCHEME=%s\nMOALGEBRY_LOOK=%s\n' \
+        "${MOALGEBRY_COLOR_SCHEME:-prefer-dark}" "${MOALGEBRY_LOOK:-}" \
+        > /tmp/moalgebry-build.env
+    sudo cp /tmp/moalgebry-build.env new_building_os/root/moalgebry-build.env
     if [ "${MOALGEBRY_CI_INSTALL:-0}" = 1 ] && [ -d "$SCRIPT_DIR/ci/calamares-ci" ]; then
         sudo cp -r "$SCRIPT_DIR/ci/calamares-ci" new_building_os/root/calamares-ci
     fi
