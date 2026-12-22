@@ -288,9 +288,9 @@ Description: Settings for Moalgebry OS
  sign-in and the boot screen. It also carries moalgebry-look, the program that
  sets the desktop's look, which the welcome window calls.
 Filename: packages/moalgebry-settings_0.1.0_amd64.deb
-Size: 235828
-MD5sum: 4f36064cffbbc756b109471754a01854
-SHA256: 171fb811712f34b0dcd9ae9a3c00a7acee0bae1ef7734b1e806f115e005559f3
+Size: 236298
+MD5sum: 8e39ea20112964ca1844c6178e07c69a
+SHA256: 1aa71d9d131a6c08e1edb0ad22fc24513cba6fd6d145f14c87f32d944ba3aab5
 
 Package: moalgebry-shell-theme
 Version: 1.0.8
