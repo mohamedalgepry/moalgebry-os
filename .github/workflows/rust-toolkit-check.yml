@@ -14,8 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install the toolchain and the toolkit headers
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
           head -3 /etc/os-release
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
@@ -27,35 +28,53 @@ jobs:
           pkg-config --modversion gtk4
           pkg-config --modversion libadwaita-1
       - name: Build the window in Rust
+        shell: bash
         run: |
-          set -e
+          set -uo pipefail
           mkdir -p /work/hello/src && cd /work/hello
           cargo init --name hello --vcs none -q
           cargo add -q gtk4 libadwaita
-          cp "$GITHUB_WORKSPACE/ci/rust-check/main.rs" src/main.rs
           echo "--- resolved crates"
           sed -n '/^\[dependencies\]/,/^$/p' Cargo.toml
-          echo "--- build"
+          echo "--- the library name the libadwaita crate exports"
+          grep -h -m1 -A1 '^\[lib\]' "$HOME"/.cargo/registry/src/*/libadwaita-*/Cargo.toml || true
+          echo "--- build, trying the exported name first and the package name second"
           start=$(date +%s)
-          if ! cargo build --release 2>&1 | tee /tmp/cargo.log | tail -3; then
-            echo "--- full build log"
-            cat /tmp/cargo.log
-            exit 1
+          cp "$GITHUB_WORKSPACE/ci/rust-check/main.rs" src/main.rs
+          if cargo build --release > /tmp/cargo-a.log 2>&1; then
+            echo "VARIANT_A=adw OK"
+          else
+            echo "VARIANT_A=adw FAILED"
+            sed -n '1,45p' /tmp/cargo-a.log
+            sed -e 's/\badw::/libadwaita::/g' "$GITHUB_WORKSPACE/ci/rust-check/main.rs" > src/main.rs
+            if cargo build --release > /tmp/cargo-b.log 2>&1; then
+              echo "VARIANT_B=libadwaita OK"
+            else
+              echo "VARIANT_B=libadwaita FAILED"
+              sed -n '1,45p' /tmp/cargo-b.log
+            fi
           fi
           echo "rust_build_seconds=$(( $(date +%s) - start ))"
-          echo "rust_binary_bytes=$(stat -c %s target/release/hello)"
-          echo "rust_linked_libraries=$(ldd target/release/hello | wc -l)"
-          strip -o /tmp/hello-stripped target/release/hello
-          echo "rust_binary_stripped_bytes=$(stat -c %s /tmp/hello-stripped)"
+          if [ -x target/release/hello ]; then
+            echo "rust_binary_bytes=$(stat -c %s target/release/hello)"
+            echo "rust_linked_libraries=$(ldd target/release/hello | wc -l)"
+            strip -o /tmp/hello-stripped target/release/hello
+            echo "rust_binary_stripped_bytes=$(stat -c %s /tmp/hello-stripped)"
+          else
+            echo "rust_binary_bytes=none built"
+            exit 1
+          fi
       - name: Time both under a display
+        shell: bash
         run: |
+          set -uo pipefail
           Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
           sleep 2
           export DISPLAY=:99
           export GDK_BACKEND=x11
           echo "--- rust, five runs"
-          for i in 1 2 3 4 5; do /work/hello/target/release/hello 2>/dev/null | grep mapped_ms; done
+          for i in 1 2 3 4 5; do /work/hello/target/release/hello 2>/dev/null | grep mapped_ms || echo "rust run $i produced no window"; done
           echo "--- python, five runs"
-          for i in 1 2 3 4 5; do python3 "$GITHUB_WORKSPACE/ci/rust-check/hello.py" 2>/dev/null | grep mapped_ms; done
+          for i in 1 2 3 4 5; do python3 "$GITHUB_WORKSPACE/ci/rust-check/hello.py" 2>/dev/null | grep mapped_ms || echo "python run $i produced no window"; done
           echo "python_source_bytes=$(wc -c < "$GITHUB_WORKSPACE/ci/rust-check/hello.py")"
           echo "--- done"
