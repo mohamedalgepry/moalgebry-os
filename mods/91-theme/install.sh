@@ -211,7 +211,7 @@ favorite-apps=${MOALGEBRY_FAVOURITES:-['firefox_firefox.desktop']}
 [org/gnome/shell/extensions/dash-to-dock]
 dock-position='BOTTOM'
 autohide=${MOALGEBRY_DOCK_AUTOHIDE:-false}
-autohide-in-fullscreen=${MOALGEBRY_DOCK_AUTOHIDE:-false}'
+autohide-in-fullscreen=${MOALGEBRY_DOCK_AUTOHIDE:-false}
 
 [org/gnome/shell/extensions/dash-to-panel]
 # Dash to Panel announces itself with "Dash to Panel has been updated!" whenever
