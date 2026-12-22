@@ -333,7 +333,7 @@ for required_member in \
 done
 overlay_wrapper=$(lsinitrd -f usr/sbin/create-overlay /cdrom/LiveOS/initrd)
 grep -Fq 'parted --script --fix "$block_device" print' <<< "$overlay_wrapper"
-grep -Fq 'LABEL=ANDUINOS-PERSIST' <<< "$overlay_wrapper"
+grep -Fq 'LABEL=MOALGEBRY-PERSIST' <<< "$overlay_wrapper"
 dpkg-query -W -f='${db:Status-Abbrev}' spice-vdagent | grep -q '^ii '
 dpkg-query -W -f='${db:Status-Abbrev}' openssh-server | grep -q '^ii '
 installer_version=$(dpkg-query -W -f='${Version}' anduinos-installer-beta)

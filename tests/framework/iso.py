@@ -347,9 +347,9 @@ def _validate_dracut_live_contract(content: str, *, expected_label: str | None =
     initrd_lines = re.findall(
         r"^\s*initrd\s+(\S+)\s*$", content, re.MULTILINE
     )
-    if len(linux_lines) != 33 or len(initrd_lines) != len(linux_lines):
+    if len(linux_lines) != 34 or len(initrd_lines) != len(linux_lines):
         raise ConfigurationError(
-            "ISO GRUB must contain 29 regional and 4 advanced Live entries"
+            "ISO GRUB must contain 30 regional and 4 advanced Live entries"
         )
     if "Check installation media for defects" in content:
         raise ConfigurationError("ISO GRUB retains a redundant manual media-check entry")
@@ -360,7 +360,7 @@ def _validate_dracut_live_contract(content: str, *, expected_label: str | None =
     required = {
         "rd.live.dir=LiveOS",
         "rd.live.squashimg=rootfs.squashfs",
-        "rd.anduinos.live=1",
+        "rd.moalgebry.live=1",
     }
     for arguments in parsed:
         if sum(bool(re.fullmatch(r"root=live:CDLABEL=[A-Za-z0-9_-]+", arg)) for arg in arguments) != 1:
@@ -380,15 +380,15 @@ def _validate_dracut_live_contract(content: str, *, expected_label: str | None =
         if any(value.startswith("rd.overlay=LABEL=") for value in arguments)
     ]
     if len(persistent) != 1 or not {
-        "rd.overlay=LABEL=ANDUINOS-PERSIST",
+        "rd.overlay=LABEL=MOALGEBRY-PERSIST",
         "rd.live.overlay.cowfs=ext4",
     } <= persistent[0]:
         raise ConfigurationError("ISO GRUB has an invalid persistent overlay entry")
     if any(any(arg.startswith("rd.live.check") for arg in arguments) for arguments in parsed):
         raise ConfigurationError("ISO GRUB must not invoke the legacy blocking media checker")
-    checks = [tuple(arg for arg in arguments if arg.split("=", 1)[0] == "rd.anduinos.media-check")
+    checks = [tuple(arg for arg in arguments if arg.split("=", 1)[0] == "rd.moalgebry.media-check")
               for arguments in parsed]
-    if checks.count(("rd.anduinos.media-check=1",)) != 32 or checks.count(()) != 1:
+    if checks.count(("rd.moalgebry.media-check=1",)) != 33 or checks.count(()) != 1:
         raise ConfigurationError("Only one Live entry may omit explicit media verification")
     if sum("nomodeset" in arguments for arguments in parsed) != 1:
         raise ConfigurationError("ISO GRUB must contain exactly one safe-graphics entry")
@@ -411,13 +411,13 @@ def _parse_live_entries(content: str) -> tuple[LiveGrubEntry, ...]:
             if "=" in token
             for key, value in (token.split("=", 1),)
         }
-        if not {"locale", "timezone", "rd.anduinos.keyboard"} <= values.keys():
+        if not {"locale", "timezone", "rd.moalgebry.keyboard"} <= values.keys():
             continue
         if values.get("systemd.timezone") != values["timezone"]:
             raise ConfigurationError(
                 f"GRUB entry {match['name']!r} has contradictory timezone arguments"
             )
-        if re.fullmatch(r"[a-z0-9_-]+", values["rd.anduinos.keyboard"]) is None:
+        if re.fullmatch(r"[a-z0-9_-]+", values["rd.moalgebry.keyboard"]) is None:
             raise ConfigurationError(
                 f"GRUB entry {match['name']!r} has an unsafe keyboard layout"
             )
@@ -427,12 +427,12 @@ def _parse_live_entries(content: str) -> tuple[LiveGrubEntry, ...]:
                 kernel_arguments=arguments,
                 locale=values["locale"],
                 timezone=values["timezone"],
-                keyboard=values["rd.anduinos.keyboard"],
+                keyboard=values["rd.moalgebry.keyboard"],
             )
         )
-    if len(entries) != 29:
+    if len(entries) != 30:
         raise ConfigurationError(
-            "ISO GRUB must declare 29 locale/timezone/keyboard Live entries; "
+            "ISO GRUB must declare 30 locale/timezone/keyboard Live entries; "
             f"found {len(entries)}"
         )
     if len({entry.name for entry in entries}) != len(entries):
@@ -455,7 +455,7 @@ def _parse_persistent_entry(content: str) -> PersistentLiveGrubEntry:
         if linux is None:
             continue
         arguments = tuple(shlex.split(linux.group(1)))
-        if "rd.overlay=LABEL=ANDUINOS-PERSIST" not in arguments:
+        if "rd.overlay=LABEL=MOALGEBRY-PERSIST" not in arguments:
             continue
         entries.append(
             PersistentLiveGrubEntry(

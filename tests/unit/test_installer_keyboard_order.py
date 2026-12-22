@@ -211,6 +211,9 @@ class InstallerKeyboardOrderTests(unittest.TestCase):
                     'find': find,
                     'aliases': lambda key: aliases_map.get(key, ()),
                     'event': lambda kind, **kwargs: events.append((kind, kwargs)),
+                    # The function is executed on its own, so every name its
+                    # signature mentions has to be in this namespace.
+                    'Path': Path,
                 }
                 exec(compile(ast.Module(body=[function], type_ignores=[]), str(source), 'exec'), namespace)
                 namespace['assert_automatic_disk_layout'](config, Path(directory))
