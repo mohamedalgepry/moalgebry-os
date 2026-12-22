@@ -416,7 +416,7 @@ fn battery_page() -> Option<adw::PreferencesPage> {
 /// The background services a person may want to turn off, in the words they are
 /// called by outside the machine: nobody looks for "avahi-daemon" in a settings
 /// window.
-const SERVICES: &[(&str, &str, &str, &str)] = &[
+const SERVICES: &[(&str, &str, &str, &str, &str)] = &[
     (
         "bluetooth.service",
         "Bluetooth",
