@@ -193,6 +193,16 @@ try:
             attempts += 1
             reply = send({"execute": "screendump",
                           "arguments": {"filename": str(frame), "format": "png"}})
+            # The first frame is the earliest one this harness ever sees, and it is
+            # often the boot splash rather than the desktop. It used to be
+            # overwritten by the next attempt, so the splash was never looked at: the
+            # only screen a person sees before the desktop, and the one nobody had a
+            # picture of.
+            if attempts == 1 and frame.exists():
+                splash = out / "splash-first.png"
+                splash.write_bytes(frame.read_bytes())
+                print(f"splash-first: {pngcheck.size(splash)} "
+                      f"{pngcheck.distinct_colours(splash)} colours")
             if "error" in reply:
                 raise SystemExit(f"screendump failed: {reply['error']}")
             text = serial.read_text(errors="replace") if serial.exists() else ""
