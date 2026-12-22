@@ -37,7 +37,11 @@ jobs:
           sed -n '/^\[dependencies\]/,/^$/p' Cargo.toml
           echo "--- build"
           start=$(date +%s)
-          cargo build --release 2>&1 | tail -3
+          if ! cargo build --release 2>&1 | tee /tmp/cargo.log | tail -3; then
+            echo "--- full build log"
+            cat /tmp/cargo.log
+            exit 1
+          fi
           echo "rust_build_seconds=$(( $(date +%s) - start ))"
           echo "rust_binary_bytes=$(stat -c %s target/release/hello)"
           echo "rust_linked_libraries=$(ldd target/release/hello | wc -l)"
