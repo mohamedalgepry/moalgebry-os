@@ -413,6 +413,100 @@ fn battery_page() -> Option<adw::PreferencesPage> {
     Some(page)
 }
 
+/// The background services a person may want to turn off, in the words they are
+/// called by outside the machine: nobody looks for "avahi-daemon" in a settings
+/// window.
+const SERVICES: &[(&str, &str, &str, &str)] = &[
+    (
+        "bluetooth.service",
+        "Bluetooth",
+        "البلوتوث",
+        "Headphones, mice, keyboards, file transfer to a phone.",
+        "سماعات وماوس وكيبورد ونقل ملفات من الموبايل.",
+    ),
+    (
+        "cups.service",
+        "Printing",
+        "الطباعة",
+        "Runs when a printer is plugged in or added over the network.",
+        "بتشتغل لما توصّل طابعة أو تضيفها على الشبكة.",
+    ),
+    (
+        "avahi-daemon.service",
+        "Finding devices on the network",
+        "اكتشاف الأجهزة على الشبكة",
+        "Makes printers and shared folders on the same network visible.",
+        "بتخلي الطابعات والمجلدات المشتركة على نفس الشبكة ظاهرة.",
+    ),
+    (
+        "ssh.service",
+        "Remote login",
+        "الدخول من جهاز تاني",
+        "Lets another computer open a terminal on this one. Off unless you asked for it.",
+        "بتخلي جهاز تاني يفتح تيرمنال على الجهاز ده. مقفولة إلا لو إنت طلبتها.",
+    ),
+    (
+        "unattended-upgrades.service",
+        "Security updates in the background",
+        "تحديثات الأمان في الخلفية",
+        "Installs security updates without asking. Turning it off leaves them to you.",
+        "بتثبّت تحديثات الأمان من غير ما تسأل. لو قفلتها تبقى مسؤوليتك.",
+    ),
+];
+
+/// Whether a service is set to start with the machine. Read without root: asking
+/// for a password to display a switch would make a settings page a chore.
+fn service_enabled(unit: &str) -> bool {
+    std::process::Command::new("systemctl")
+        .args(["is-enabled", "--quiet", unit])
+        .status()
+        .map(|status| status.success())
+        .unwrap_or(false)
+}
+
+fn services_page() -> adw::PreferencesPage {
+    let page = adw::PreferencesPage::builder()
+        .title(tr("Services", "الخدمات"))
+        .icon_name("applications-system-symbolic")
+        .build();
+    let group = adw::PreferencesGroup::builder()
+        .title(tr("Running in the background", "شغالة في الخلفية"))
+        .description(tr(
+            "Turning one of these off frees the memory and the time it takes at start-up. Each one is off until you turn it on, or on until you turn it off: nothing here is decided for you after this.",
+            "قفل أي واحدة من دول بيوفّر الرام والوقت اللي بتاخده في الإقلاع. كل واحدة بتفضل على الحالة اللي تسيبها عليها.",
+        ))
+        .build();
+
+    for &(unit, title_en, title_ar, body_en, body_ar) in SERVICES {
+        let switch = gtk::Switch::builder()
+            .valign(gtk::Align::Center)
+            .active(service_enabled(unit))
+            .build();
+        let row = adw::ActionRow::builder()
+            .title(tr(title_en, title_ar))
+            .subtitle(tr(body_en, body_ar))
+            .build();
+        row.add_suffix(&switch);
+        row.set_activatable_widget(Some(&switch));
+        let row_for_signal = row.clone();
+        let switch_for_signal = switch.clone();
+        switch.connect_active_notify(move |switch| {
+            let mode = if switch.is_active() { "on" } else { "off" };
+            if let Err(reason) = run_helper(&["service", unit, mode]) {
+                eprintln!("moalgebry-settings: {reason}");
+                row_for_signal.set_subtitle(&reason);
+                // The switch goes back to what the machine is doing, so the window
+                // never shows a state the machine is not in.
+                switch_for_signal.set_active(service_enabled(unit));
+            }
+        });
+        group.add(&row);
+    }
+
+    page.add(&group);
+    page
+}
+
 fn build_window(app: &adw::Application) {
     let window = adw::PreferencesWindow::builder()
         .application(app)
@@ -423,6 +517,7 @@ fn build_window(app: &adw::Application) {
         .build();
     window.add(&appearance_page());
     window.add(&memory_page());
+    window.add(&services_page());
     if let Some(page) = battery_page() {
         window.add(&page);
     }

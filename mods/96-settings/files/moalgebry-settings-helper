@@ -44,6 +44,31 @@ case "$action" in
                 ;;
         esac
         ;;
+    service)
+        unit=${1:-}
+        mode=${2:-status}
+        # The window names a service, and root decides which services may be named.
+        # A helper that turned on whatever it was handed would be a way to start any
+        # program on the machine by asking politely.
+        case $unit in
+            bluetooth.service|cups.service|avahi-daemon.service|ssh.service|unattended-upgrades.service)
+                ;;
+            *)
+                fail "this program does not change '$unit'"
+                ;;
+        esac
+        case $mode in
+            on)
+                systemctl enable --now "$unit"
+                ;;
+            off)
+                systemctl disable --now "$unit"
+                ;;
+            *)
+                fail "the mode must be on or off, not '$mode'"
+                ;;
+        esac
+        ;;
     *)
         fail "unknown action: $action"
         ;;
