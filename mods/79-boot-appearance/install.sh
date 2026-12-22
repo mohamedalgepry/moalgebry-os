@@ -47,14 +47,18 @@ done
 # fallback for a build with no archive configured.
 grub_theme=/boot/grub/themes/moalgebry
 grub_theme_package=moalgebry-grub-theme
-if [ -n "${MOALGEBRY_REPO_URL:-}" ]; then
+# The copy in the tree comes first, and not as a fallback: this mod runs before
+# 88-moalgebry-repo, which is what adds our archive to apt, so an install from the
+# archive here cannot find the package and the whole image build stops. The files are
+# the same ones; the archive route is tried after, for a build that carries no copy.
+if compgen -G "/root/packages/${grub_theme_package}_*.deb" >/dev/null; then
+    print_ok "Installing $grub_theme_package from the copy in the tree..."
+    dpkg -i /root/packages/${grub_theme_package}_*.deb
+    judge "Install the boot menu theme from the tree"
+elif [ -n "${MOALGEBRY_REPO_URL:-}" ]; then
     print_ok "Installing $grub_theme_package from our own archive..."
     apt install -y "$grub_theme_package"
     judge "Install the boot menu theme from the archive"
-elif compgen -G "/root/packages/${grub_theme_package}_*.deb" >/dev/null; then
-    print_warn "FALLING BACK TO THE COPY IN THE TREE for the boot menu theme."
-    dpkg -i /root/packages/${grub_theme_package}_*.deb
-    judge "Install the boot menu theme from the tree"
 else
     print_error "no $grub_theme_package package available"
     exit 1
