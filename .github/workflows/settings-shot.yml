@@ -19,8 +19,8 @@ jobs:
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
             cargo rustc libgtk-4-dev libadwaita-1-dev pkg-config build-essential \
-            libglib2.0-bin dconf-gsettings-backend xvfb dbus-x11 imagemagick \
-            adwaita-icon-theme ca-certificates curl git
+            libglib2.0-bin dconf-gsettings-backend gsettings-desktop-schemas \
+            xvfb dbus-x11 imagemagick xdotool adwaita-icon-theme ca-certificates curl git
           rustc --version
           pkg-config --modversion gtk4 libadwaita-1
       - name: Build both programs
@@ -55,9 +55,11 @@ jobs:
           ./target/release/moalgebry-look list || echo "list exited $?"
           ./target/release/moalgebry-look current || echo "current exited $?"
           echo "--- the window"
-          dbus-run-session -- bash -c './target/release/moalgebry-settings & sleep 10; import -window root /tmp/settings.png; kill %1' || echo "the window exited $?"
+          dbus-run-session -- bash -c './target/release/moalgebry-settings & sleep 10; import -window root /tmp/settings.png; xdotool mousemove 430 28 click 1; sleep 3; import -window root /tmp/settings-memory.png; kill %1' || echo "the window exited $?"
           ls -l /tmp/settings.png
       - uses: actions/upload-artifact@v4
         with:
           name: settings-shot
-          path: /tmp/settings.png
+          path: |
+            /tmp/settings.png
+            /tmp/settings-memory.png
