@@ -167,28 +167,36 @@ fn memory_page() -> adw::PreferencesPage {
 
     let (running, percent) = zram_state();
 
-    let switch = adw::SwitchRow::builder()
-        .title(tr("On", "مفعّلة"))
+    // A switch in a row of its own. AdwSwitchRow is gone from this version of the
+    // toolkit, so the row carries a plain switch, which is what it drew anyway.
+    let switch = gtk::Switch::builder()
+        .valign(gtk::Align::Center)
         .active(running)
         .build();
+    let switch_row = adw::ActionRow::builder()
+        .title(tr("On", "مفعّلة"))
+        .build();
+    switch_row.add_suffix(&switch);
+    switch_row.set_activatable_widget(Some(&switch));
     let percent_for_switch = std::rc::Rc::new(std::cell::Cell::new(percent));
     let percent_for_size = std::rc::Rc::clone(&percent_for_switch);
     let switch_for_signal = switch.clone();
-    switch.connect_active_notify(move |row| {
+    let row_for_signal = switch_row.clone();
+    switch.connect_active_notify(move |switch| {
         let size = percent_for_switch.get().to_string();
-        let mode = if row.is_active() { "on" } else { "off" };
+        let mode = if switch.is_active() { "on" } else { "off" };
         if let Err(reason) = run_helper(&["zram", mode, &size]) {
             eprintln!("moalgebry-settings: {reason}");
-            switch_for_signal.set_subtitle(&reason);
+            row_for_signal.set_subtitle(&reason);
             // The switch goes back to what the machine is actually doing, so the
             // window never shows a state the machine is not in.
             let (running, _) = zram_state();
             switch_for_signal.set_active(running);
         } else {
-            switch_for_signal.set_subtitle("");
+            row_for_signal.set_subtitle("");
         }
     });
-    group.add(&switch);
+    group.add(&switch_row);
 
     let sizes = [25u32, 50, 75, 100];
     let size_names: Vec<String> = sizes
