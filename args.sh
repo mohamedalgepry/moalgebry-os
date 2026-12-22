@@ -166,6 +166,14 @@ export MOALGEBRY_WALLPAPER="/usr/share/backgrounds/moalgebry/moalgebry-wallpaper
 # extensions that draw our Windows-shaped desktop are off and the dock is on. The
 # welcome window switches this per user; this only decides what the image ships.
 export MOALGEBRY_LOOK="${MOALGEBRY_LOOK:-}"
+# Which palette the Start menu is drawn in: our own, or the look's theme. The Mac
+# shapes and the two theme shapes bring a theme, so the menu follows it; our own
+# shapes keep our palette.
+case "${MOALGEBRY_LOOK}" in
+    mac|mac-simple|win11-theme|fluent) export MOALGEBRY_MENU_STYLE="${MOALGEBRY_MENU_STYLE:-theme}" ;;
+    *) export MOALGEBRY_MENU_STYLE="${MOALGEBRY_MENU_STYLE:-moalgebry}" ;;
+esac
+
 if [ "${MOALGEBRY_LOOK}" = "mac" ] || [ "${MOALGEBRY_LOOK}" = "mac-simple" ]; then
     export MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED:-'dash-to-panel@jderose9.github.com', 'arcmenu@arcmenu.com'}"
     if [ "${MOALGEBRY_LOOK}" = "mac" ]; then

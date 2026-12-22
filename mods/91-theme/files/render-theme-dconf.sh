@@ -19,6 +19,13 @@ set -euo pipefail
 : "${MOALGEBRY_DOCK_INTELLIHIDE:=true}"
 : "${MOALGEBRY_WALLPAPER:=/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png}"
 : "${dtp_version:=74}"
+: "${MOALGEBRY_MENU_STYLE:=moalgebry}"
+# Whether the Start menu keeps our palette or the look's theme draws it.
+if [ "${MOALGEBRY_MENU_STYLE}" = "moalgebry" ]; then
+    menu_override=true
+else
+    menu_override=false
+fi
 
 cat <<EOF
 [org/gnome/desktop/interface]
@@ -68,6 +75,27 @@ extension-version=${dtp_version}
 show-apps-icon-file='/usr/share/pixmaps/moalgebry-emblem-small.svg'
 
 EOF
+# The Start menu, which is ArcMenu's, and whose colours are a decision of the look:
+# our own looks use our palette, and a look that brings a theme lets that theme draw
+# the menu. A Fluent desktop with our dark navy menu in the middle of it is two designs
+# on one screen, and the menu is the first thing a person opens.
+cat <<EOF
+[org/gnome/shell/extensions/arcmenu]
+override-menu-theme=${menu_override}
+EOF
+if [ "${MOALGEBRY_MENU_STYLE}" = "moalgebry" ]; then
+cat <<EOF
+# [name, menu bg, menu fg, border colour, border width, radius, font size, separator,
+# hover bg, hover fg, active bg, active fg].
+menu-themes=[['Moalgebry', 'rgba(14,19,23,0.97)', 'rgb(236,240,244)', 'rgba(255,255,255,0.09)', '1', '12', '10', 'rgba(255,255,255,0.09)', 'rgba(18,216,238,0.18)', 'rgb(255,255,255)', 'rgba(18,216,238,0.28)', 'rgb(255,255,255)']]
+menu-button-bg-color='rgba(0,0,0,0)'
+menu-button-fg-color='rgb(18,216,238)'
+menu-button-hover-bg-color='rgba(18,216,238,0.16)'
+menu-button-active-bg-color='rgba(18,216,238,0.26)'
+menu-button-border-radius=8
+EOF
+fi
+
 # The shell's own theme, when the look brings one: the extension has to be running
 # for the shell to read a name at all.
 if [ -n "${MOALGEBRY_SHELL_THEME}" ]; then

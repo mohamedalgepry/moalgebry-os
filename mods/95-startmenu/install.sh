@@ -112,17 +112,10 @@ menu-button-icon-size=22
 # Super opens the menu, which is what a Windows user presses.
 arcmenu-hotkey=['Super_L']
 power-display-style='Icon'
-# ArcMenu draws itself from this list rather than from our Shell stylesheet, so
-# the radius and the teal accent are named here: [name, menu bg, menu fg, border
-# colour, border width, radius, font size, separator, hover bg, hover fg, active
-# bg, active fg].
-override-menu-theme=true
-menu-themes=[['Moalgebry', 'rgba(14,19,23,0.97)', 'rgb(236,240,244)', 'rgba(255,255,255,0.09)', '1', '12', '10', 'rgba(255,255,255,0.09)', 'rgba(18,216,238,0.18)', 'rgb(255,255,255)', 'rgba(18,216,238,0.28)', 'rgb(255,255,255)']]
-menu-button-bg-color='rgba(0,0,0,0)'
-menu-button-fg-color='rgb(18,216,238)'
-menu-button-hover-bg-color='rgba(18,216,238,0.16)'
-menu-button-active-bg-color='rgba(18,216,238,0.26)'
-menu-button-border-radius=8
+# The menu's colours belong to the look, not to this file: our own looks keep our
+# palette and a look that brings a theme lets that theme draw the menu. They are
+# written by the theme defaults from the same variable every look goes through, so
+# choosing Fluent does not leave our dark navy menu on a Fluent desktop.
 EOF
 } > /etc/dconf/db/local.d/95-moalgebry-startmenu
 if command -v dconf >/dev/null 2>&1; then
