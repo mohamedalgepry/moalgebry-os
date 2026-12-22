@@ -272,6 +272,11 @@ for key in color-scheme accent-color gtk-theme icon-theme font-name; do
     printf '%s: %s\n' "$key" \
         "$(sudo -u live env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus dconf read "/org/gnome/desktop/interface/$key" 2>&1 | head -1)"
 done
+# Where the value came from, not just what it is: the shipped default and the
+# user's own database are different answers to the same question.
+echo "=== colour scheme, by source ==="
+printf 'shipped default: %s\n' "$(grep -h '^color-scheme=' /etc/dconf/db/local.d/10-moalgebry-theme 2>/dev/null || echo '(no line)')"
+printf 'user database: %s\n' "$(sudo -u live env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus dconf dump /org/gnome/desktop/interface/ 2>&1 | grep -E 'color-scheme|icon-theme' | tr '\n' ' ')"
 echo "=== dash-to-panel settings ==="
 # The values the session actually has, not the defaults we wrote: if the panel is
 # laid out wrong at some screen size, the first question is which numbers it used.
