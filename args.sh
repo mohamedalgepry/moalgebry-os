@@ -200,6 +200,19 @@ else
     case "${MOALGEBRY_LOOK}" in
         win11) export MOALGEBRY_ICON_THEME="Moalgebry-Win11" ;;
         win10) export MOALGEBRY_ICON_THEME="Moalgebry-Win10" ;;
+        # The two shapes that bring a theme of their own. Without these the image
+        # started on our own windows with Windows-shaped icons and no shell theme,
+        # which is neither look: the theme packages were installed and never named.
+        win11-theme)
+            export MOALGEBRY_ICON_THEME="Moalgebry-Win11"
+            export MOALGEBRY_GTK_THEME="Win11-Dark"
+            export MOALGEBRY_SHELL_THEME="Win11-Dark"
+            ;;
+        fluent)
+            export MOALGEBRY_ICON_THEME="Moalgebry-Win11"
+            export MOALGEBRY_GTK_THEME="Fluent-Dark"
+            export MOALGEBRY_SHELL_THEME="Fluent-Dark"
+            ;;
     esac
     export MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED:-'ubuntu-dock@ubuntu.com'}"
     # The Windows-shaped desktop needs all three: the panel, its menu and our own
