@@ -209,6 +209,57 @@ pub fn current() -> Option<&'static Look> {
     LOOKS.iter().find(|look| look.icons == icons)
 }
 
+
+/// The icon sets installed on this machine, in the order a person should see them:
+/// our own first, then the plain ones.
+pub fn icon_sets() -> Vec<(&'static str, &'static str)> {
+    const KNOWN: &[(&str, &str)] = &[
+        ("Moalgebry-Clear", "Moalgebry Clear"),
+        ("Moalgebry-Fluent", "Moalgebry Fluent"),
+        ("Moalgebry-Win11", "Moalgebry Windows 11"),
+        ("Moalgebry-Win10", "Moalgebry Windows 10"),
+        ("Moalgebry-Mac", "Moalgebry Mac"),
+        ("Adwaita", "Adwaita"),
+    ];
+    KNOWN
+        .iter()
+        .copied()
+        .filter(|(name, _)| Path::new("/usr/share/icons").join(name).is_dir())
+        .collect()
+}
+
+pub fn icons() -> String {
+    settings(INTERFACE_SCHEMA)
+        .map(|settings| settings.string("icon-theme").to_string())
+        .unwrap_or_default()
+}
+
+/// Set the icon theme alone, which the appearance page offers separately from the
+/// look: a person may want one look's panel with another look's icons.
+pub fn set_icons(name: &str) -> Result<(), String> {
+    let known = icon_sets();
+    if !known.iter().any(|(theme, _)| *theme == name) {
+        return Err(format!("the icon set {name} is not installed"));
+    }
+    set(INTERFACE_SCHEMA, "icon-theme", name)
+}
+
+/// Where the panel sits, when a panel look is the one running.
+pub fn panel_position() -> String {
+    settings(DASH_TO_PANEL_SCHEMA)
+        .map(|settings| settings.string("panel-position").to_string())
+        .unwrap_or_else(|_| "BOTTOM".to_string())
+}
+
+pub fn set_panel_position(position: &str) -> Result<(), String> {
+    match position {
+        "TOP" | "BOTTOM" | "LEFT" | "RIGHT" => {
+            set(DASH_TO_PANEL_SCHEMA, "panel-position", position)
+        }
+        other => Err(format!("there is no panel position called {other}")),
+    }
+}
+
 /// The colour scheme on its own, which the appearance page offers next to the
 /// look: a person may want the Windows-shaped panel in the light scheme.
 pub fn scheme() -> String {

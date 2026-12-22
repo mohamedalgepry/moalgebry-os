@@ -110,6 +110,64 @@ fn appearance_page() -> adw::PreferencesPage {
     });
     group.add(&scheme_row);
 
+    let icons = look::icon_sets();
+    let icon_names: Vec<&str> = icons.iter().map(|(_, label)| *label).collect();
+    let icon_ids: Vec<&str> = icons.iter().map(|(name, _)| *name).collect();
+    let icons_row = adw::ComboRow::builder()
+        .title(tr("Icons", "الأيقونات"))
+        .model(&gtk::StringList::new(&icon_names))
+        .build();
+    let current_icons = look::icons();
+    if let Some(index) = icon_ids.iter().position(|name| *name == current_icons) {
+        icons_row.set_selected(index as u32);
+    }
+    let icons_row_for_signal = icons_row.clone();
+    icons_row.connect_selected_notify(move |row| {
+        let index = row.selected() as usize;
+        if let Some(name) = icon_ids.get(index) {
+            if let Err(reason) = look::set_icons(name) {
+                eprintln!("moalgebry-settings: {reason}");
+                icons_row_for_signal.set_subtitle(&reason);
+            } else {
+                icons_row_for_signal.set_subtitle("");
+            }
+        }
+    });
+    group.add(&icons_row);
+
+    // Where the panel sits. It only means anything while a panel look is running,
+    // and it is written to the panel's own setting so the two cannot drift.
+    let positions = ["BOTTOM", "TOP", "LEFT", "RIGHT"];
+    let position_names = [
+        tr("Bottom", "تحت"),
+        tr("Top", "فوق"),
+        tr("Left", "شمال"),
+        tr("Right", "يمين"),
+    ];
+    let position_row = adw::ComboRow::builder()
+        .title(tr("Panel position", "موضع البار"))
+        .model(&gtk::StringList::new(&position_names))
+        .build();
+    if let Some(index) = positions
+        .iter()
+        .position(|position| *position == look::panel_position())
+    {
+        position_row.set_selected(index as u32);
+    }
+    let position_row_for_signal = position_row.clone();
+    position_row.connect_selected_notify(move |row| {
+        let index = row.selected() as usize;
+        if let Some(position) = positions.get(index) {
+            if let Err(reason) = look::set_panel_position(position) {
+                eprintln!("moalgebry-settings: {reason}");
+                position_row_for_signal.set_subtitle(&reason);
+            } else {
+                position_row_for_signal.set_subtitle("");
+            }
+        }
+    });
+    group.add(&position_row);
+
     page.add(&group);
     page
 }
