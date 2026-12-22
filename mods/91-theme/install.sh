@@ -188,7 +188,6 @@ gtk-theme='${MOALGEBRY_GTK_THEME:-Moalgebry}'
 # blank square.
 icon-theme='${MOALGEBRY_ICON_THEME:-Moalgebry-Clear}'
 cursor-theme='${MOALGEBRY_CURSOR_THEME:-Adwaita}'
-echo "--- theme mod: colour scheme '${MOALGEBRY_COLOR_SCHEME:-unset}'"
 color-scheme='${MOALGEBRY_COLOR_SCHEME:-prefer-dark}'
 # libadwaita takes switches, selections and focus rings from the desktop's accent
 # setting, not from the accent colour in our stylesheet. Nobody had ever set it,

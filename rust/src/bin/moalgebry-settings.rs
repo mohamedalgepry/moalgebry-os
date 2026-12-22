@@ -12,6 +12,9 @@ use adw::prelude::*;
 use moalgebry_settings::look;
 
 const APP_ID: &str = "org.moalgebry.Settings";
+/// The privileged half, run through pkexec. Named here so a failure says which
+/// program did not answer.
+const HELPER: &str = "/usr/libexec/moalgebry-settings-helper";
 
 /// Arabic when the session is in Arabic, English otherwise. The window follows
 /// the session's direction on its own; this only picks the words.
@@ -111,6 +114,130 @@ fn appearance_page() -> adw::PreferencesPage {
     page
 }
 
+/// What the machine says about its compressed swap, read the way a person could
+/// read it: is the service running, and how much of memory is it allowed to use.
+fn zram_state() -> (bool, u32) {
+    let running = std::process::Command::new("systemctl")
+        .args(["is-active", "--quiet", "zramswap.service"])
+        .status()
+        .map(|status| status.success())
+        .unwrap_or(false);
+    let percent = std::fs::read_to_string("/etc/default/zramswap")
+        .ok()
+        .and_then(|text| {
+            text.lines()
+                .find(|line| line.starts_with("PERCENT="))
+                .and_then(|line| line.trim_start_matches("PERCENT=").trim().parse::<u32>().ok())
+        })
+        .unwrap_or(50);
+    (running, percent)
+}
+
+fn run_helper(arguments: &[&str]) -> Result<String, String> {
+    let output = std::process::Command::new("pkexec")
+        .arg(HELPER)
+        .args(arguments)
+        .output()
+        .map_err(|error| format!("could not start the helper: {error}"))?;
+    let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    if output.status.success() {
+        Ok(text)
+    } else {
+        let reason = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        Err(if reason.is_empty() {
+            format!("the helper failed with {}", output.status)
+        } else {
+            reason
+        })
+    }
+}
+
+fn memory_page() -> adw::PreferencesPage {
+    let page = adw::PreferencesPage::builder()
+        .title(tr("Memory", "الذاكرة"))
+        .icon_name("utilities-system-monitor-symbolic")
+        .build();
+    let group = adw::PreferencesGroup::builder()
+        .title(tr("Compressed swap in memory", "ذاكرة مضغوطة في الرام"))
+        .description(tr(
+            "Part of memory is kept compressed and used as swap, which keeps the machine out of the disk when it runs short.",
+            "جزء من الرام بيتخزن مضغوط ويستخدم كذاكرة تبديل، ف الجهاز مايلجأش للقرص لما الرام تقل.",
+        ))
+        .build();
+
+    let (running, percent) = zram_state();
+
+    // A switch in a row of its own. AdwSwitchRow is gone from this version of the
+    // toolkit, so the row carries a plain switch, which is what it drew anyway.
+    let switch = gtk::Switch::builder()
+        .valign(gtk::Align::Center)
+        .active(running)
+        .build();
+    let switch_row = adw::ActionRow::builder()
+        .title(tr("On", "مفعّلة"))
+        .build();
+    switch_row.add_suffix(&switch);
+    switch_row.set_activatable_widget(Some(&switch));
+    let percent_for_switch = std::rc::Rc::new(std::cell::Cell::new(percent));
+    let percent_for_size = std::rc::Rc::clone(&percent_for_switch);
+    let switch_for_signal = switch.clone();
+    let row_for_signal = switch_row.clone();
+    switch.connect_active_notify(move |switch| {
+        let size = percent_for_switch.get().to_string();
+        let mode = if switch.is_active() { "on" } else { "off" };
+        if let Err(reason) = run_helper(&["zram", mode, &size]) {
+            eprintln!("moalgebry-settings: {reason}");
+            row_for_signal.set_subtitle(&reason);
+            // The switch goes back to what the machine is actually doing, so the
+            // window never shows a state the machine is not in.
+            let (running, _) = zram_state();
+            switch_for_signal.set_active(running);
+        } else {
+            row_for_signal.set_subtitle("");
+        }
+    });
+    group.add(&switch_row);
+
+    let sizes = [25u32, 50, 75, 100];
+    let size_names: Vec<String> = sizes
+        .iter()
+        .map(|value| {
+            if arabic() {
+                format!("{value}% من الرام")
+            } else {
+                format!("{value}% of memory")
+            }
+        })
+        .collect();
+    let size_names: Vec<&str> = size_names.iter().map(String::as_str).collect();
+    let size_row = adw::ComboRow::builder()
+        .title(tr("Size", "الحجم"))
+        .model(&gtk::StringList::new(&size_names))
+        .build();
+    if let Some(index) = sizes.iter().position(|value| *value == percent) {
+        size_row.set_selected(index as u32);
+    }
+    let size_row_for_signal = size_row.clone();
+    size_row.connect_selected_notify(move |row| {
+        let index = row.selected() as usize;
+        if let Some(value) = sizes.get(index) {
+            percent_for_size.set(*value);
+            if zram_state().0 {
+                if let Err(reason) = run_helper(&["zram", "on", &value.to_string()]) {
+                    eprintln!("moalgebry-settings: {reason}");
+                    size_row_for_signal.set_subtitle(&reason);
+                } else {
+                    size_row_for_signal.set_subtitle("");
+                }
+            }
+        }
+    });
+    group.add(&size_row);
+
+    page.add(&group);
+    page
+}
+
 fn build_window(app: &adw::Application) {
     let window = adw::PreferencesWindow::builder()
         .application(app)
@@ -120,6 +247,7 @@ fn build_window(app: &adw::Application) {
         .search_enabled(true)
         .build();
     window.add(&appearance_page());
+    window.add(&memory_page());
     window.present();
 }
 
