@@ -57,6 +57,17 @@ elif grep -q '^kdump-tools ' "$manifest"; then
     echo 'FAIL: kdump-tools must not be shipped'
     failures=$((failures + 1))
 fi
+# Our own packages, named. A release is only worth publishing if the things it is
+# meant to carry are actually in it, and the manifest is the list the image was
+# built from rather than an intention.
+for package in moalgebry-settings moalgebry-icons-win11 moalgebry-icons-win10 moalgebry-dash-to-dock; do
+    if grep -qE "^$package " "$manifest"; then
+        echo "PASS: $package is in the image"
+    else
+        echo "FAIL: $package is missing from the image"
+        failures=$((failures + 1))
+    fi
+done
 for package in snapd flatpak; do
     if grep -qE "^$package " "$manifest"; then
         echo "PASS: $package is in the image"

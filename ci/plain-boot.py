@@ -80,6 +80,24 @@ def hover_at(sender, fractions, device=None):
                 "arguments": {"events": [payload], **({"device": device} if device else {})}})
 
 
+def type_text(sender, text, delay=0.12):
+    """Type a word into whatever has focus.
+
+    Only the characters a search box needs, because this exists to open one
+    application by name and nothing else: letters, digits, space and the dot.
+    """
+    codes = {character: character for character in "abcdefghijklmnopqrstuvwxyz0123456789"}
+    codes[" "] = "space"
+    codes["."] = "dot"
+    for character in text:
+        code = codes.get(character.lower())
+        if code is None:
+            continue
+        sender({"execute": "send-key",
+                "arguments": {"keys": [{"type": "qcode", "data": code}]}})
+        time.sleep(delay)
+
+
 def click_at(sender, fractions, label="click", device=None):
     """Move the pointer, then press and release, each as its own event.
 
@@ -221,6 +239,20 @@ try:
                       "arguments": {"filename": str(path), "format": "png"}})
                 print(f"{name}: {pngcheck.size(path)} {pngcheck.distinct_colours(path)} colours")
                 return path
+
+            # The settings window on a real desktop, opened the way a person opens
+            # it: the overview, the application's name, Enter. Its corners are drawn
+            # by the compositor here, not by a container with no compositor.
+            if os.environ.get("SETTINGS_FRAME") == "1":
+                send({"execute": "send-key",
+                      "arguments": {"keys": [{"type": "qcode", "data": "meta_l"}]}})
+                time.sleep(3)
+                type_text(send, os.environ.get("SETTINGS_SEARCH", "moalgebry settings"))
+                time.sleep(3)
+                shot("settings-search", 1)
+                send({"execute": "send-key",
+                      "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
+                shot("settings-window", 10)
 
             # The dock that hides: a frame with the pointer away from it, then one
             # with the pointer at the bottom edge. Both are taken before anything
