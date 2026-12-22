@@ -44,6 +44,28 @@ case "$action" in
                 ;;
         esac
         ;;
+    space)
+        what=${1:-}
+        case $what in
+            # The package cache: the archives apt has already unpacked. The
+            # packages themselves stay installed.
+            apt)
+                apt-get clean
+                ;;
+            # The system's own logs, kept for a week. A week is long enough to
+            # look into something that went wrong and short enough not to fill a
+            # disk.
+            journal)
+                journalctl --vacuum-time=7d >/dev/null
+                ;;
+            crash)
+                rm -rf /var/crash/* 2>/dev/null || true
+                ;;
+            *)
+                fail "this program does not clear '$what'"
+                ;;
+        esac
+        ;;
     service)
         unit=${1:-}
         mode=${2:-status}

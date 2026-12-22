@@ -507,6 +507,165 @@ fn services_page() -> adw::PreferencesPage {
     page
 }
 
+/// How much is on the disk, and how much of it is something we can hand back.
+///
+/// Sizes are counted here rather than asked of a helper: a settings page that asks
+/// for a password before it will tell you how full the disk is has its priorities
+/// wrong. Anything this cannot read says so instead of showing a zero.
+fn path_size(path: &str) -> Option<u64> {
+    let mut total = 0u64;
+    let mut stack = vec![std::path::PathBuf::from(path)];
+    while let Some(current) = stack.pop() {
+        let entries = std::fs::read_dir(&current).ok()?;
+        for entry in entries.flatten() {
+            let metadata = match entry.metadata() {
+                Ok(metadata) => metadata,
+                Err(_) => continue,
+            };
+            if metadata.is_dir() {
+                stack.push(entry.path());
+            } else {
+                total += metadata.len();
+            }
+        }
+    }
+    Some(total)
+}
+
+fn human_size(bytes: u64) -> String {
+    const UNITS: [&str; 4] = ["B", "KB", "MB", "GB"];
+    let mut value = bytes as f64;
+    let mut unit = 0;
+    while value >= 1024.0 && unit + 1 < UNITS.len() {
+        value /= 1024.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        format!("{} {}", bytes, UNITS[unit])
+    } else {
+        format!("{value:.1} {}", UNITS[unit])
+    }
+}
+
+/// Free and total space on the disk the system lives on, in bytes.
+fn disk_space() -> Option<(u64, u64)> {
+    let output = std::process::Command::new("df")
+        .args(["-B1", "--output=size,avail", "/"])
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    let line = text.lines().nth(1)?;
+    let mut parts = line.split_whitespace();
+    let total = parts.next()?.parse::<u64>().ok()?;
+    let free = parts.next()?.parse::<u64>().ok()?;
+    Some((free, total))
+}
+
+/// The three places space goes and nobody looks: the packages apt has already
+/// installed, the system's own logs, and crash reports.
+const CLEANABLE: &[(&str, &str, &str, &str)] = &[
+    (
+        "apt",
+        "Downloaded packages",
+        "حزم اتنزّلت",
+        "/var/cache/apt/archives",
+    ),
+    (
+        "journal",
+        "System logs",
+        "سجلات النظام",
+        "/var/log/journal",
+    ),
+    (
+        "crash",
+        "Crash reports",
+        "تقارير الأعطال",
+        "/var/crash",
+    ),
+];
+
+fn space_page() -> adw::PreferencesPage {
+    let page = adw::PreferencesPage::builder()
+        .title(tr("Freeing space", "تفريغ المساحة"))
+        .icon_name("drive-harddisk-symbolic")
+        .build();
+
+    let disk_group = adw::PreferencesGroup::builder()
+        .title(tr("This disk", "القرص ده"))
+        .build();
+    let disk_row = adw::ActionRow::builder()
+        .title(tr("Space left", "المساحة الفاضلة"))
+        .build();
+    match disk_space() {
+        Some((free, total)) if total > 0 => {
+            let used = total.saturating_sub(free);
+            let percent = used.saturating_mul(100) / total;
+            disk_row.set_subtitle(&format!(
+                "{} {} · {} {} ({percent}%)",
+                human_size(free),
+                tr("free of", "فاضلة من"),
+                human_size(total),
+                tr("in use", "مستخدم"),
+            ));
+        }
+        _ => disk_row.set_subtitle(tr("not readable", "مش مقروء")),
+    }
+    disk_group.add(&disk_row);
+    page.add(&disk_group);
+
+    let group = adw::PreferencesGroup::builder()
+        .title(tr("Can be cleared", "ممكن يتفرّغ"))
+        .description(tr(
+            "Clearing these frees space and removes nothing you can open. The next update downloads what it needs again.",
+            "تفريغ دول بيوفّر مساحة ومش بيشيل أي حاجة تقدر تفتحها. التحديث الجاي بينزّل اللي محتاجه تاني.",
+        ))
+        .build();
+
+    for &(kind, title_en, title_ar, path) in CLEANABLE {
+        let row = adw::ActionRow::builder()
+            .title(tr(title_en, title_ar))
+            .build();
+        let size_text = match path_size(path) {
+            Some(bytes) => human_size(bytes),
+            None => tr("needs permission to measure", "محتاج صلاحية عشان يتقاس").to_string(),
+        };
+        row.set_subtitle(&size_text);
+
+        let button = gtk::Button::builder()
+            .label(tr("Clear", "فرّغ"))
+            .valign(gtk::Align::Center)
+            .build();
+        button.add_css_class("flat");
+        row.add_suffix(&button);
+        row.set_activatable_widget(Some(&button));
+
+        let row_for_signal = row.clone();
+        let button_for_signal = button.clone();
+        button.connect_clicked(move |_| {
+            match run_helper(&["space", kind]) {
+                Ok(_) => {
+                    // Say what is there now, not what was there before the click.
+                    let after = match path_size(path) {
+                        Some(bytes) => human_size(bytes),
+                        None => tr("needs permission to measure", "محتاج صلاحية عشان يتقاس").to_string(),
+                    };
+                    row_for_signal.set_subtitle(&after);
+                    button_for_signal.set_sensitive(false);
+                    button_for_signal.set_label(tr("Cleared", "اتفرّغ"));
+                }
+                Err(reason) => {
+                    eprintln!("moalgebry-settings: {reason}");
+                    row_for_signal.set_subtitle(&reason);
+                }
+            }
+        });
+        group.add(&row);
+    }
+
+    page.add(&group);
+    page
+}
+
 fn build_window(app: &adw::Application) {
     let window = adw::PreferencesWindow::builder()
         .application(app)
@@ -518,6 +677,7 @@ fn build_window(app: &adw::Application) {
     window.add(&appearance_page());
     window.add(&memory_page());
     window.add(&services_page());
+    window.add(&space_page());
     if let Some(page) = battery_page() {
         window.add(&page);
     }
