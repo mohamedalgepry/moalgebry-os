@@ -154,7 +154,7 @@ fn set_extensions(enable: &[&str], disable: &[&str]) -> Result<(), String> {
     let settings = settings(SHELL_SCHEMA)?;
     let mut names: Vec<String> = settings
         .strv("enabled-extensions")
-        .into_iter()
+        .iter()
         .map(|name| name.to_string())
         .filter(|name| !disable.contains(&name.as_str()))
         .collect();
@@ -180,11 +180,11 @@ fn remember_favourites() -> Result<(), String> {
         return Ok(());
     }
     let settings = settings(SHELL_SCHEMA)?;
-    let favourites = settings.strv("favorite-apps");
-    let text = favourites
+    let text = settings
+        .strv("favorite-apps")
         .iter()
-        .map(|item| item.as_str())
-        .collect::<Vec<&str>>()
+        .map(|item| item.to_string())
+        .collect::<Vec<String>>()
         .join("\n");
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|error| error.to_string())?;

@@ -29,7 +29,7 @@ jobs:
           set -euo pipefail
           cd rust
           start=$(date +%s)
-          cargo build --release 2>&1 | tail -20
+          cargo build --release 2>&1 | tail -400
           echo "build_seconds=$(( $(date +%s) - start ))"
           ls -l target/release/moalgebry-settings target/release/moalgebry-look
           echo "settings_bytes=$(stat -c %s target/release/moalgebry-settings)"
