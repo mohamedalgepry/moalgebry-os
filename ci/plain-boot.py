@@ -365,6 +365,26 @@ try:
             click_at(send, os.environ.get("CONTROL_CLICK", "0.458,0.985"), "files")
             shot("startmenu-clicktest", 16)
 
+            # The whole look in one frame, when it is asked for: the Files window
+            # the click above opened, the settings window beside it, and the power
+            # entries inside the Start menu over both. A look is judged by what a
+            # person sees together, and separate pictures of each part let a
+            # mismatch between them go unseen.
+            if os.environ.get("LOOK_FRAME") == "1":
+                send({"execute": "send-key",
+                      "arguments": {"keys": [{"type": "qcode", "data": "meta_l"}]}})
+                time.sleep(3)
+                type_text(send, os.environ.get("SETTINGS_SEARCH", "moalgebry settings"))
+                time.sleep(3)
+                send({"execute": "send-key",
+                      "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
+                shot("look-windows", 12)
+                click_at(send, start_click, "look-start", pointer)
+                shot("look-menu", 14)
+                if os.environ.get("POWER_CLICK"):
+                    click_at(send, os.environ["POWER_CLICK"], "look-power")
+                    shot("look-power", 10)
+
         # Test-only showcase frames: the About panel and the lock screen. They
         # are taken from the same run, after the desktop frame, because the
         # branding has to be seen where a user meets it, not just in a picture
