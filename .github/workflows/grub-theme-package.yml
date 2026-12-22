@@ -1,0 +1,39 @@
+name: Boot menu theme package
+
+# Builds moalgebry-grub-theme from the theme in this tree. The font is the reason
+# this runs here rather than by hand: GRUB reads .pf2 bitmap fonts, and grub-mkfont
+# has to be the one from the archive the image boots with.
+on:
+  workflow_dispatch:
+
+jobs:
+  theme:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ubuntu-base
+      - name: Install the tools the theme builds with
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            grub-common fonts-dejavu-core dpkg-dev git
+      - name: Build the package
+        run: bash ci/build-grub-theme-package.sh
+      - name: Show what is in it
+        run: |
+          dpkg-deb -c packages/moalgebry-grub-theme_*.deb
+          dpkg-deb -f packages/moalgebry-grub-theme_*.deb Package Version Installed-Size Description
+      - name: Publish it to the tree
+        run: |
+          git config user.name "Moalgebry build"
+          git config user.email "moalgebry@users.noreply.github.com"
+          git add packages/moalgebry-grub-theme_*.deb
+          git commit -m "Build the boot menu theme $(date -u +%Y-%m-%d)" || echo "nothing to commit"
+          git push origin HEAD:ubuntu-base
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grub-theme-deb
+          path: packages/moalgebry-grub-theme_*.deb
