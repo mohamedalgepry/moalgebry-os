@@ -1,0 +1,335 @@
+Package: gnome-shell-extension-arcmenu
+Version: 74
+Architecture: all
+Maintainer: Moalgebry OS maintainers
+Section: gnome
+Priority: optional
+Depends: gnome-shell (>= 45), gir1.2-gmenu-3.0, gnome-menus
+Description: ArcMenu, packaged for Moalgebry
+ Built from the upstream v74 release, which declares support for GNOME
+ Shell 45 to 51; this image runs GNOME Shell 50. Upstream is GPL-2.0 and the
+ licence is installed with the package.
+Filename: packages/gnome-shell-extension-arcmenu_74_all.deb
+Size: 433694
+MD5sum: 06a8d8602dafdc6e5d73313459cafd4a
+SHA256: fb1f5450ab703cef7fa88143f6ac14ee9d83c15a35423f07b71e2ab64c5360d8
+
+Package: gnome-shell-extension-dashtopanel
+Version: 74
+Architecture: all
+Maintainer: Moalgebry OS maintainers
+Section: gnome
+Priority: optional
+Depends: gnome-shell (>= 46)
+Description: Dash to Panel, packaged for Moalgebry
+ Built from the upstream v74 tag, which declares support for GNOME Shell
+ 46 to 51; this image runs GNOME Shell 50. Upstream is GPL-2.0 and the licence
+ is installed with the package.
+Filename: packages/gnome-shell-extension-dashtopanel_74_all.deb
+Size: 117118
+MD5sum: 9d0d76963237a2a168102cfa0409e8de
+SHA256: 65840dbfede5f7431ce42201a5338603ba039a30f279fc01b7334e30a6d75a8c
+
+Package: moalgebry-calamares
+Version: 3.3.14-0ubuntu25.26.04.1+moalgebry2
+Architecture: amd64
+Maintainer: Moalgebry OS maintainers
+Section: utils
+Priority: optional
+Depends: calamares (= 3.3.14-0ubuntu25.26.04.1)
+Description: Calamares entry point with Moalgebry's About title and icon
+ The executable uses the same Ubuntu Calamares modules and libraries as the
+ original. Its About dialog takes the product name and icon from the branding
+ descriptor and retains Calamares credits and copyright notices.
+Filename: packages/moalgebry-calamares_3.3.14-0ubuntu25.26.04.1+moalgebry2_amd64.deb
+Size: 1626418
+MD5sum: 0dfe40f315a162070b89610a0049c553
+SHA256: 4ae0151dbc06fa0f7ca9bae1776f21f7b6bf8c815047a55c627df6bfbbbe28bb
+
+Package: moalgebry-dash-to-dock
+Version: 1.0.0
+Architecture: all
+Maintainer: Moalgebry OS maintainers
+Section: gnome
+Priority: optional
+Depends: gnome-shell (>= 45)
+Description: Dash to Dock for the Mac-shaped look
+ Dash to Dock, built from ubuntu/dash-to-dock at 829a3b1dcc90cc223518d2a16a7675c142c6807e, which declares support
+ for GNOME Shell 45 through 51. It is here for one reason: it can hide the dock
+ until the pointer comes near it, which the image's own dock cannot. It is
+ installed but never enabled by default; the Mac-shaped look turns it on and
+ turns the other dock off.
+Filename: packages/moalgebry-dash-to-dock_1.0.0_all.deb
+Size: 114516
+MD5sum: c8293d826fb3276ba7748ce3536457a5
+SHA256: 54dc5877c142691e862c1344a7e079dfbd7445cc95758a409ba19ebace3456a2
+
+Package: moalgebry-desktop-defaults
+Version: 1.0.9
+Architecture: all
+Maintainer: Moalgebry OS <packages@moalgebry.os>
+Section: x11
+Priority: optional
+Depends: dconf-cli, libglib2.0-bin
+Installed-Size: 44
+Description: Moalgebry desktop defaults: dark scheme, teal accent, theme and icon names, taskbar layout
+Filename: packages/moalgebry-desktop-defaults_1.0.9_all-eff7fdab.deb
+Size: 2672
+MD5sum: 4efceeca7d2ff3d3010552f784385b98
+SHA256: a991d62f506da03562b481f520344b0d0e8c2ceaa1623d75ee64ba1e09358249
+
+Package: moalgebry-face-unlock
+Version: 3.0.2
+Architecture: amd64
+Maintainer: Moalgebry OS maintainers
+Section: admin
+Priority: optional
+Depends: python3, python3-opencv, python3-numpy, python3-dlib, v4l-utils, python3-pil, libinireader0, libaudit1, libc6, libcap-ng0, libevdev2, libgcc-s1, libinih1, libpam0g, libstdc++6
+Description: Face sign-in for Moalgebry, built on Howdy
+ Howdy 3.0.2 (MIT) packaged for Moalgebry, with its PAM module, the face
+ models it needs and the enrolment helper this image expects. It ships inactive:
+ face sign-in is switched on from the welcome window, on a machine whose camera
+ that window found, and a failed or missing face falls through to the password.
+Filename: packages/moalgebry-face-unlock_3.0.2_amd64.deb
+Size: 27932310
+MD5sum: 8ea3367ad30dbf3d98d7a753798e19cc
+SHA256: 7d0f221519ac0edc3879a7e1b8bc28303daba865821452af0f5c27aa5308ac54
+
+Package: moalgebry-fonts
+Version: 1.0.0
+Architecture: all
+Maintainer: Moalgebry OS <packages@moalgebry.os>
+Section: fonts
+Priority: optional
+Installed-Size: 1944
+Description: Inter, Cairo and JetBrains Mono with Arabic-to-Cairo fontconfig mapping
+Filename: packages/moalgebry-fonts_1.0.0_all-202f56a4.deb
+Size: 928752
+MD5sum: 1bac1c0c02d9d0bbd1740579a3c9bf20
+SHA256: c93781c512414cf2bfe1e96d94af58c16dcc234b735ccbb3fd4009127a4f6224
+
+Package: moalgebry-gtk-theme
+Version: 1.0.9
+Architecture: all
+Maintainer: Moalgebry OS <packages@moalgebry.os>
+Section: x11
+Priority: optional
+Installed-Size: 48
+Description: Moalgebry GTK theme: cyan on graphite, dark and light, Inter and Cairo type
+Filename: packages/moalgebry-gtk-theme_1.0.9_all-6e7e2760.deb
+Size: 2172
+MD5sum: 40281ba7782de4ddccb00915d7fa88a9
+SHA256: 8d59ff8b51292b086ea20074f47407601161933a7e7cb11c681b98510e6ff772
+
+Package: moalgebry-icons-clear
+Version: 1.0.5
+Architecture: all
+Maintainer: Moalgebry OS <packages@moalgebry.os>
+Section: x11
+Priority: optional
+Depends: moalgebry-icons-fluent
+Installed-Size: 1572
+Description: Moalgebry's own icon theme: transparent, coloured silhouettes, inheriting Moalgebry-Fluent
+Filename: packages/moalgebry-icons-clear_1.0.5_all-7ac060c1.deb
+Size: 35800
+MD5sum: 1fa2612ec666fab1bd9890f30b9dd02d
+SHA256: 3545f0bf5f94fc394c46172cc1adec9e701b611ced72392f78629ccad8284ce1
+
+Package: moalgebry-icons-flat
+Version: 1.0.2
+Architecture: all
+Maintainer: Moalgebry OS <packages@moalgebry.os>
+Section: x11
+Priority: optional
+Depends: moalgebry-icons-fluent
+Installed-Size: 476
+Description: Moalgebry flat colourful icon theme, inheriting Moalgebry-Fluent
+Filename: packages/moalgebry-icons-flat_1.0.2_all-e58f4492.deb
+Size: 18350
+MD5sum: 7dc03a1bb764eabe85511f5259b867bb
+SHA256: 9f890e63f3cdd06c5165370242ff750fc57ddcdcad3a5760aa4ba70e0966233a
+
+Package: moalgebry-icons-fluent
+Version: 1.0.1
+Architecture: all
+Maintainer: Moalgebry OS <packages@moalgebry.os>
+Section: x11
+Priority: optional
+Installed-Size: 86068
+Description: Fluent icon theme as shipped by AnduinOS (GPL-3.0)
+Filename: packages/moalgebry-icons-fluent_1.0.1_all-8ffb5f9b.deb
+Size: 7837142
+MD5sum: 064f384300de050502305cf8321e17ec
+SHA256: 48706281bde3d615f41824028ba810286dd9ce63fdee2aba413d9c8ee94ec219
+
+Package: moalgebry-icons-mac
+Version: 1.0.0
+Architecture: all
+Maintainer: Moalgebry OS maintainers
+Section: x11
+Priority: optional
+Depends: moalgebry-icons-clear
+Description: Moalgebry-Mac icon theme for Moalgebry
+ An icon theme drawn for this image: 17 application icons, with everything
+ else inherited from Moalgebry-Clear. No icon here belongs to Microsoft or to
+ Apple; each glyph and each tile is drawn by ci/build-icon-themes.py.
+Filename: packages/moalgebry-icons-mac_1.0.0_all.deb
+Size: 2140
+MD5sum: 6a77e2dddee13230ebfb130bc154a521
+SHA256: c83b0f5491245ada4e84720e0bb858c80e7c5fee8ea4361362eda498e9600dc4
+
+Package: moalgebry-icons-win10
+Version: 1.0.0
+Architecture: all
+Maintainer: Moalgebry OS maintainers
+Section: x11
+Priority: optional
+Depends: moalgebry-icons-clear
+Description: Moalgebry-Win10 icon theme for Moalgebry
+ An icon theme drawn for this image: 17 application icons, with everything
+ else inherited from Moalgebry-Clear. No icon here belongs to Microsoft or to
+ Apple; each glyph and each tile is drawn by ci/build-icon-themes.py.
+Filename: packages/moalgebry-icons-win10_1.0.0_all.deb
+Size: 2146
+MD5sum: f762ad2e08eef03cd1b54b093eb59899
+SHA256: 43cb52d2afa59476c72a43072a4def23e7627089bdb55b21c897053442dc13e2
+
+Package: moalgebry-icons-win11
+Version: 1.0.0
+Architecture: all
+Maintainer: Moalgebry OS maintainers
+Section: x11
+Priority: optional
+Depends: moalgebry-icons-clear
+Description: Moalgebry-Win11 icon theme for Moalgebry
+ An icon theme drawn for this image: 17 application icons, with everything
+ else inherited from Moalgebry-Clear. No icon here belongs to Microsoft or to
+ Apple; each glyph and each tile is drawn by ci/build-icon-themes.py.
+Filename: packages/moalgebry-icons-win11_1.0.0_all.deb
+Size: 2164
+MD5sum: bef4dac7511409a7a7d6cd3dc128d59f
+SHA256: 5567471c467ee48b958b935289c2e1af8d941ab92d7ad68124fab1c3e21a391f
+
+Package: moalgebry-login-defaults
+Version: 1.0.9
+Architecture: all
+Maintainer: Moalgebry OS <packages@moalgebry.os>
+Section: x11
+Priority: optional
+Depends: dconf-cli
+Installed-Size: 24
+Description: Moalgebry login screen: our wallpaper and colour scheme in GDM's greeter database
+Filename: packages/moalgebry-login-defaults_1.0.9_all-cae61451.deb
+Size: 1620
+MD5sum: 80b45fd4628f5abbe2832362d796539e
+SHA256: 86e488297916508b3800f0464e53bcca7887690f75a253b284cc41428037f148
+
+Package: moalgebry-proprietary-drivers
+Version: 1.0.0
+Architecture: all
+Maintainer: Moalgebry OS maintainers
+Section: admin
+Priority: optional
+Depends: ubuntu-drivers-common, apt
+Description: The proprietary drivers Ubuntu offers for this machine
+ Installs the drivers Ubuntu's own tooling recommends for the hardware in this
+ machine - the graphics and Wi-Fi drivers that are not open source. It is
+ installed by the installer only when its owner ticks the box that says what it
+ is, and it does its work inside the installed system, before the first boot.
+Filename: packages/moalgebry-proprietary-drivers_1.0.0_all.deb
+Size: 1166
+MD5sum: 8245ce6971fa53b45ced1d5a98cb8eb7
+SHA256: 5137db057e5cd8d6249c6049488b7610b192dc56fee32905750ed02eeef01bec
+
+Package: moalgebry-proprietary-drivers
+Version: 1.0.1
+Architecture: all
+Maintainer: Moalgebry OS maintainers
+Section: admin
+Priority: optional
+Depends: ubuntu-drivers-common, apt
+Description: The proprietary drivers Ubuntu offers for this machine
+ Installs the drivers Ubuntu's own tooling recommends for the hardware in this
+ machine - the graphics and Wi-Fi drivers that are not open source. It is
+ installed from the ISO only when proprietary drivers are selected. Calamares
+ calls the helper before the first boot, after dpkg has released its locks.
+Filename: packages/moalgebry-proprietary-drivers_1.0.1_all.deb
+Size: 1284
+MD5sum: 16aa0272d9de3938ef874903c291b14a
+SHA256: 1d2212258afd1be330d2e4d5e455d0f2f6cffb79019d0de2e24f3f19f24f9072
+
+Package: moalgebry-settings
+Version: 0.1.0
+Architecture: amd64
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Depends: libgtk-4-1, libadwaita-1-0, python3
+Section: admin
+Priority: optional
+Description: Settings for Moalgebry OS
+ One window for the things a person changes after the first day: the desktop's
+ look and colour scheme, compressed swap in memory, fingerprint sign-in, face
+ sign-in and the boot screen. It also carries moalgebry-look, the program that
+ sets the desktop's look, which the welcome window calls.
+Filename: packages/moalgebry-settings_0.1.0_amd64.deb
+Size: 210306
+MD5sum: ea3092189b9752313e0558eb61069179
+SHA256: 55f99085ebb7700dbc7472f33f3993ec45e2f85444076b92b817c6dfd6e4922c
+
+Package: moalgebry-shell-theme
+Version: 1.0.8
+Architecture: all
+Maintainer: Moalgebry OS <packages@moalgebry.os>
+Section: x11
+Priority: optional
+Depends: gnome-shell (>= 45~), gnome-shell-extension-user-theme
+Installed-Size: 28
+Description: Moalgebry GNOME Shell theme: rounded taskbar corners, layered over the installed Shell theme
+Filename: packages/moalgebry-shell-theme_1.0.8_all-86ecc479.deb
+Size: 1940
+MD5sum: 7c84dfe52579aa11c4ac4e97144e4ea5
+SHA256: 14e3c0dc458a86cf2c3a55aecaf5457de2bb6ba8bd283605326cd88569cfd781
+
+Package: moalgebry-theme-mac
+Version: 1.0.0
+Architecture: all
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Section: x11
+Priority: optional
+Depends: gtk2-engines-murrine | gtk2-engines, gtk2-engines-pixbuf
+Description: Mac-shaped desktop theme for Moalgebry
+ WhiteSur, the Mac-shaped GTK and GNOME Shell theme, packaged for this image: the
+ shape of windows, buttons and the shell. MIT licensed, with its licence and an
+ attribution file inside the package. The icons are Moalgebry-Mac, drawn here.
+Filename: packages/moalgebry-theme-mac_1.0.0_all.deb
+Size: 271142
+MD5sum: b4903a8cc1d81406b3cbbfeb5822a832
+SHA256: 32e2abad9d637ff10bb608f983bff1bb08be50601f9fa68945810c627b508a1e
+
+Package: moalgebry-wallpapers
+Version: 1.0.10
+Architecture: all
+Maintainer: Moalgebry OS <packages@moalgebry.os>
+Section: x11
+Priority: optional
+Installed-Size: 3928
+Description: Moalgebry wallpaper, emblem and background chooser entry
+Filename: packages/moalgebry-wallpapers_1.0.10_all-7b211810.deb
+Size: 3804332
+MD5sum: 0ba29f6062b3003c95808643fb4480a6
+SHA256: bf540f7c190c990269e4e2970aebd4c186ab5e263f3ed900125cdbba183ec6ca
+
+Package: python3-dlib
+Version: 20.0.1
+Architecture: amd64
+Maintainer: Moalgebry OS maintainers
+Section: python
+Priority: optional
+Depends: python3 (>= 3.14), libc6, libstdc++6, libopenblas0 | libatlas3-base, libgomp1
+Description: dlib machine learning toolkit, Python bindings
+ dlib 20.0.1 built as Python bindings for Python 3.14. Ubuntu packages dlib
+ for C++ only; Howdy needs it from Python, and this is that piece.
+Filename: packages/python3-dlib_20.0.1_amd64.deb
+Size: 3502376
+MD5sum: 36429917e0eca9482412979c14fb3ae3
+SHA256: 3e52ca9e897b9cb464c0a12bc359f04645d982733753ce226d959b2e97d6f3f5
+

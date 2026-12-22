@@ -1,8 +1,0 @@
----
-# A Python job module: Calamares loads main.py and calls run() before the modules
-# that need the answers. Without this file the module cannot be loaded at all,
-# which is what "failed modules are QList(\"preseed@preseed\")" meant.
-type: "job"
-name: "preseed"
-interface: "python"
-script: "main.py"

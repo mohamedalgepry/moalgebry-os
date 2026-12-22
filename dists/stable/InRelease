@@ -1,0 +1,33 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Origin: Moalgebry
+Label: Moalgebry
+Suite: stable
+Codename: stable
+Architectures: amd64
+Components: main
+Description: Moalgebry packages
+Date: Tue, 22 Dec 2026 17:00:49 +0000
+MD5Sum:
+ 58b5b53d2238b3f1d335357cdb10852f 13133 main/binary-amd64/Packages
+ baec32cab0dda8f6aef9e75611b2db3c 4391 main/binary-amd64/Packages.gz
+SHA256:
+ 21f1a87d85938ff18d514aadf4083b4965313704146100668133302184f977be 13133 main/binary-amd64/Packages
+ c5b11ecda02c98f8a9e50af1324453e1c2de6b3d00c75afa485763e4eba4ff87 4391 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCgAdFiEEVNKtcKCOlJ9b/qFB5mONn17BkTcFAmsqrMEACgkQ5mONn17B
+kTe8DA/8CHRzkK+wnw0B2KZoLRL8sPImkIa5cZU59+2ukw3RJkUeWYuZG6UFCQEZ
+SmGxhuFA+X2op+E848uVWl7INtA3N0CB30rDcs/Xc0VO9dBgQewTbNLMhFxoRQ0y
+vqpWVhTLEDJ5nBpgrGGJeVajR3Xr0pNYPL8sZK9n+H+1KWs9nzsNtLGmaxLmpo27
+sr0/sa/DfJ9EhK5xoI4ajCTzHDgkoxPaJxLTrTAWv/HupKN3sWyjvYhn2q1AJ5og
+rZiv+rODeX9EzUXUpL6xTiBH3xVWSqUMjeJnFsYirpGaaJAY9pjr7shrIwWbojuR
+fanuAT4CjOT1rE0JoL19qHyIeQ+VVhdFFRd9wTn5o4lubr05lKQOyZ23Wf3y8eag
+1AH0nnuwdRH3LV2kH461cUxWLWjW/JW62h/6H+LP7wH2WoPhQM5ug5W6HdBReSdd
+e4PPTssak4lXzUPTMtTTiIL2V+tZhM2cAbYt3ObNNdZNHsIWTEsGvgX4uEz74Jje
+ggRVOouuM20GWRVoTpvjUKY3O63bWs6fHy1YMw29JSkZZgj6SDv3BqUhMLj5PeBU
+lWOn8icSP/M35bSI6WmjPHKM4p9eQQ1Amu7M+IujPo+C3vvv9yoZGIzImuW0sNuj
+VCLDDcvc85265fZvX15K5N/PGiRg2j52zSJXHFAEVV4+RaIXTVg=
+=92Tq
+-----END PGP SIGNATURE-----
