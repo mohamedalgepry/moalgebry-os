@@ -169,7 +169,8 @@ export MOALGEBRY_LOOK="${MOALGEBRY_LOOK:-}"
 if [ "${MOALGEBRY_LOOK}" = "mac" ]; then
     export MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED:-'dash-to-panel@jderose9.github.com', 'arcmenu@arcmenu.com'}"
     export MOALGEBRY_ICON_THEME="Adwaita"
-    export MOALGEBRY_FAVOURITES="[]"
+    # An empty array has to say what type it is: dconf cannot infer one from [].
+export MOALGEBRY_FAVOURITES="@as []"
     # Both docks are named: the image's own dock is off because it cannot hide, and
     # the one that can is on.
     export MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED:-'ubuntu-dock@ubuntu.com', 'dash-to-panel@jderose9.github.com', 'arcmenu@arcmenu.com'}"
