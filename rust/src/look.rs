@@ -264,6 +264,33 @@ fn restore_favourites() -> Result<(), String> {
     Ok(())
 }
 
+/// Point libadwaita at the look's own gtk-4.0, when the theme brings one.
+///
+/// Files and the settings app are libadwaita applications: they do not read the
+/// GTK theme name, they read ~/.config/gtk-4.0. A look that set only the name left
+/// every libadwaita window in Adwaita, so a Fluent desktop had Fluent windows
+/// everywhere except the ones a person opens first. Only a link this made is
+/// removed again; a directory that belongs to the person is left untouched.
+fn link_libadwaita(gtk_theme: &str) -> Result<(), String> {
+    let source = Path::new("/usr/share/themes").join(gtk_theme).join("gtk-4.0");
+    let target = gtk::glib::user_config_dir().join("gtk-4.0");
+    if let Ok(metadata) = fs::symlink_metadata(&target) {
+        if metadata.file_type().is_symlink() {
+            fs::remove_file(&target).map_err(|error| error.to_string())?;
+        } else {
+            // Someone's own directory, not ours to replace.
+            return Ok(());
+        }
+    }
+    if !source.is_dir() {
+        return Ok(());
+    }
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
+    std::os::unix::fs::symlink(&source, &target).map_err(|error| error.to_string())
+}
+
 /// The look the session is showing, judged by the icon theme it uses.
 pub fn current() -> Option<&'static Look> {
     let settings = settings(INTERFACE_SCHEMA).ok()?;
@@ -343,6 +370,7 @@ pub fn apply(id: &str) -> Result<&'static Look, String> {
     let look = by_id(id).ok_or_else(|| format!("there is no look called {id}"))?;
     set(INTERFACE_SCHEMA, "icon-theme", look.icons)?;
     set(INTERFACE_SCHEMA, "gtk-theme", look.gtk)?;
+    link_libadwaita(look.gtk)?;
     // The colour scheme is the person's own choice, with its own control on the
     // same page. A look that wrote it would undo a light desktop every time the
     // look changed.

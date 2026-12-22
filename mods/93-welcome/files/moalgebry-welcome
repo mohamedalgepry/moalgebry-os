@@ -203,6 +203,28 @@ def enabled_extensions():
 FAVOURITES_FILE = os.path.join(GLib.get_user_config_dir(), "moalgebry-favourites")
 
 
+def link_libadwaita(gtk_theme):
+    """Point libadwaita at the look's own gtk-4.0, when the theme brings one.
+
+    Files and this window's own sibling, the settings app, are libadwaita
+    applications: they do not read the GTK theme name at all, they read
+    ~/.config/gtk-4.0. A look that set only the name left every libadwaita window
+    in Adwaita, so a Fluent desktop had Fluent windows everywhere except the two
+    windows a person opens first. Only a link this function made is removed again;
+    a directory that belongs to the person is left untouched.
+    """
+    source = os.path.join("/usr/share/themes", gtk_theme, "gtk-4.0")
+    target = os.path.join(GLib.get_user_config_dir(), "gtk-4.0")
+    if os.path.islink(target):
+        os.unlink(target)
+    elif os.path.exists(target):
+        return
+    if not os.path.isdir(source):
+        return
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    os.symlink(source, target)
+
+
 def remember_favourites():
     if os.path.exists(FAVOURITES_FILE):
         return
@@ -757,6 +779,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
         look = LOOKS[name]
         gset("org.gnome.desktop.interface", "icon-theme", look["icons"])
         gset("org.gnome.desktop.interface", "gtk-theme", look["gtk"])
+        link_libadwaita(look["gtk"])
         # The colour scheme is the person's own choice and has its own control. A
         # look that wrote it would undo a light desktop every time the look changed,
         # which is exactly what it did.
