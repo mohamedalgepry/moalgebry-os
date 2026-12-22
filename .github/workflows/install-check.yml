@@ -3,7 +3,16 @@ on:
   push: {branches: [ubuntu-base]}
   # A run can also be asked for by hand, which is how the first run of a new
   # repository is started: the push that creates a repository does not trigger one.
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      # Which language the installed system and the live session start in. The
+      # installer's own screens follow it, which is the only way to see whether
+      # Arabic is offered and drawn rather than to claim it is.
+      language:
+        description: Language the image and the installer run in
+        type: choice
+        options: ["", ar_SA.UTF-8, en_US.UTF-8]
+        default: ""
 permissions: {contents: read}
 jobs:
   install:
@@ -22,6 +31,10 @@ jobs:
       MOALGEBRY_CI_INSTALL: "1"
       MOALGEBRY_REPO_URL: https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo
       MOALGEBRY_CI_FIRMWARE: ${{ matrix.firmware }}
+      # Empty means the image's own default. A language named here is the one the
+      # live session and the installer start in, so the installer's screens can be
+      # photographed in it.
+      MOALGEBRY_CI_LANGUAGE: ${{ inputs.language }}
       # The size people actually use, so the installer is photographed the way it
       # will be seen rather than at a VGA default.
       MOALGEBRY_CI_RESOLUTION: 1920x1080
