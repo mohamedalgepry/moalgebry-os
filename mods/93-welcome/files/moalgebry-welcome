@@ -188,6 +188,43 @@ def enabled_extensions():
     return [name.strip().strip("'\"") for name in raw.strip("[]").split(",") if name.strip()]
 
 
+# A dock that shows the applications a person is running, and not a row of
+# pinned ones, is the difference between the Mac-shaped look and the others: the
+# panel looks carry their pinned applications in the panel itself, and the dock
+# would repeat them. GNOME keeps its pinned applications in one key, so the list
+# is remembered here before it is emptied and put back when a person leaves the
+# look. Remembering it matters: the list is theirs, and losing it would be this
+# window quietly editing their desktop.
+FAVOURITES_FILE = os.path.join(GLib.get_user_config_dir(), "moalgebry-favourites")
+
+
+def remember_favourites():
+    if os.path.exists(FAVOURITES_FILE):
+        return
+    raw = gget(SHELL_SCHEMA, "favorite-apps")
+    try:
+        with open(FAVOURITES_FILE, "w") as handle:
+            handle.write(raw)
+    except OSError:
+        pass
+
+
+def restore_favourites():
+    if not os.path.exists(FAVOURITES_FILE):
+        return
+    try:
+        with open(FAVOURITES_FILE) as handle:
+            raw = handle.read().strip()
+    except OSError:
+        return
+    if raw:
+        gset(SHELL_SCHEMA, "favorite-apps", raw)
+    try:
+        os.unlink(FAVOURITES_FILE)
+    except OSError:
+        pass
+
+
 def set_extensions(enable=(), disable=()):
     """Turn extensions on and off, leaving every other one as it was."""
     names = [name for name in enabled_extensions() if name not in disable]
@@ -680,11 +717,17 @@ class WelcomeWindow(Adw.ApplicationWindow):
             # desktops at once.
             set_extensions(enable=[DOCK], disable=[DASH_TO_PANEL, ARCMENU])
             gset(DOCK_SCHEMA, "dock-position", "'BOTTOM'")
+            # Running applications only: the pinned list belongs to the panel
+            # looks, where it is drawn in the panel. It is remembered first and put
+            # back on the way out.
+            remember_favourites()
+            gset(SHELL_SCHEMA, "favorite-apps", "[]")
         else:
             # Back to the Windows-shaped desktop, in the other direction: the dock
             # goes and the panel and menu come back, so switching either way leaves
             # exactly one desktop behind.
             set_extensions(enable=[DASH_TO_PANEL, ARCMENU], disable=[DOCK])
+            restore_favourites()
             gset("org.gnome.shell.extensions.dash-to-panel", "panel-position", "'BOTTOM'")
             gset("org.gnome.shell.extensions.dash-to-panel", "panel-element-positions",
                  "'" + look["panel"] + "'")
