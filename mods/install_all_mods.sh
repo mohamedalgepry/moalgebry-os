@@ -30,6 +30,10 @@ echo "APT_SOURCE=$APT_SOURCE"
 echo "TARGET_NAME=$TARGET_NAME"
 echo "TARGET_BUSINESS_NAME=$TARGET_BUSINESS_NAME"
 echo "TARGET_BUILD_VERSION=$TARGET_BUILD_VERSION"
+# What the image is being built as. These two decide the look and the colour
+# scheme, and they were silently empty for every build so far.
+echo "MOALGEBRY_LOOK=${MOALGEBRY_LOOK:-}"
+echo "MOALGEBRY_COLOR_SCHEME=${MOALGEBRY_COLOR_SCHEME:-}"
 
 #==========================
 # Execute mods
