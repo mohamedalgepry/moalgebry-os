@@ -726,11 +726,27 @@ class HostStorageSafetyTests(unittest.TestCase):
             self.assertIn("Fatal Python error: Segmentation fault", crash)
             self.assertIn("crashing-worker.py", crash)
             pid = int(child_pid.read_text(encoding="ascii"))
+
+            def still_alive() -> bool:
+                """A killed process waiting to be reaped is dead, not alive.
+
+                The parent-death signal kills the child, and the kernel then hands
+                the corpse to PID 1. Where PID 1 reaps orphans (a real init) the
+                entry disappears; where it does not (a container's PID 1, a test
+                sandbox) the entry stays as a zombie. Reading the state tells the
+                two apart without depending on who reaps.
+                """
+                try:
+                    with open(f"/proc/{pid}/stat", encoding="ascii") as handle:
+                        return handle.read().split()[2] not in ("Z", "X", "x")
+                except FileNotFoundError:
+                    return False
+
             deadline = time.monotonic() + 5
-            while Path(f"/proc/{pid}").exists() and time.monotonic() < deadline:
+            while still_alive() and time.monotonic() < deadline:
                 time.sleep(0.05)
             self.assertFalse(
-                Path(f"/proc/{pid}").exists(),
+                still_alive(),
                 "parent-death signal left a separate-session child alive",
             )
 
