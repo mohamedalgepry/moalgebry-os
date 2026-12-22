@@ -1,0 +1,100 @@
+name: Rust toolkit check
+
+# Measures one question: can a GTK4/libadwaita application be built in Rust on
+# this image's own release, and what does it cost next to the same window in
+# Python. Nothing here ships; it is a measurement.
+on:
+  workflow_dispatch:
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:resolute
+    steps:
+      - name: Install the toolchain and the toolkit headers
+        run: |
+          set -e
+          head -3 /etc/os-release
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            cargo rustc libgtk-4-dev libadwaita-1-dev pkg-config build-essential \
+            xvfb python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 ca-certificates curl
+          echo "--- versions"
+          rustc --version
+          cargo --version
+          pkg-config --modversion gtk4
+          pkg-config --modversion libadwaita-1
+
+      - name: Build the same window in Rust
+        run: |
+          set -e
+          mkdir -p /work/hello/src && cd /work/hello
+          cargo init --name hello --vcs none -q
+          cargo add -q gtk4 libadwaita
+          echo "--- resolved crates"
+          grep -A6 '^\[dependencies\]' Cargo.toml
+          cat > src/main.rs <<'RS'
+use gtk::prelude::*;
+use std::time::Instant;
+
+fn main() {
+    let started = Instant::now();
+    let app = libadwaita::Application::builder()
+        .application_id("org.moalgebry.Hello")
+        .build();
+    app.connect_activate(move |app| {
+        let window = libadwaita::ApplicationWindow::builder()
+            .application(app)
+            .title("hello")
+            .default_width(900)
+            .default_height(600)
+            .build();
+        window.present();
+        println!("mapped_ms={}", started.elapsed().as_millis());
+        std::process::exit(0);
+    });
+    app.run();
+}
+RS
+          /usr/bin/time -f 'rust_build_seconds=%e' cargo build --release 2>&1 | tail -3
+          ls -l target/release/hello
+          du -h target/release/hello | cut -f1
+          echo "--- linked libraries"
+          ldd target/release/hello | wc -l
+
+      - name: Build the same window in Python
+        run: |
+          set -e
+          cat > /work/hello.py <<'PY'
+import sys, time
+started = time.monotonic()
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gtk
+
+def on_activate(app):
+    window = Adw.ApplicationWindow(application=app, title="hello",
+                                   default_width=900, default_height=600)
+    window.present()
+    print("mapped_ms=%d" % ((time.monotonic() - started) * 1000))
+    sys.exit(0)
+
+app = Adw.Application(application_id="org.moalgebry.HelloPy")
+app.connect("activate", on_activate)
+app.run([])
+PY
+          wc -c /work/hello.py
+
+      - name: Time both under a display
+        run: |
+          Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
+          sleep 2
+          export DISPLAY=:99
+          export GDK_BACKEND=x11
+          echo "--- rust, five runs"
+          for i in 1 2 3 4 5; do /work/hello/target/release/hello 2>/dev/null | grep mapped_ms; done
+          echo "--- python, five runs"
+          for i in 1 2 3 4 5; do python3 /work/hello.py 2>/dev/null | grep mapped_ms; done
+          echo "--- done"
