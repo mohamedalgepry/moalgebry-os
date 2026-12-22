@@ -31,6 +31,14 @@ if [ -d "$theme_dir" ] && [ -f "$theme_dir/$background" ]; then
     fi
 fi
 
+# The theme itself. The path is written here rather than in /etc/default/grub so
+# that the theme and the two decisions above travel together: a machine that has the
+# package has the theme, whatever else its boot configuration says.
+theme=/boot/grub/themes/moalgebry/theme.txt
+if [ -f "$theme" ]; then
+    echo "set theme=$theme"
+fi
+
 # os-prober is the same question the boot configuration asks two steps later, and
 # it is asked here rather than guessed from a file: a second system that was
 # installed yesterday is still a second system. It costs a moment while the boot

@@ -41,10 +41,24 @@ done
     echo "install_items+=\" $plymouth_items \""
 } > /etc/dracut.conf.d/50-moalgebry-plymouth.conf
 
+# The boot menu theme is a package of its own: a person can see what it is and where
+# it came from, and the same files are installed here and on a machine that installs
+# it later. The archive route is the shipped one; the copy in the tree is the
+# fallback for a build with no archive configured.
 grub_theme=/boot/grub/themes/moalgebry
-install -d -m 0755 "$grub_theme"
-install -m 0644 "$here/package/boot/grub/themes/moalgebry/"*.png "$grub_theme/"
-install -m 0644 "$here/package/boot/grub/themes/moalgebry/theme.txt" "$grub_theme/"
+grub_theme_package=moalgebry-grub-theme
+if [ -n "${MOALGEBRY_REPO_URL:-}" ]; then
+    print_ok "Installing $grub_theme_package from our own archive..."
+    apt install -y "$grub_theme_package"
+    judge "Install the boot menu theme from the archive"
+elif compgen -G "/root/packages/${grub_theme_package}_*.deb" >/dev/null; then
+    print_warn "FALLING BACK TO THE COPY IN THE TREE for the boot menu theme."
+    dpkg -i /root/packages/${grub_theme_package}_*.deb
+    judge "Install the boot menu theme from the tree"
+else
+    print_error "no $grub_theme_package package available"
+    exit 1
+fi
 
 # The boot menu's settings live in a drop-in rather than in the packaged
 # /etc/default/grub, so the distribution's own file stays as it shipped.
@@ -69,13 +83,15 @@ if [ -f /usr/share/grub/unicode.pf2 ]; then
     install -D -m 0644 /usr/share/grub/unicode.pf2 /boot/grub/fonts/unicode.pf2
 fi
 
-install -m 0755 "$here/files/99_moalgebry_timeout" /etc/grub.d/99_moalgebry_timeout
+# The script that decides the language of the boot screen, how long its menu waits
+# and which theme it draws comes with the package, so there is one owner of those
+# decisions rather than two scripts writing the same lines.
 
 for file in "$plymouth_theme/moalgebry.plymouth" "$plymouth_theme/progress-0001.png" \
             "$plymouth_theme/animation-0001.png" "$plymouth_theme/throbber-0001.png" \
             "$plymouth_theme/entry.png" "$plymouth_theme/bullet.png" "$plymouth_theme/lock.png" \
             "$grub_theme/theme.txt" "$grub_theme/background.png" \
-            /etc/plymouth/plymouthd.conf /etc/grub.d/99_moalgebry_timeout; do
+            /etc/plymouth/plymouthd.conf /etc/grub.d/99_moalgebry_boot_menu; do
     test -s "$file" || { print_error "missing $file"; exit 1; }
 done
 
