@@ -154,7 +154,10 @@ export MOALGEBRY_THEME_PACKAGE="${MOALGEBRY_THEME_PACKAGE:-}"
 export MOALGEBRY_GTK_THEME="Moalgebry"
 export MOALGEBRY_ICON_THEME="${MOALGEBRY_ICON_THEME:-Moalgebry-Fluent}"
 export MOALGEBRY_CURSOR_THEME="Adwaita"
-export MOALGEBRY_COLOR_SCHEME="prefer-dark"
+# Same rule as the archive above: a plain assignment silently threw away the value
+# a caller set, so a light build asked for from the environment was dark. The
+# default is what ships; anything else has to be asked for.
+export MOALGEBRY_COLOR_SCHEME="${MOALGEBRY_COLOR_SCHEME:-prefer-dark}"
 export MOALGEBRY_WALLPAPER="/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png"
 
 # The build switches the workflows set. Same rule: an environment value wins.

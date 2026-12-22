@@ -1,7 +1,16 @@
 name: Plain Ubuntu base test
 on:
   push: {branches: [ubuntu-base]}
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      # Which colour scheme the image is built with. prefer-dark is what ships;
+      # prefer-light exists so the light appearance can be photographed from the
+      # system itself instead of being described.
+      color_scheme:
+        description: Colour scheme baked into the image
+        type: choice
+        options: [prefer-dark, prefer-light]
+        default: prefer-dark
 permissions: {contents: read}
 jobs:
   test:
@@ -21,6 +30,7 @@ jobs:
           # Test-only: the session opens the About panel and the lock screen so
           # the branding can be photographed where a user meets it.
           MOALGEBRY_CI_SHOWCASE: "1"
+          MOALGEBRY_COLOR_SCHEME: ${{ inputs.color_scheme || 'prefer-dark' }}
           # Test-only, and no build flag: the image below is the one a person
           # installs, with the shipped desktop layout. These only decide what the
           # harness photographs at the size people actually use.
