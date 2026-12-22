@@ -65,6 +65,21 @@ cmd += [
     # A usb tablet answers which, because the same click is sent to both.
     "-device", "qemu-xhci,id=xhci", "-device", "usb-tablet,bus=xhci.0,id=tab1",
 ]
+def hover_at(sender, fractions, device=None):
+    """Move the pointer and stop there.
+
+    A dock that hides until the pointer comes near it needs a move with no click:
+    the click helpers press a button, and a press on a hidden dock is a different
+    event from the hover that reveals it.
+    """
+    fx, fy = (float(part) for part in fractions.split(","))
+    x, y = int(fx * 32767), int(fy * 32767)
+    for payload in ({"type": "abs", "data": {"axis": "x", "value": x}},
+                    {"type": "abs", "data": {"axis": "y", "value": y}}):
+        sender({"execute": "input-send-event",
+                "arguments": {"events": [payload], **({"device": device} if device else {})}})
+
+
 def click_at(sender, fractions, label="click", device=None):
     """Move the pointer, then press and release, each as its own event.
 
@@ -206,6 +221,17 @@ try:
                       "arguments": {"filename": str(path), "format": "png"}})
                 print(f"{name}: {pngcheck.size(path)} {pngcheck.distinct_colours(path)} colours")
                 return path
+
+            # The dock that hides: a frame with the pointer away from it, then one
+            # with the pointer at the bottom edge. Both are taken before anything
+            # else opens a window over the dock.
+            if os.environ.get("DOCK_PEEK") == "1":
+                hover_at(send, "0.5,0.35")
+                shot("dock-hidden", 6)
+                hover_at(send, "0.5,0.997")
+                shot("dock-visible", 7)
+                hover_at(send, "0.5,0.35")
+                shot("dock-hidden-again", 6)
 
             # Control first: the clock is the shell's own dropdown. It opens at
             # once, launches nothing and cannot be blamed on any extension, so

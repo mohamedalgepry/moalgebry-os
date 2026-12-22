@@ -37,6 +37,7 @@ jobs:
           MOALGEBRY_CI_SHOWCASE: "1"
           MOALGEBRY_COLOR_SCHEME: ${{ inputs.color_scheme || 'prefer-dark' }}
           MOALGEBRY_LOOK: ${{ inputs.look || 'ours' }}
+          DOCK_PEEK: "1"
           # Test-only, and no build flag: the image below is the one a person
           # installs, with the shipped desktop layout. These only decide what the
           # harness photographs at the size people actually use.
