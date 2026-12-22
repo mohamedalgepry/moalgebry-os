@@ -1,0 +1,28 @@
+[package]
+name = "moalgebry-settings"
+version = "0.1.0"
+edition = "2021"
+description = "Settings for Moalgebry OS, and the shared code that sets its look"
+license = "GPL-3.0-or-later"
+
+[lib]
+name = "moalgebry_settings"
+path = "src/lib.rs"
+
+[[bin]]
+name = "moalgebry-settings"
+path = "src/bin/moalgebry-settings.rs"
+
+[[bin]]
+name = "moalgebry-look"
+path = "src/bin/moalgebry-look.rs"
+
+[dependencies]
+# The gtk4 package is imported as gtk, which is the name its library carries.
+gtk = { package = "gtk4", version = "0.11" }
+libadwaita = "0.9"
+
+[profile.release]
+strip = true
+opt-level = "s"
+lto = true
