@@ -16,7 +16,10 @@ DialogVerticalAlignment=.62
 TitleHorizontalAlignment=.5
 TitleVerticalAlignment=.32
 HorizontalAlignment=.5
-VerticalAlignment=.52
+# The mark sits on the screen's own centre line. The plugin centres the mark and the
+# ring below it as one block, so the block is placed slightly below the middle by
+# exactly half the ring's height: that puts the mark itself in the middle.
+VerticalAlignment=.53
 Transition=none
 TransitionDuration=0.0
 BackgroundStartColor=0x0a161b
