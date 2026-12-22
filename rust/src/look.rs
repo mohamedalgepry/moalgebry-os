@@ -126,6 +126,35 @@ pub const LOOKS: &[Look] = &[
         shell: "dock",
     },
     Look {
+        id: "win11-theme",
+        name_en: "Windows 11 with its theme",
+        name_ar: "ويندوز ١١ بثيمه",
+        // The Win11 GTK theme shapes the windows; the icons stay ours. This is an
+        // addition to the look above, not a replacement: that one is our own
+        // drawing of the same desktop.
+        icons: "Moalgebry-Win11",
+        gtk: "Win11",
+        shell_theme: "Win11-Dark",
+        panel: PANEL_CENTRED,
+        menu_position: "Center",
+        menu_layout: "redmond",
+        scheme: "prefer-dark",
+        shell: "panel",
+    },
+    Look {
+        id: "fluent",
+        name_en: "Fluent",
+        name_ar: "فلونت",
+        icons: "Moalgebry-Win11",
+        gtk: "Fluent",
+        shell_theme: "Fluent-Dark",
+        panel: PANEL_CENTRED,
+        menu_position: "Center",
+        menu_layout: "redmond",
+        scheme: "prefer-dark",
+        shell: "panel",
+    },
+    Look {
         id: "mac-simple",
         name_en: "Mac-like, plain GNOME",
         name_ar: "شبيه الماك، جنوم عادي",

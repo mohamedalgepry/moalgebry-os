@@ -315,6 +315,28 @@ LOOKS = {
         "scheme": "prefer-dark",
         "shell": "dock",
     },
+    "win11-theme": {
+        "label": {"en": "Windows 11 with its theme", "ar": "ويندوز ١١ بثيمه"},
+        "icons": "Moalgebry-Win11",
+        "gtk": "Win11",
+        "shell_theme": "Win11-Dark",
+        "panel": PANEL_CENTRED,
+        "menu_position": "Center",
+        "menu_layout": "redmond",
+        "scheme": "prefer-dark",
+        "shell": "panel",
+    },
+    "fluent": {
+        "label": {"en": "Fluent", "ar": "فلونت"},
+        "icons": "Moalgebry-Win11",
+        "gtk": "Fluent",
+        "shell_theme": "Fluent-Dark",
+        "panel": PANEL_CENTRED,
+        "menu_position": "Center",
+        "menu_layout": "redmond",
+        "scheme": "prefer-dark",
+        "shell": "panel",
+    },
     "mac-simple": {
         "label": {"en": "Mac-like, plain GNOME", "ar": "شبيه الماك، جنوم عادي"},
         # GNOME as it comes, with a dock that holds what is running: the shape of
