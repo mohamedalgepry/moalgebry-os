@@ -436,8 +436,8 @@ function generate_live_grub_config() {
         initrd  /LiveOS/initrd
     }"
     done <<< "$SUPPORTED_LIVE_REGIONS"
-    if ((region_count != 29)); then
-        printf 'Live regional policy must contain exactly 29 entries\n' >&2
+    if ((region_count != 30)); then
+        printf 'Live regional policy must contain exactly 30 entries\n' >&2
         return 1
     fi
 
