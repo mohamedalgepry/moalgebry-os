@@ -35,9 +35,10 @@ jobs:
           # Test-only: the session opens the About panel and the lock screen so
           # the branding can be photographed where a user meets it.
           MOALGEBRY_CI_SHOWCASE: "1"
-          MOALGEBRY_COLOR_SCHEME: ${{ inputs.color_scheme || 'prefer-dark' }}
-          MOALGEBRY_LOOK: ${{ inputs.look || 'ours' }}
+          MOALGEBRY_COLOR_SCHEME: prefer-dark
+          MOALGEBRY_LOOK: ours
           DOCK_PEEK: "1"
+          MOALGEBRY_CI_LANGUAGE: ar_EG.UTF-8
           # Test-only, and no build flag: the image below is the one a person
           # installs, with the shipped desktop layout. These only decide what the
           # harness photographs at the size people actually use.
