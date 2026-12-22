@@ -179,7 +179,10 @@ export MOALGEBRY_FAVOURITES="@as []"
     export MOALGEBRY_DOCK_AUTOHIDE="${MOALGEBRY_DOCK_AUTOHIDE:-true}"
 else
     export MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED:-'ubuntu-dock@ubuntu.com'}"
-    export MOALGEBRY_SHELL_ENABLED_LINE="${MOALGEBRY_SHELL_ENABLED_LINE:-}"
+    # The Windows-shaped desktop needs all three: the panel, its menu and our own
+    # panel extension. This is the only place the list is decided, so a look cannot
+    # leave another look's extensions running.
+    export MOALGEBRY_SHELL_ENABLED_LINE="${MOALGEBRY_SHELL_ENABLED_LINE:-enabled-extensions=['dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'arcmenu@arcmenu.com', 'moalgebry-panel@moalgebry']}"
     export MOALGEBRY_DOCK_AUTOHIDE="${MOALGEBRY_DOCK_AUTOHIDE:-false}"
 fi
 
