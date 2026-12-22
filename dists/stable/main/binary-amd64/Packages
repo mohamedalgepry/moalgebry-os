@@ -271,9 +271,9 @@ Description: Settings for Moalgebry OS
  sign-in and the boot screen. It also carries moalgebry-look, the program that
  sets the desktop's look, which the welcome window calls.
 Filename: packages/moalgebry-settings_0.1.0_amd64.deb
-Size: 210306
-MD5sum: ea3092189b9752313e0558eb61069179
-SHA256: 55f99085ebb7700dbc7472f33f3993ec45e2f85444076b92b817c6dfd6e4922c
+Size: 215958
+MD5sum: 56c32491b129c2cac58caf14999183e1
+SHA256: f600c1644c6b62ee5e63f58bd8dd104d1c243f6ac4de215728a80b8838363586
 
 Package: moalgebry-shell-theme
 Version: 1.0.8
@@ -288,6 +288,22 @@ Filename: packages/moalgebry-shell-theme_1.0.8_all-86ecc479.deb
 Size: 1940
 MD5sum: 7c84dfe52579aa11c4ac4e97144e4ea5
 SHA256: 14e3c0dc458a86cf2c3a55aecaf5457de2bb6ba8bd283605326cd88569cfd781
+
+Package: moalgebry-theme-fluent
+Version: 1.0.0
+Architecture: all
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Section: x11
+Priority: optional
+Depends: gtk2-engines-murrine | gtk2-engines, gtk2-engines-pixbuf
+Description: Fluent GTK theme, packaged for Moalgebry
+ Fluent GTK theme shapes windows and the GNOME Shell for this image. Built from its own
+ source at a pinned commit; GPL-3.0, with the licence text and an attribution file
+ inside the package. The icons are Moalgebry's own.
+Filename: packages/moalgebry-theme-fluent_1.0.0_all.deb
+Size: 235598
+MD5sum: 8db2332a5b2216bd90be4f884153f404
+SHA256: c1bf60986babcf32d5e304eec8f1fedea734b7b0f0474a422914a596aa9aff0d
 
 Package: moalgebry-theme-mac
 Version: 1.0.0
@@ -305,6 +321,22 @@ Size: 271142
 MD5sum: b4903a8cc1d81406b3cbbfeb5822a832
 SHA256: 32e2abad9d637ff10bb608f983bff1bb08be50601f9fa68945810c627b508a1e
 
+Package: moalgebry-theme-win11
+Version: 1.0.0
+Architecture: all
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Section: x11
+Priority: optional
+Depends: gtk2-engines-murrine | gtk2-engines, gtk2-engines-pixbuf
+Description: Win11 GTK theme, packaged for Moalgebry
+ Win11 GTK theme shapes windows and the GNOME Shell for this image. Built from its own
+ source at a pinned commit; GPL-3.0, with the licence text and an attribution file
+ inside the package. The icons are Moalgebry's own.
+Filename: packages/moalgebry-theme-win11_1.0.0_all.deb
+Size: 272172
+MD5sum: cec5e8c91738b09205f678a7dcc2cac5
+SHA256: c35e2afc1cf24b1ce59a9b2ac78c6ef89a18df9216e2d846f0d7286246064b71
+
 Package: moalgebry-wallpapers
 Version: 1.0.10
 Architecture: all
@@ -317,19 +349,4 @@ Filename: packages/moalgebry-wallpapers_1.0.10_all-7b211810.deb
 Size: 3804332
 MD5sum: 0ba29f6062b3003c95808643fb4480a6
 SHA256: bf540f7c190c990269e4e2970aebd4c186ab5e263f3ed900125cdbba183ec6ca
-
-Package: python3-dlib
-Version: 20.0.1
-Architecture: amd64
-Maintainer: Moalgebry OS maintainers
-Section: python
-Priority: optional
-Depends: python3 (>= 3.14), libc6, libstdc++6, libopenblas0 | libatlas3-base, libgomp1
-Description: dlib machine learning toolkit, Python bindings
- dlib 20.0.1 built as Python bindings for Python 3.14. Ubuntu packages dlib
- for C++ only; Howdy needs it from Python, and this is that piece.
-Filename: packages/python3-dlib_20.0.1_amd64.deb
-Size: 3502376
-MD5sum: 36429917e0eca9482412979c14fb3ae3
-SHA256: 3e52ca9e897b9cb464c0a12bc359f04645d982733753ce226d959b2e97d6f3f5
 
