@@ -78,6 +78,7 @@ ru_RU|Russian|Europe/Moscow|ru
 it_IT|Italian|Europe/Rome|it
 pt_PT|Portuguese|Europe/Lisbon|pt
 pt_BR|Portuguese (Brazil)|America/Sao_Paulo|br
+ar_EG|Arabic (Egypt)|Africa/Cairo|eg
 ar_SA|Arabic|Asia/Riyadh|ara
 nl_NL|Dutch|Europe/Amsterdam|nl
 sv_SE|Swedish|Europe/Stockholm|se
