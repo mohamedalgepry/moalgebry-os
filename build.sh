@@ -197,6 +197,9 @@ function mount_folders() {
         "${MOALGEBRY_COLOR_SCHEME:-prefer-dark}" "${MOALGEBRY_LOOK:-}" \
         > /tmp/moalgebry-build.env
     sudo cp /tmp/moalgebry-build.env new_building_os/root/moalgebry-build.env
+    # Said out loud, because an empty value here looked exactly like a build that
+    # honoured the request.
+    echo "--- build inputs: colour scheme '${MOALGEBRY_COLOR_SCHEME:-}' look '${MOALGEBRY_LOOK:-}'"
     if [ "${MOALGEBRY_CI_INSTALL:-0}" = 1 ] && [ -d "$SCRIPT_DIR/ci/calamares-ci" ]; then
         sudo cp -r "$SCRIPT_DIR/ci/calamares-ci" new_building_os/root/calamares-ci
     fi
