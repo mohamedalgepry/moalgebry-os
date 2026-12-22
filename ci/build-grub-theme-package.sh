@@ -39,6 +39,11 @@ doc_dir="$stage/usr/share/doc/$pkg"
 install -d "$theme_dir" "$doc_dir" "$stage/DEBIAN"
 
 install -m 0644 "$theme/theme.txt" "$theme_dir/theme.txt"
+# Both languages travel in the package. The one that matches the system's own
+# language is copied over background.png when the boot configuration is generated,
+# so the boot screen speaks the language the session speaks.
+install -m 0644 "$theme/background-ar.png" "$theme_dir/background-ar.png"
+install -m 0644 "$theme/background-en.png" "$theme_dir/background-en.png"
 install -m 0644 "$theme/background.png" "$theme_dir/background.png"
 for slice in "$theme"/select_*.png; do
     install -m 0644 "$slice" "$theme_dir/${slice##*/}"
@@ -92,10 +97,14 @@ TXT
 
 printf 'Installed-Size: %s\n' "$(du -sk --exclude=DEBIAN "$stage" | cut -f1)" >> "$stage/DEBIAN/control"
 
-# No executables: this is artwork and a font.
-if find "$stage" -type f -perm -u+x | grep -q .; then
-    echo "FATAL: the package contains an executable file" >&2
-    find "$stage" -type f -perm -u+x >&2
+# One program, and it has to be executable: the script that decides which
+# background and how long the menu waits. Everything else in the package is artwork
+# and a font, and an executable anywhere else is a mistake.
+install -d "$stage/etc/grub.d"
+install -m 0755 "$theme/99_moalgebry_boot_menu" "$stage/etc/grub.d/99_moalgebry_boot_menu"
+if find "$stage" -type f -perm -u+x ! -path "$stage/etc/grub.d/*" | grep -q .; then
+    echo "FATAL: the package contains an executable file outside /etc/grub.d" >&2
+    find "$stage" -type f -perm -u+x ! -path "$stage/etc/grub.d/*" >&2
     exit 1
 fi
 
@@ -103,3 +112,4 @@ install -d packages
 dpkg-deb --build --root-owner-group "$stage" "$out" >/dev/null
 echo "built $out ($(stat -c%s "$out") bytes)"
 echo "theme files: $(find "$theme_dir" -type f | wc -l)"
+echo "boot menu script: $(stat -c%s "$stage/etc/grub.d/99_moalgebry_boot_menu") bytes"

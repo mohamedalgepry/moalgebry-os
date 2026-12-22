@@ -1,0 +1,49 @@
+#!/bin/sh
+# The parts of the boot screen that depend on the machine, decided when the boot
+# configuration is generated rather than shipped as a fixed answer.
+#
+# Two things are decided here:
+#
+#   1. Which language the boot screen speaks. The theme carries two backgrounds
+#      that are the same picture with one line of text in a different language, and
+#      the one that matches the system's own language is copied into place. GRUB
+#      shapes Arabic in its menu entries, but it does not run the bidirectional
+#      algorithm for text drawn by a theme, so the line is part of the image: it is
+#      the only way it comes out in the right order.
+#
+#   2. How long the menu waits. Nothing when this is the only system on the
+#      machine, because there is nothing to choose and a hidden menu that waits is
+#      just a slower boot. Five seconds when there is a second system, because then
+#      the screen is a question and a question needs time to answer.
+set -e
+
+theme_dir=/boot/grub/themes/moalgebry
+locale=${LANG:-${LC_ALL:-${LANGUAGE:-}}}
+
+case "$locale" in
+    ar*) background=background-ar.png ;;
+    *)   background=background-en.png ;;
+esac
+
+if [ -d "$theme_dir" ] && [ -f "$theme_dir/$background" ]; then
+    if ! cmp -s "$theme_dir/$background" "$theme_dir/background.png"; then
+        cp -f "$theme_dir/$background" "$theme_dir/background.png"
+    fi
+fi
+
+# os-prober is the same question the boot configuration asks two steps later, and
+# it is asked here rather than guessed from a file: a second system that was
+# installed yesterday is still a second system. It costs a moment while the boot
+# configuration is generated, which happens at install and on updates, not at boot.
+other_systems=0
+if [ "${GRUB_DISABLE_OS_PROBER:-false}" != "true" ] && command -v os-prober >/dev/null 2>&1; then
+    other_systems=$(os-prober 2>/dev/null | wc -l)
+fi
+
+if [ "$other_systems" -gt 0 ]; then
+    echo "set timeout=5"
+    echo "set timeout_style=menu"
+else
+    echo "set timeout=0"
+    echo "set timeout_style=hidden"
+fi
