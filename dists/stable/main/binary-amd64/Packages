@@ -119,11 +119,11 @@ Description: Moalgebry boot menu theme
  navy, the mark on the left, the entries on the right and a cyan bar on the
  selected one. The menu stays hidden on a normal boot; this only decides what it
  looks like when it is shown.
-Installed-Size: 624
+Installed-Size: 1492
 Filename: packages/moalgebry-grub-theme_1.0.0_all.deb
-Size: 232068
-MD5sum: c22e429331cac57caf0b4846e327d50b
-SHA256: b087e2b7ddd9be8a694ecb0b480766619e2a24230c1cc64ac18476bb6f84d53c
+Size: 253044
+MD5sum: a6c391d3fd4838c35438e3ab566725f5
+SHA256: 6c76b4558fecbea7c99b0dfe80a55918f0a676fa34b01480b269380c04870ffb
 
 Package: moalgebry-gtk-theme
 Version: 1.0.9
@@ -288,9 +288,9 @@ Description: Settings for Moalgebry OS
  sign-in and the boot screen. It also carries moalgebry-look, the program that
  sets the desktop's look, which the welcome window calls.
 Filename: packages/moalgebry-settings_0.1.0_amd64.deb
-Size: 218772
-MD5sum: de6a74d277e8b73873412156ea2b2cc9
-SHA256: b78473bbc3757386e73ca863dbf71cf73df9eba9049f7315a094379f2c3c39c0
+Size: 235828
+MD5sum: 4f36064cffbbc756b109471754a01854
+SHA256: 171fb811712f34b0dcd9ae9a3c00a7acee0bae1ef7734b1e806f115e005559f3
 
 Package: moalgebry-shell-theme
 Version: 1.0.8
