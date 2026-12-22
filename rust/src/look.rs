@@ -71,8 +71,8 @@ pub struct Look {
 pub const LOOKS: &[Look] = &[
     Look {
         id: "ours",
-        name_en: "Ours",
-        name_ar: "طابعنا",
+        name_en: "Gabry Win 11",
+        name_ar: "Gabry Win 11",
         icons: "Moalgebry-Clear",
         gtk: "Moalgebry",
         shell_theme: "",

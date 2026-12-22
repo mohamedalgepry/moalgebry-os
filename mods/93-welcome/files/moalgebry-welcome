@@ -270,7 +270,7 @@ PANEL_LEFT = (
 
 LOOKS = {
     "ours": {
-        "label": {"en": "Ours", "ar": "طابعنا"},
+        "label": {"en": "Gabry Win 11", "ar": "Gabry Win 11"},
         "icons": "Moalgebry-Clear",
         "gtk": "Moalgebry",
         "shell_theme": "",
