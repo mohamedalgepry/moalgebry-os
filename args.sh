@@ -160,6 +160,18 @@ export MOALGEBRY_CURSOR_THEME="Adwaita"
 export MOALGEBRY_COLOR_SCHEME="${MOALGEBRY_COLOR_SCHEME:-prefer-dark}"
 export MOALGEBRY_WALLPAPER="/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png"
 
+# Which desktop the image starts on. The Mac-shaped look is GNOME's own: its top
+# bar, its application grid and the dock at the bottom, which means the two
+# extensions that draw our Windows-shaped desktop are off and the dock is on. The
+# welcome window switches this per user; this only decides what the image ships.
+export MOALGEBRY_LOOK="${MOALGEBRY_LOOK:-}"
+if [ "${MOALGEBRY_LOOK}" = "mac" ]; then
+    export MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED:-'dash-to-panel@jderose9.github.com', 'arcmenu@arcmenu.com'}"
+    export MOALGEBRY_ICON_THEME="Adwaita"
+else
+    export MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED:-'ubuntu-dock@ubuntu.com'}"
+fi
+
 # The build switches the workflows set. Same rule: an environment value wins.
 export MOALGEBRY_CI_INSTALL="${MOALGEBRY_CI_INSTALL:-0}"
 export MOALGEBRY_CI_SHOWCASE="${MOALGEBRY_CI_SHOWCASE:-0}"

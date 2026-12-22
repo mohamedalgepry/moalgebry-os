@@ -11,6 +11,11 @@ on:
         type: choice
         options: [prefer-dark, prefer-light]
         default: prefer-dark
+      look:
+        description: Desktop the image starts on
+        type: choice
+        options: [ours, win11, win10, mac]
+        default: ours
 permissions: {contents: read}
 jobs:
   test:
@@ -31,6 +36,7 @@ jobs:
           # the branding can be photographed where a user meets it.
           MOALGEBRY_CI_SHOWCASE: "1"
           MOALGEBRY_COLOR_SCHEME: ${{ inputs.color_scheme || 'prefer-dark' }}
+          MOALGEBRY_LOOK: ${{ inputs.look || 'ours' }}
           # Test-only, and no build flag: the image below is the one a person
           # installs, with the shipped desktop layout. These only decide what the
           # harness photographs at the size people actually use.

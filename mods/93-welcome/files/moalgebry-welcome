@@ -169,6 +169,35 @@ def gget(schema, key):
     return out.strip().strip("'") if ok else ""
 
 
+# The shell extensions a look turns on and off. The Mac-shaped look is GNOME's own
+# desktop: its top bar, its application grid, and a dock at the bottom carrying the
+# applications that are running. That means the two extensions that draw our
+# Windows-shaped desktop have to be off while it is on, and back on when a person
+# chooses one of the Windows-shaped looks again - a look that leaves the other
+# look's panel running is two desktops at once.
+SHELL_SCHEMA = "org.gnome.shell"
+DASH_TO_PANEL = "dash-to-panel@jderose9.github.com"
+ARCMENU = "arcmenu@arcmenu.com"
+DOCK = "ubuntu-dock@ubuntu.com"
+DOCK_SCHEMA = "org.gnome.shell.extensions.dash-to-dock"
+
+
+def enabled_extensions():
+    """The shell's enabled extensions, as a list of names."""
+    raw = gget(SHELL_SCHEMA, "enabled-extensions")
+    return [name.strip().strip("'\"") for name in raw.strip("[]").split(",") if name.strip()]
+
+
+def set_extensions(enable=(), disable=()):
+    """Turn extensions on and off, leaving every other one as it was."""
+    names = [name for name in enabled_extensions() if name not in disable]
+    for name in enable:
+        if name not in names:
+            names.append(name)
+    value = "[" + ", ".join(f"'{name}'" for name in names) + "]"
+    gset(SHELL_SCHEMA, "enabled-extensions", value)
+
+
 # The three looks. Each one is our own drawing and our own layout: no icon, panel
 # or menu shape comes from Microsoft, and the Windows-shaped ones are named for the
 # idiom a person recognises, not for anything shipped by somebody else. A look is
@@ -205,6 +234,7 @@ LOOKS = {
         "menu_position": "Center",
         "menu_layout": "redmond",
         "scheme": "prefer-dark",
+        "shell": "panel",
     },
     "win11": {
         "label": {"en": "Windows 11 style", "ar": "نمط ويندوز 11"},
@@ -213,6 +243,7 @@ LOOKS = {
         "menu_position": "Center",
         "menu_layout": "redmond",
         "scheme": "prefer-dark",
+        "shell": "panel",
     },
     "win10": {
         "label": {"en": "Windows 10 style", "ar": "نمط ويندوز 10"},
@@ -221,6 +252,18 @@ LOOKS = {
         "menu_position": "Left",
         "menu_layout": "redmond",
         "scheme": "prefer-dark",
+        "shell": "panel",
+    },
+    "mac": {
+        "label": {"en": "Mac-like", "ar": "شبيه الماك"},
+        # GNOME's own icons: rounded like the desktop they belong to, inherited
+        # rather than shipped, so this look adds no package to the image.
+        "icons": "Adwaita",
+        "panel": PANEL_CENTRED,
+        "menu_position": "Center",
+        "menu_layout": "redmond",
+        "scheme": "prefer-dark",
+        "shell": "dock",
     },
 }
 
@@ -629,11 +672,24 @@ class WelcomeWindow(Adw.ApplicationWindow):
         look = LOOKS[name]
         gset("org.gnome.desktop.interface", "icon-theme", look["icons"])
         gset("org.gnome.desktop.interface", "color-scheme", look["scheme"])
-        gset("org.gnome.shell.extensions.dash-to-panel", "panel-position", "'BOTTOM'")
-        gset("org.gnome.shell.extensions.dash-to-panel", "panel-element-positions",
-             "'" + look["panel"] + "'")
-        gset("org.gnome.shell.extensions.arcmenu", "position-in-panel", look["menu_position"])
-        gset("org.gnome.shell.extensions.arcmenu", "menu-layout", look["menu_layout"])
+        if look.get("shell") == "dock":
+            # GNOME's own desktop: its top bar and its own application grid, with a
+            # dock at the bottom carrying the applications that are running. The
+            # two extensions that draw the Windows-shaped desktop are turned off,
+            # because a look that left the other one's panel running would be two
+            # desktops at once.
+            set_extensions(enable=[DOCK], disable=[DASH_TO_PANEL, ARCMENU])
+            gset(DOCK_SCHEMA, "dock-position", "'BOTTOM'")
+        else:
+            # Back to the Windows-shaped desktop, in the other direction: the dock
+            # goes and the panel and menu come back, so switching either way leaves
+            # exactly one desktop behind.
+            set_extensions(enable=[DASH_TO_PANEL, ARCMENU], disable=[DOCK])
+            gset("org.gnome.shell.extensions.dash-to-panel", "panel-position", "'BOTTOM'")
+            gset("org.gnome.shell.extensions.dash-to-panel", "panel-element-positions",
+                 "'" + look["panel"] + "'")
+            gset("org.gnome.shell.extensions.arcmenu", "position-in-panel", look["menu_position"])
+            gset("org.gnome.shell.extensions.arcmenu", "menu-layout", look["menu_layout"])
         self.scheme_combo.set_selected(0 if look["scheme"] == "prefer-dark" else 2)
 
     def row_fingerprint(self, card):

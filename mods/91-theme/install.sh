@@ -191,9 +191,15 @@ color-scheme='${MOALGEBRY_COLOR_SCHEME:-prefer-dark}'
 accent-color='teal'
 
 [org/gnome/shell]
-# Ubuntu's own dock is on by default and would draw a second dock down the left
-# edge next to our bottom bar. One dock, and it is ours.
-disabled-extensions=['ubuntu-dock@ubuntu.com']
+# Which desktop this image starts on. The Mac-shaped look is GNOME's own: its top
+# bar, its application grid, and the dock at the bottom, so the two extensions that
+# draw our Windows-shaped desktop are off and the dock is on. Every other look is
+# the reverse. The welcome window switches between them per user; this is only the
+# default the image starts with.
+disabled-extensions=[${MOALGEBRY_SHELL_DISABLED:-'ubuntu-dock@ubuntu.com'}]
+
+[org/gnome/shell/extensions/dash-to-dock]
+dock-position='BOTTOM'
 
 [org/gnome/shell/extensions/dash-to-panel]
 # Dash to Panel announces itself with "Dash to Panel has been updated!" whenever
