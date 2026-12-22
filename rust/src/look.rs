@@ -135,18 +135,16 @@ fn settings(schema: &str) -> Result<gio::Settings, String> {
 
 fn set(schema: &str, key: &str, value: &str) -> Result<(), String> {
     let settings = settings(schema)?;
-    if !settings.set_string(key, value) {
-        return Err(format!("{schema} {key} was not set"));
-    }
-    Ok(())
+    settings
+        .set_string(key, value)
+        .map_err(|error| format!("{schema} {key}: {error}"))
 }
 
 fn set_strv(schema: &str, key: &str, value: &[&str]) -> Result<(), String> {
     let settings = settings(schema)?;
-    if !settings.set_strv(key, value) {
-        return Err(format!("{schema} {key} was not set"));
-    }
-    Ok(())
+    settings
+        .set_strv(key, value)
+        .map_err(|error| format!("{schema} {key}: {error}"))
 }
 
 /// Turn extensions on and off, leaving every other one exactly as it was.
@@ -228,8 +226,10 @@ pub fn apply(id: &str) -> Result<&'static Look, String> {
         // Hidden until the pointer comes near it, which is the whole reason this
         // look carries the extension rather than the image's own dock.
         let dock = settings(DOCK_SCHEMA)?;
-        dock.set_boolean("autohide", true);
-        dock.set_boolean("autohide-in-fullscreen", true);
+        dock.set_boolean("autohide", true)
+            .map_err(|error| format!("{DOCK_SCHEMA} autohide: {error}"))?;
+        dock.set_boolean("autohide-in-fullscreen", true)
+            .map_err(|error| format!("{DOCK_SCHEMA} autohide-in-fullscreen: {error}"))?;
         // Running applications only: the pinned list belongs to the panel looks,
         // where it is drawn in the panel. It is remembered first and put back on
         // the way out.
