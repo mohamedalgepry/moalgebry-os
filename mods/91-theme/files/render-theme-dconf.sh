@@ -8,6 +8,7 @@
 set -euo pipefail
 
 : "${MOALGEBRY_GTK_THEME:=Moalgebry}"
+: "${MOALGEBRY_SHELL_THEME:=}"
 : "${MOALGEBRY_ICON_THEME:=Moalgebry-Clear}"
 : "${MOALGEBRY_CURSOR_THEME:=Adwaita}"
 : "${MOALGEBRY_COLOR_SCHEME:=prefer-dark}"
@@ -66,6 +67,17 @@ extension-version=${dtp_version}
 # faint wireframe. The small cut is the same shape with heavier bands.
 show-apps-icon-file='/usr/share/pixmaps/moalgebry-emblem-small.svg'
 
+EOF
+# The shell's own theme, when the look brings one: the extension has to be running
+# for the shell to read a name at all.
+if [ -n "${MOALGEBRY_SHELL_THEME}" ]; then
+cat <<EOF
+[org/gnome/shell/extensions/user-theme]
+name='${MOALGEBRY_SHELL_THEME}'
+
+EOF
+fi
+cat <<EOF
 [org/gnome/desktop/background]
 picture-uri='file://${MOALGEBRY_WALLPAPER}'
 picture-uri-dark='file://${MOALGEBRY_WALLPAPER}'

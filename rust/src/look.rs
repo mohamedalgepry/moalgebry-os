@@ -23,6 +23,8 @@ pub const DASH_TO_PANEL: &str = "dash-to-panel@jderose9.github.com";
 pub const ARCMENU: &str = "arcmenu@arcmenu.com";
 pub const DOCK: &str = "ubuntu-dock@ubuntu.com";
 pub const DASH_TO_DOCK: &str = "dash-to-dock@micxgx.gmail.com";
+pub const USER_THEME: &str = "user-theme@gnome-shell-extensions.gcampax.github.com";
+pub const USER_THEME_SCHEMA: &str = "org.gnome.shell.extensions.user-theme";
 
 /// The Windows-shaped panel, with its taskbar centred.
 pub const PANEL_CENTRED: &str = concat!(
@@ -55,6 +57,10 @@ pub struct Look {
     pub name_en: &'static str,
     pub name_ar: &'static str,
     pub icons: &'static str,
+    /// The GTK theme that shapes windows and buttons.
+    pub gtk: &'static str,
+    /// The GNOME Shell theme, empty when the shell keeps its own.
+    pub shell_theme: &'static str,
     pub panel: &'static str,
     pub menu_position: &'static str,
     pub menu_layout: &'static str,
@@ -68,6 +74,8 @@ pub const LOOKS: &[Look] = &[
         name_en: "Ours",
         name_ar: "طابعنا",
         icons: "Moalgebry-Clear",
+        gtk: "Moalgebry",
+        shell_theme: "",
         panel: PANEL_CENTRED,
         menu_position: "Center",
         menu_layout: "redmond",
@@ -79,6 +87,8 @@ pub const LOOKS: &[Look] = &[
         name_en: "Windows 11 style",
         name_ar: "نمط ويندوز 11",
         icons: "Moalgebry-Win11",
+        gtk: "Moalgebry",
+        shell_theme: "",
         panel: PANEL_CENTRED,
         menu_position: "Center",
         menu_layout: "redmond",
@@ -90,6 +100,8 @@ pub const LOOKS: &[Look] = &[
         name_en: "Windows 10 style",
         name_ar: "نمط ويندوز 10",
         icons: "Moalgebry-Win10",
+        gtk: "Moalgebry",
+        shell_theme: "",
         panel: PANEL_LEFT,
         menu_position: "Left",
         menu_layout: "redmond",
@@ -98,11 +110,30 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         id: "mac",
-        name_en: "Mac-like",
-        name_ar: "شبيه الماك",
+        name_en: "Mac",
+        name_ar: "الماك",
         // Our own rounded set, drawn by ci/build-icon-themes.py: a squircle tile
         // with our glyphs, nothing taken from Apple.
         icons: "Moalgebry-Mac",
+        // WhiteSur shapes the windows, the buttons and the shell. It is MIT
+        // licensed and its licence travels in the package.
+        gtk: "WhiteSur-Dark",
+        shell_theme: "WhiteSur-Dark",
+        panel: PANEL_CENTRED,
+        menu_position: "Center",
+        menu_layout: "redmond",
+        scheme: "prefer-dark",
+        shell: "dock",
+    },
+    Look {
+        id: "mac-simple",
+        name_en: "Mac-like, plain GNOME",
+        name_ar: "شبيه الماك، جنوم عادي",
+        // GNOME as it comes, with a dock that holds what is running. This is the
+        // look that only changes the desktop's shape, not its theme.
+        icons: "Adwaita",
+        gtk: "Adwaita",
+        shell_theme: "",
         panel: PANEL_CENTRED,
         menu_position: "Center",
         menu_layout: "redmond",
@@ -280,7 +311,14 @@ pub fn set_scheme(scheme: &str) -> Result<(), String> {
 pub fn apply(id: &str) -> Result<&'static Look, String> {
     let look = by_id(id).ok_or_else(|| format!("there is no look called {id}"))?;
     set(INTERFACE_SCHEMA, "icon-theme", look.icons)?;
+    set(INTERFACE_SCHEMA, "gtk-theme", look.gtk)?;
     set(INTERFACE_SCHEMA, "color-scheme", look.scheme)?;
+    // The shell's own theme, when the look brings one. The user-theme extension
+    // has to be running for the shell to read the name.
+    if !look.shell_theme.is_empty() {
+        set_extensions(&[USER_THEME], &[])?;
+        set(USER_THEME_SCHEMA, "name", look.shell_theme)?;
+    }
     if look.shell == "dock" {
         // GNOME's own desktop: its top bar and its own application grid, with a
         // dock at the bottom carrying the applications that are running. The two
