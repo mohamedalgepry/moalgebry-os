@@ -1,5 +1,7 @@
 """Native installer navigation, Wi-Fi, plan, and completion behavior."""
 
+from pathlib import Path
+
 from .core import *  # noqa: F403
 
 

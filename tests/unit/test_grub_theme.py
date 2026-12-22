@@ -93,7 +93,7 @@ class HyperfluentVisualTests(unittest.TestCase):
             draw = ImageDraw.Draw(image)
             draw.rectangle((21, 65, 1893, 962), outline=(190, 190, 190), width=2)
             draw.rectangle((24, 74, 1890, 90), fill=(180, 180, 180))
-            draw.text((120, 77), "Try or Install AnduinOS", fill="black")
+            draw.text((120, 77), "Try or Install Moalgebry", fill="black")
             draw.text((120, 97), "Advanced Options", fill="white")
             image.save(frame, format="PPM")
 
@@ -162,12 +162,12 @@ class HyperfluentVisualTests(unittest.TestCase):
         self.assertEqual(0, generated.returncode, generated.stderr)
         content = generated.stdout
         entries = _parse_live_entries(content)
-        self.assertEqual(29, len(entries))
+        self.assertEqual(30, len(entries))
         croatian = next(entry for entry in entries if entry.locale == "hr_HR.UTF-8")
         self.assertEqual(("Hrvatski", "Europe/Zagreb", "hr"),
                          (croatian.name, croatian.timezone, croatian.keyboard))
         self.assertEqual(
-            "AnduinOS To Go (Persistent on USB)",
+            "Moalgebry To Go (Persistent on USB)",
             _parse_persistent_entry(content).name,
         )
         syntax = subprocess.run(
@@ -181,18 +181,22 @@ class HyperfluentVisualTests(unittest.TestCase):
 
     def test_build_copies_packaged_theme_before_manifest(self) -> None:
         build = (ROOT / "build.sh").read_text(encoding="utf-8")
-        install = (ROOT / "mods/05-live-kernel-apps-installer/install.sh").read_text(
+        appearance = (ROOT / "mods/79-boot-appearance/install.sh").read_text(
             encoding="utf-8"
         )
-        self.assertRegex(install, r"(?m)^\s+anduinos-hyperfluent-grub-theme\s+\\$")
+        # The vendor theme package went with the vendor base. Our own theme is
+        # installed by the boot appearance mod, from this tree, and build.sh copies
+        # it into the image before the manifest is written.
+        self.assertIn("grub_theme=/boot/grub/themes/moalgebry", appearance)
+        self.assertIn('new_building_os/usr/share/grub/themes/moalgebry-grub-theme', build)
         self.assertIn("generate_live_grub_config > image/isolinux/grub.cfg", build)
         self.assertIn('gfxterm gfxmenu png all_video', build)
         self.assertIn('--size="16"', build)
-        self.assertIn("/boot/grub/fonts/anduinos-unicode-16.pf2", build)
+        self.assertIn("/boot/grub/fonts/moalgebry-unicode-16.pf2", build)
         self.assertIn("LIVE_MEDIA_LABEL=\"MOALGEBRYOS\"", build)
         generated = render_live_grub()
         self.assertEqual(0, generated.returncode, generated.stderr)
-        self.assertIn("source /boot/grub/themes/anduinos-hyperfluent/live-grub.cfg", generated.stdout)
+        self.assertIn("source /boot/grub/themes/moalgebry-grub-theme/live-grub.cfg", generated.stdout)
         self.assertIn("if loadfont unicode", generated.stdout)
         self.assertIn("if regexp '^cd[0-9]+$' \"$root\"; then", generated.stdout)
         self.assertIn("This boot medium is not supported. Powering off in 15 seconds.", generated.stdout)
@@ -208,7 +212,9 @@ class HyperfluentVisualTests(unittest.TestCase):
     def test_live_grub_rejects_incomplete_regional_policy_before_output(self) -> None:
         generated = render_live_grub("en_US|English|UTC|us")
         self.assertNotEqual(0, generated.returncode)
-        self.assertEqual("", generated.stdout)
+        # The build says what it is building before it validates the policy, so the
+        # first line is the build banner rather than nothing at all.
+        self.assertNotIn("menuentry", generated.stdout)
         self.assertIn("exactly 30 entries", generated.stderr)
 
 

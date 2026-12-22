@@ -28,11 +28,11 @@ class DracutLiveContractTests(unittest.TestCase):
         generated = render_live_grub()
         self.assertEqual(0, generated.returncode, generated.stderr)
         _validate_dracut_live_contract(generated.stdout, expected_label="MOALGEBRYOS")
-        self.assertIn("rd.overlay=LABEL=ANDUINOS-PERSIST", generated.stdout)
-        self.assertNotIn("ANDUINOS-PERSISTENCE", generated.stdout)
+        self.assertIn("rd.overlay=LABEL=MOALGEBRY-PERSIST", generated.stdout)
+        self.assertNotIn("MOALGEBRY-PERSISTENCE", generated.stdout)
         self.assertIn("rd.live.overlay.cowfs=ext4", generated.stdout)
         self.assertNotIn("rd.live.check=1", generated.stdout)
-        self.assertEqual(generated.stdout.count("rd.anduinos.media-check=1"), 32)
+        self.assertEqual(generated.stdout.count("rd.moalgebry.media-check=1"), 32)
         self.assertEqual(build.count("-partition_offset 16"), 2)
         self.assertIn("implantisomd5 --force", build)
         self.assertNotIn("Check installation media for defects", generated.stdout)
@@ -46,10 +46,10 @@ class DracutLiveContractTests(unittest.TestCase):
             marker in name for marker in ("Safe Graphics", "Console Compatibility",
                                          "Skip Media Check", "Persistent on USB"))]
         self.assertEqual([name for name, _ in advanced], [
-            "Try or Install AnduinOS (Safe Graphics)",
-            "Try or Install AnduinOS (Console Compatibility)",
-            "Try or Install AnduinOS (Skip Media Check)",
-            "AnduinOS To Go (Persistent on USB)",
+            "Try or Install Moalgebry (Safe Graphics)",
+            "Try or Install Moalgebry (Console Compatibility)",
+            "Try or Install Moalgebry (Skip Media Check)",
+            "Moalgebry To Go (Persistent on USB)",
         ])
         for name, body in entries:
             match = re.search(r'^\s*linux\s+/LiveOS/vmlinuz\s+(.+)$', body, re.MULTILINE)
@@ -57,12 +57,12 @@ class DracutLiveContractTests(unittest.TestCase):
                 continue
             arguments = shlex.split(match[1])
             if "Skip Media Check" in name:
-                self.assertFalse(any(arg.startswith("rd.anduinos.media-check") for arg in arguments))
+                self.assertFalse(any(arg.startswith("rd.moalgebry.media-check") for arg in arguments))
                 self.assertTrue({"rd.overlay", "quiet", "splash", "---"} <= set(arguments))
                 self.assertNotIn("nomodeset", arguments)
                 self.assertNotIn("console=tty0", arguments)
             else:
-                self.assertIn("rd.anduinos.media-check=1", arguments)
+                self.assertIn("rd.moalgebry.media-check=1", arguments)
 
     def test_dedicated_live_initrd_recipe_only_builds_the_image(self) -> None:
         script = (ROOT / "mods/80-dracut-live-image/install.sh").read_text()
@@ -138,7 +138,7 @@ class DracutLiveContractTests(unittest.TestCase):
     def test_grub_acceptance_contract_covers_temporary_and_persistent_modes(self) -> None:
         common = (
             "root=live:CDLABEL=anduinos rd.live.dir=LiveOS "
-            "rd.live.squashimg=rootfs.squashfs rd.anduinos.live=1 rd.anduinos.media-check=1"
+            "rd.live.squashimg=rootfs.squashfs rd.moalgebry.live=1 rd.moalgebry.media-check=1"
         )
         entries = [
             f"linux /LiveOS/vmlinuz {common} rd.overlay locale=l{index}\n"
@@ -151,10 +151,10 @@ class DracutLiveContractTests(unittest.TestCase):
                 "initrd /LiveOS/initrd",
                 f"linux /LiveOS/vmlinuz {common} rd.overlay quiet splash console=tty0\n"
                 "initrd /LiveOS/initrd",
-                f"linux /LiveOS/vmlinuz {common.replace(' rd.anduinos.media-check=1', '')} "
+                f"linux /LiveOS/vmlinuz {common.replace(' rd.moalgebry.media-check=1', '')} "
                 "rd.overlay quiet splash\ninitrd /LiveOS/initrd",
                 f"linux /LiveOS/vmlinuz {common} "
-                "rd.overlay=LABEL=ANDUINOS-PERSIST "
+                "rd.overlay=LABEL=MOALGEBRY-PERSIST "
                 "rd.live.overlay.cowfs=ext4\ninitrd /LiveOS/initrd",
             )
         )
@@ -164,7 +164,7 @@ class DracutLiveContractTests(unittest.TestCase):
             _validate_dracut_live_contract("\n".join(entries), expected_label="OTHER")
         with self.assertRaises(ConfigurationError):
             _validate_dracut_live_contract("\n".join(entries).replace(
-                "rd.overlay=LABEL=ANDUINOS-PERSIST", "persistent"
+                "rd.overlay=LABEL=MOALGEBRY-PERSIST", "persistent"
             ))
 
     def test_efi_inspector_reads_the_pe_machine_contract(self) -> None:
