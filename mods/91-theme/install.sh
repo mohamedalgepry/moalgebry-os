@@ -154,6 +154,16 @@ done
 install -m 0644 "$here_files/emblem-set/moalgebry-emblem.svg" /usr/share/pixmaps/moalgebry-emblem.svg
 install -d -m 0755 /usr/share/icons/hicolor/scalable/apps
 install -m 0644 "$here_files/emblem-set/moalgebry-emblem.svg" /usr/share/icons/hicolor/scalable/apps/moalgebry-emblem.svg
+# The applications button in the dock the Mac-shaped look brings. That look has no
+# panel and no Start button, so its one applications button is the dock's, and
+# dash-to-dock asks for view-app-grid-user-symbolic: Adwaita ships the plain
+# view-app-grid-symbolic and nothing under that name, so the button was GNOME's dot
+# grid while every other look carried our emblem. A symbolic icon is painted in the
+# shell's own foreground colour, so the mark reads white on the dock rather than
+# cyan; the shape is ours either way.
+install -d -m 0755 /usr/share/icons/hicolor/scalable/actions
+install -m 0644 "$here_files/moalgebry-emblem-small.svg" \
+    /usr/share/icons/hicolor/scalable/actions/view-app-grid-user-symbolic.svg
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi
