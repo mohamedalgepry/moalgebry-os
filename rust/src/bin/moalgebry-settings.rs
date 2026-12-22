@@ -375,12 +375,14 @@ fn battery_page() -> Option<adw::PreferencesPage> {
         (Some(full), Some(design)) if design > 0 => {
             let wear = 100u64.saturating_sub(full.saturating_mul(100) / design);
             let left = 100u64.saturating_sub(wear);
-            wear_row.set_subtitle(&format!(
-                "{} · {}% {}",
-                tr(&format!("{wear}% lost"), &format!("{wear}% ضاعت")),
-                left,
-                tr("of the original capacity left", "من السعة الأصلية فاضلة"),
-            ));
+            // Built as a plain string first: a value that is read twice is worth
+            // naming once.
+            let wear_text = if arabic() {
+                format!("{wear}% ضاعت · {left}% من السعة الأصلية فاضلة")
+            } else {
+                format!("{wear}% lost · {left}% of the original capacity left")
+            };
+            wear_row.set_subtitle(&wear_text);
         }
         _ => wear_row.set_subtitle(tr(
             "this battery does not report its original capacity",
