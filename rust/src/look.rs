@@ -64,6 +64,8 @@ pub struct Look {
     pub panel: &'static str,
     pub menu_position: &'static str,
     pub menu_layout: &'static str,
+    /// Whether the Start menu keeps our palette, or the look's theme draws it.
+    pub menu_style: &'static str,
     pub scheme: &'static str,
     pub shell: &'static str,
 }
@@ -78,6 +80,7 @@ pub const LOOKS: &[Look] = &[
         shell_theme: "",
         panel: PANEL_CENTRED,
         menu_position: "Center",
+        menu_style: "moalgebry",
         menu_layout: "redmond",
         scheme: "prefer-dark",
         shell: "panel",
@@ -91,6 +94,7 @@ pub const LOOKS: &[Look] = &[
         shell_theme: "",
         panel: PANEL_CENTRED,
         menu_position: "Center",
+        menu_style: "moalgebry",
         menu_layout: "redmond",
         scheme: "prefer-dark",
         shell: "panel",
@@ -104,6 +108,7 @@ pub const LOOKS: &[Look] = &[
         shell_theme: "",
         panel: PANEL_LEFT,
         menu_position: "Left",
+        menu_style: "moalgebry",
         menu_layout: "redmond",
         scheme: "prefer-dark",
         shell: "panel",
@@ -121,6 +126,7 @@ pub const LOOKS: &[Look] = &[
         shell_theme: "WhiteSur-Dark",
         panel: PANEL_CENTRED,
         menu_position: "Center",
+        menu_style: "theme",
         menu_layout: "redmond",
         scheme: "prefer-dark",
         shell: "dock",
@@ -139,6 +145,7 @@ pub const LOOKS: &[Look] = &[
         shell_theme: "Win11-Dark",
         panel: PANEL_CENTRED,
         menu_position: "Center",
+        menu_style: "theme",
         menu_layout: "redmond",
         scheme: "prefer-dark",
         shell: "panel",
@@ -152,6 +159,7 @@ pub const LOOKS: &[Look] = &[
         shell_theme: "Fluent-Dark",
         panel: PANEL_CENTRED,
         menu_position: "Center",
+        menu_style: "theme",
         menu_layout: "redmond",
         scheme: "prefer-dark",
         shell: "panel",
@@ -167,6 +175,7 @@ pub const LOOKS: &[Look] = &[
         shell_theme: "",
         panel: PANEL_CENTRED,
         menu_position: "Center",
+        menu_style: "theme",
         menu_layout: "redmond",
         scheme: "prefer-dark",
         shell: "dock",
@@ -410,6 +419,15 @@ pub fn apply(id: &str) -> Result<&'static Look, String> {
         set(DASH_TO_PANEL_SCHEMA, "panel-element-positions", look.panel)?;
         set(ARCMENU_SCHEMA, "position-in-panel", look.menu_position)?;
         set(ARCMENU_SCHEMA, "menu-layout", look.menu_layout)?;
+        // The menu's colours follow the look, the same way the panel's do: our own
+        // shapes keep our palette and a look that brings a theme lets that theme
+        // draw the menu.
+        let arcmenu = settings(ARCMENU_SCHEMA)?;
+        arcmenu
+            .set_boolean("override-menu-theme", look.menu_style == "moalgebry")
+            .map_err(|error| format!("{ARCMENU_SCHEMA} override-menu-theme: {error}"))?;
+        // The palette itself is the image's default and stays as it shipped; what
+        // changes with the look is only whether the menu uses it.
     }
     Ok(look)
 }

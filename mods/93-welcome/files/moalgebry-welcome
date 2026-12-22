@@ -298,6 +298,7 @@ LOOKS = {
         "shell_theme": "",
         "panel": PANEL_CENTRED,
         "menu_position": "Center",
+        "menu_style": "moalgebry",
         "menu_layout": "redmond",
         "scheme": "prefer-dark",
         "shell": "panel",
@@ -309,6 +310,7 @@ LOOKS = {
         "shell_theme": "",
         "panel": PANEL_CENTRED,
         "menu_position": "Center",
+        "menu_style": "moalgebry",
         "menu_layout": "redmond",
         "scheme": "prefer-dark",
         "shell": "panel",
@@ -320,6 +322,7 @@ LOOKS = {
         "shell_theme": "",
         "panel": PANEL_LEFT,
         "menu_position": "Left",
+        "menu_style": "moalgebry",
         "menu_layout": "redmond",
         "scheme": "prefer-dark",
         "shell": "panel",
@@ -333,6 +336,7 @@ LOOKS = {
         "shell_theme": "WhiteSur-Dark",
         "panel": PANEL_CENTRED,
         "menu_position": "Center",
+        "menu_style": "theme",
         "menu_layout": "redmond",
         "scheme": "prefer-dark",
         "shell": "dock",
@@ -344,6 +348,7 @@ LOOKS = {
         "shell_theme": "Win11-Dark",
         "panel": PANEL_CENTRED,
         "menu_position": "Center",
+        "menu_style": "theme",
         "menu_layout": "redmond",
         "scheme": "prefer-dark",
         "shell": "panel",
@@ -355,6 +360,7 @@ LOOKS = {
         "shell_theme": "Fluent-Dark",
         "panel": PANEL_CENTRED,
         "menu_position": "Center",
+        "menu_style": "theme",
         "menu_layout": "redmond",
         "scheme": "prefer-dark",
         "shell": "panel",
@@ -368,6 +374,7 @@ LOOKS = {
         "shell_theme": "",
         "panel": PANEL_CENTRED,
         "menu_position": "Center",
+        "menu_style": "theme",
         "menu_layout": "redmond",
         "scheme": "prefer-dark",
         "shell": "dock",
@@ -816,6 +823,10 @@ class WelcomeWindow(Adw.ApplicationWindow):
                  "'" + look["panel"] + "'")
             gset("org.gnome.shell.extensions.arcmenu", "position-in-panel", look["menu_position"])
             gset("org.gnome.shell.extensions.arcmenu", "menu-layout", look["menu_layout"])
+            # The menu's colours follow the look: our own shapes keep our palette and
+            # a look that brings a theme lets that theme draw the menu.
+            gset("org.gnome.shell.extensions.arcmenu", "override-menu-theme",
+                 "true" if look.get("menu_style", "moalgebry") == "moalgebry" else "false")
         self.scheme_combo.set_selected(0 if look["scheme"] == "prefer-dark" else 2)
 
     def row_fingerprint(self, card):
