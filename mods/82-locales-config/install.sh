@@ -30,3 +30,16 @@ fi
 
 locale-gen
 judge "Generate locales from SUPPORTED_LIVE_REGIONS"
+
+# The language the session starts in. The image ships English; a build may ask for
+# another, which is how the Arabic session is photographed from the system itself
+# rather than described.
+if [ -n "${MOALGEBRY_CI_LANGUAGE:-}" ]; then
+    if grep -qxF "${MOALGEBRY_CI_LANGUAGE} UTF-8" /etc/locale.gen; then
+        printf 'LANG=%s\nLANGUAGE=%s\n' "$MOALGEBRY_CI_LANGUAGE" "$MOALGEBRY_CI_LANGUAGE" > /etc/default/locale
+        print_ok "The session starts in ${MOALGEBRY_CI_LANGUAGE}"
+    else
+        print_error "${MOALGEBRY_CI_LANGUAGE} was asked for but is not generated"
+        exit 1
+    fi
+fi

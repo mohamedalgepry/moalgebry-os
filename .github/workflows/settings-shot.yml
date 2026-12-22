@@ -1,0 +1,65 @@
+name: Settings shot
+
+# Builds the settings app and photographs it running. A screenshot of the real
+# window, not a drawing of one.
+on:
+  workflow_dispatch:
+
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:resolute
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the toolchain, the toolkit and a way to photograph it
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            cargo rustc libgtk-4-dev libadwaita-1-dev pkg-config build-essential \
+            libglib2.0-bin dconf-gsettings-backend gsettings-desktop-schemas \
+            xvfb dbus-x11 imagemagick xdotool adwaita-icon-theme ca-certificates curl git
+          rustc --version
+          pkg-config --modversion gtk4 libadwaita-1
+      - name: Build both programs
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rust
+          start=$(date +%s)
+          cargo build --release 2>&1 | tail -400
+          echo "build_seconds=$(( $(date +%s) - start ))"
+          ls -l target/release/moalgebry-settings target/release/moalgebry-look
+          echo "settings_bytes=$(stat -c %s target/release/moalgebry-settings)"
+          echo "look_bytes=$(stat -c %s target/release/moalgebry-look)"
+      - name: Photograph the window
+        shell: bash
+        run: |
+          set -uo pipefail
+          cd rust
+          # Fixtures, not shipped: the looks are only offered when their icon set
+          # is installed, so the container gets the same directories the image has
+          # or the window would show one row and photograph a list of one.
+          for theme in Moalgebry-Clear Moalgebry-Win11 Moalgebry-Win10; do
+            mkdir -p "/usr/share/icons/$theme"
+            cp -r /usr/share/icons/Adwaita/. "/usr/share/icons/$theme/"
+          done
+          gtk-update-icon-cache -f -t /usr/share/icons/Moalgebry-Clear >/dev/null 2>&1 || true
+          export DISPLAY=:99
+          export GDK_BACKEND=x11
+          Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
+          sleep 2
+          echo "--- the command line half"
+          ./target/release/moalgebry-look list || echo "list exited $?"
+          ./target/release/moalgebry-look current || echo "current exited $?"
+          echo "--- the window"
+          dbus-run-session -- bash -c './target/release/moalgebry-settings & sleep 10; import -window root /tmp/settings.png; xdotool mousemove 430 28 click 1; sleep 3; import -window root /tmp/settings-memory.png; kill %1' || echo "the window exited $?"
+          ls -l /tmp/settings.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: settings-shot
+          path: |
+            /tmp/settings.png
+            /tmp/settings-memory.png

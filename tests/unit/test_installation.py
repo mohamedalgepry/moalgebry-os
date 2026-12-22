@@ -409,7 +409,7 @@ class BootContractTests(unittest.TestCase):
         arguments = (
             "root=live:CDLABEL=MOALGEBRYOS",
             "rd.live.dir=LiveOS",
-            "rd.overlay=LABEL=ANDUINOS-PERSIST",
+            "rd.overlay=LABEL=MOALGEBRY-PERSIST",
             "rd.live.overlay.cowfs=ext4",
             "quiet",
             "splash",
@@ -441,7 +441,7 @@ class BootContractTests(unittest.TestCase):
             [
                 call(
                     "linux /LiveOS/vmlinuz root=live:CDLABEL=MOALGEBRYOS"
-                    " rd.live.dir=LiveOS rd.overlay=LABEL=ANDUINOS-PERSIST"
+                    " rd.live.dir=LiveOS rd.overlay=LABEL=MOALGEBRY-PERSIST"
                     " rd.live.overlay.cowfs=ext4 quiet splash locale=zh_CN.UTF-8"
                     + debug_kernel_arguments(Architecture.AMD64),
                     timeout=120,
@@ -876,7 +876,7 @@ runuser() {{ printf '0\\n'; }}
             "usr/sbin/create-overlay.upstream",
             "usr/sbin/dmsquash-live-root",
             'parted --script --fix "$block_device" print',
-            "LABEL=ANDUINOS-PERSIST",
+            "LABEL=MOALGEBRY-PERSIST",
             "spice-vdagent",
             "openssh-server",
             "anduinos-installer-beta",
@@ -1085,7 +1085,7 @@ runuser() {{ printf '0\\n'; }}
                     "rd.live.dir=LiveOS",
                     "rd.live.squashimg=rootfs.squashfs",
                     "rd.overlay",
-                    "rd.anduinos.live=1",
+                    "rd.moalgebry.live=1",
                     "locale=zh_CN.UTF-8",
                     "quiet",
                     "splash",
@@ -1102,7 +1102,7 @@ runuser() {{ printf '0\\n'; }}
                 call(
                     "linux /LiveOS/vmlinuz root=live:CDLABEL=anduinos"
                     " rd.live.dir=LiveOS rd.live.squashimg=rootfs.squashfs"
-                    " rd.overlay rd.anduinos.live=1 locale=zh_CN.UTF-8"
+                    " rd.overlay rd.moalgebry.live=1 locale=zh_CN.UTF-8"
                     + debug_kernel_arguments(Architecture.ARM64),
                     timeout=120,
                 ),
@@ -1221,9 +1221,9 @@ runuser() {{ printf '0\\n'; }}
         try:
             command_line.current_frame = Path("previous-frame.ppm")
             with patch.object(command_line, "_wait_for_stable_prompt") as wait:
-                command_line.submit("linux /LiveOS/vmlinuz rd.overlay=LABEL=ANDUINOS-PERSIST", timeout=30)
+                command_line.submit("linux /LiveOS/vmlinuz rd.overlay=LABEL=MOALGEBRY-PERSIST", timeout=30)
             qmp.type_text.assert_called_once_with(
-                "linux /LiveOS/vmlinuz rd.overlay=LABEL=ANDUINOS-PERSIST"
+                "linux /LiveOS/vmlinuz rd.overlay=LABEL=MOALGEBRY-PERSIST"
             )
             keyboard.type_boot_text.assert_not_called()
             keyboard.send_boot_key.assert_called_once_with("ret")
@@ -1609,12 +1609,12 @@ runuser() {{ printf '0\\n'; }}
     def test_iso_boot_uses_the_exact_selected_grub_region(self):
         grub = "\n".join(
             f'''menuentry "Language {index}" {{
- linux /LiveOS/vmlinuz root=live:CDLABEL=anduinos rd.live.dir=LiveOS rd.live.squashimg=rootfs.squashfs rd.overlay rd.anduinos.live=1 locale=l{index}_XX.UTF-8 timezone=Zone/{index} systemd.timezone=Zone/{index} rd.anduinos.keyboard=k{index} quiet splash ---
+ linux /LiveOS/vmlinuz root=live:CDLABEL=anduinos rd.live.dir=LiveOS rd.live.squashimg=rootfs.squashfs rd.overlay rd.moalgebry.live=1 locale=l{index}_XX.UTF-8 timezone=Zone/{index} systemd.timezone=Zone/{index} rd.moalgebry.keyboard=k{index} quiet splash ---
 }}'''
-            for index in range(29)
+            for index in range(30)
         )
         entries = _parse_live_entries(grub)
-        self.assertEqual(29, len(entries))
+        self.assertEqual(30, len(entries))
         self.assertEqual("l2_XX.UTF-8", entries[2].locale)
         self.assertEqual("Zone/2", entries[2].timezone)
         self.assertEqual("k2", entries[2].keyboard)
@@ -1628,7 +1628,7 @@ runuser() {{ printf '0\\n'; }}
         )
         self.assertIsNotNone(match)
         rows = [line.split("|") for line in match["rows"].splitlines()]
-        self.assertEqual(29, len(rows))
+        self.assertEqual(30, len(rows))
         self.assertTrue(all(len(row) == 4 and all(row) for row in rows))
         by_locale = {row[0]: tuple(row[1:]) for row in rows}
         self.assertEqual(("Hrvatski", "Europe/Zagreb", "hr"), by_locale["hr_HR"])
@@ -1671,7 +1671,7 @@ runuser() {{ printf '0\\n'; }}
         with self.assertRaises(ConfigurationError):
             _parse_live_entries(
                 '''menuentry "Only one" {
- linux /LiveOS/vmlinuz root=live:CDLABEL=anduinos rd.live.dir=LiveOS rd.live.squashimg=rootfs.squashfs rd.overlay rd.anduinos.live=1 locale=en_US.UTF-8 timezone=Etc/UTC systemd.timezone=Etc/UTC rd.anduinos.keyboard=us
+ linux /LiveOS/vmlinuz root=live:CDLABEL=anduinos rd.live.dir=LiveOS rd.live.squashimg=rootfs.squashfs rd.overlay rd.moalgebry.live=1 locale=en_US.UTF-8 timezone=Etc/UTC systemd.timezone=Etc/UTC rd.moalgebry.keyboard=us
 }'''
             )
 

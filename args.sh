@@ -59,7 +59,7 @@ unset _LP _c
 # installer's data/languages.json is an independent policy for the system that
 # will be installed, so users may boot one region and install another.
 #
-# 29 entries — one per Live boot language.
+# 30 entries — one per Live boot language.
 # Format: locale_code|GRUB label|timezone|XKB layout
 export SUPPORTED_LIVE_REGIONS="
 en_US|English (United States)|America/New_York|us
@@ -78,6 +78,7 @@ ru_RU|Russian|Europe/Moscow|ru
 it_IT|Italian|Europe/Rome|it
 pt_PT|Portuguese|Europe/Lisbon|pt
 pt_BR|Portuguese (Brazil)|America/Sao_Paulo|br
+ar_EG|Arabic (Egypt)|Africa/Cairo|eg
 ar_SA|Arabic|Asia/Riyadh|ara
 nl_NL|Dutch|Europe/Amsterdam|nl
 sv_SE|Swedish|Europe/Stockholm|se

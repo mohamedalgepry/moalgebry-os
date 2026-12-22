@@ -1,0 +1,265 @@
+//! What a look is, and how one is applied.
+//!
+//! Every setting here is a per-user setting, so applying a look changes the
+//! person's session and leaves the image's own defaults alone. Applying a look
+//! is one operation, not four: icon theme, colour scheme, and which shell
+//! extensions draw the desktop all move together, because a look that changed
+//! only the icons would leave a Windows-shaped icon set on a desktop that does
+//! not match it.
+
+use std::fs;
+use std::path::Path;
+
+use gtk::gio;
+use gtk::gio::prelude::*;
+
+pub const SHELL_SCHEMA: &str = "org.gnome.shell";
+pub const INTERFACE_SCHEMA: &str = "org.gnome.desktop.interface";
+pub const DOCK_SCHEMA: &str = "org.gnome.shell.extensions.dash-to-dock";
+pub const DASH_TO_PANEL_SCHEMA: &str = "org.gnome.shell.extensions.dash-to-panel";
+pub const ARCMENU_SCHEMA: &str = "org.gnome.shell.extensions.arcmenu";
+
+pub const DASH_TO_PANEL: &str = "dash-to-panel@jderose9.github.com";
+pub const ARCMENU: &str = "arcmenu@arcmenu.com";
+pub const DOCK: &str = "ubuntu-dock@ubuntu.com";
+pub const DASH_TO_DOCK: &str = "dash-to-dock@micxgx.gmail.com";
+
+/// The Windows-shaped panel, with its taskbar centred.
+pub const PANEL_CENTRED: &str = concat!(
+    r#"[{"element":"showAppsButton","visible":false,"position":"stackedTL"},"#,
+    r#"{"element":"activitiesButton","visible":false,"position":"stackedTL"},"#,
+    r#"{"element":"leftBox","visible":true,"position":"stackedTL"},"#,
+    r#"{"element":"centerBox","visible":true,"position":"centerMonitor"},"#,
+    r#"{"element":"taskbar","visible":true,"position":"centerMonitor"},"#,
+    r#"{"element":"rightBox","visible":true,"position":"stackedBR"},"#,
+    r#"{"element":"dateMenu","visible":true,"position":"stackedBR"},"#,
+    r#"{"element":"systemMenu","visible":true,"position":"stackedBR"},"#,
+    r#"{"element":"desktopButton","visible":true,"position":"stackedBR"}]"#
+);
+
+/// The same panel with everything on the left, as the older idiom has it.
+pub const PANEL_LEFT: &str = concat!(
+    r#"[{"element":"showAppsButton","visible":false,"position":"stackedTL"},"#,
+    r#"{"element":"activitiesButton","visible":false,"position":"stackedTL"},"#,
+    r#"{"element":"leftBox","visible":true,"position":"stackedTL"},"#,
+    r#"{"element":"centerBox","visible":true,"position":"stackedTL"},"#,
+    r#"{"element":"taskbar","visible":true,"position":"stackedTL"},"#,
+    r#"{"element":"rightBox","visible":true,"position":"stackedBR"},"#,
+    r#"{"element":"dateMenu","visible":true,"position":"stackedBR"},"#,
+    r#"{"element":"systemMenu","visible":true,"position":"stackedBR"},"#,
+    r#"{"element":"desktopButton","visible":true,"position":"stackedBR"}]"#
+);
+
+pub struct Look {
+    pub id: &'static str,
+    pub name_en: &'static str,
+    pub name_ar: &'static str,
+    pub icons: &'static str,
+    pub panel: &'static str,
+    pub menu_position: &'static str,
+    pub menu_layout: &'static str,
+    pub scheme: &'static str,
+    pub shell: &'static str,
+}
+
+pub const LOOKS: &[Look] = &[
+    Look {
+        id: "ours",
+        name_en: "Ours",
+        name_ar: "طابعنا",
+        icons: "Moalgebry-Clear",
+        panel: PANEL_CENTRED,
+        menu_position: "Center",
+        menu_layout: "redmond",
+        scheme: "prefer-dark",
+        shell: "panel",
+    },
+    Look {
+        id: "win11",
+        name_en: "Windows 11 style",
+        name_ar: "نمط ويندوز 11",
+        icons: "Moalgebry-Win11",
+        panel: PANEL_CENTRED,
+        menu_position: "Center",
+        menu_layout: "redmond",
+        scheme: "prefer-dark",
+        shell: "panel",
+    },
+    Look {
+        id: "win10",
+        name_en: "Windows 10 style",
+        name_ar: "نمط ويندوز 10",
+        icons: "Moalgebry-Win10",
+        panel: PANEL_LEFT,
+        menu_position: "Left",
+        menu_layout: "redmond",
+        scheme: "prefer-dark",
+        shell: "panel",
+    },
+    Look {
+        id: "mac",
+        name_en: "Mac-like",
+        name_ar: "شبيه الماك",
+        // GNOME's own icons: rounded like the desktop they belong to, inherited
+        // rather than shipped, so this look adds no package to the image.
+        icons: "Adwaita",
+        panel: PANEL_CENTRED,
+        menu_position: "Center",
+        menu_layout: "redmond",
+        scheme: "prefer-dark",
+        shell: "dock",
+    },
+];
+
+pub fn by_id(id: &str) -> Option<&'static Look> {
+    LOOKS.iter().find(|look| look.id == id)
+}
+
+/// The looks whose icon set is installed. A row can never appear with nothing
+/// behind it.
+pub fn available() -> Vec<&'static Look> {
+    LOOKS
+        .iter()
+        .filter(|look| Path::new("/usr/share/icons").join(look.icons).is_dir())
+        .collect()
+}
+
+fn settings(schema: &str) -> Result<gio::Settings, String> {
+    let source = gio::SettingsSchemaSource::default()
+        .ok_or_else(|| "no settings schemas on this system".to_string())?;
+    let schema = source
+        .lookup(schema, true)
+        .ok_or_else(|| format!("{schema} is not installed"))?;
+    Ok(gio::Settings::new_full(&schema, None::<&gio::SettingsBackend>, None))
+}
+
+fn set(schema: &str, key: &str, value: &str) -> Result<(), String> {
+    let settings = settings(schema)?;
+    settings
+        .set_string(key, value)
+        .map_err(|error| format!("{schema} {key}: {error}"))
+}
+
+fn set_strv(schema: &str, key: &str, value: &[&str]) -> Result<(), String> {
+    let settings = settings(schema)?;
+    settings
+        .set_strv(key, value)
+        .map_err(|error| format!("{schema} {key}: {error}"))
+}
+
+/// Turn extensions on and off, leaving every other one exactly as it was.
+fn set_extensions(enable: &[&str], disable: &[&str]) -> Result<(), String> {
+    let settings = settings(SHELL_SCHEMA)?;
+    let mut names: Vec<String> = settings
+        .strv("enabled-extensions")
+        .iter()
+        .map(|name| name.to_string())
+        .filter(|name| !disable.contains(&name.as_str()))
+        .collect();
+    for name in enable {
+        if !names.iter().any(|existing| existing == name) {
+            names.push((*name).to_string());
+        }
+    }
+    let borrowed: Vec<&str> = names.iter().map(String::as_str).collect();
+    set_strv(SHELL_SCHEMA, "enabled-extensions", &borrowed)
+}
+
+fn favourites_file() -> std::path::PathBuf {
+    gtk::glib::user_config_dir().join("moalgebry-favourites")
+}
+
+/// Keep the pinned applications before the dock look empties them, so the panel
+/// looks can put them back. A file rather than a schema: this is a note to
+/// ourselves, not a setting.
+fn remember_favourites() -> Result<(), String> {
+    let path = favourites_file();
+    if path.exists() {
+        return Ok(());
+    }
+    let settings = settings(SHELL_SCHEMA)?;
+    let text = settings
+        .strv("favorite-apps")
+        .iter()
+        .map(|item| item.to_string())
+        .collect::<Vec<String>>()
+        .join("\n");
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
+    fs::write(&path, text).map_err(|error| error.to_string())
+}
+
+fn restore_favourites() -> Result<(), String> {
+    let path = favourites_file();
+    if !path.exists() {
+        return Ok(());
+    }
+    let text = fs::read_to_string(&path).map_err(|error| error.to_string())?;
+    let favourites: Vec<&str> = text.lines().filter(|line| !line.is_empty()).collect();
+    set_strv(SHELL_SCHEMA, "favorite-apps", &favourites)?;
+    let _ = fs::remove_file(&path);
+    Ok(())
+}
+
+/// The look the session is showing, judged by the icon theme it uses.
+pub fn current() -> Option<&'static Look> {
+    let settings = settings(INTERFACE_SCHEMA).ok()?;
+    let icons = settings.string("icon-theme");
+    LOOKS.iter().find(|look| look.icons == icons)
+}
+
+/// The colour scheme on its own, which the appearance page offers next to the
+/// look: a person may want the Windows-shaped panel in the light scheme.
+pub fn scheme() -> String {
+    settings(INTERFACE_SCHEMA)
+        .map(|settings| settings.string("color-scheme").to_string())
+        .unwrap_or_else(|_| "default".to_string())
+}
+
+pub fn set_scheme(scheme: &str) -> Result<(), String> {
+    match scheme {
+        "prefer-dark" | "prefer-light" | "default" => set(INTERFACE_SCHEMA, "color-scheme", scheme),
+        other => Err(format!("there is no colour scheme called {other}")),
+    }
+}
+
+/// Set the whole look. Returns the reason it failed, in words a person can act
+/// on, rather than a silent no-op.
+pub fn apply(id: &str) -> Result<&'static Look, String> {
+    let look = by_id(id).ok_or_else(|| format!("there is no look called {id}"))?;
+    set(INTERFACE_SCHEMA, "icon-theme", look.icons)?;
+    set(INTERFACE_SCHEMA, "color-scheme", look.scheme)?;
+    if look.shell == "dock" {
+        // GNOME's own desktop: its top bar and its own application grid, with a
+        // dock at the bottom carrying the applications that are running. The two
+        // extensions that draw the Windows-shaped desktop are turned off, because
+        // a look that left the other one's panel running would be two desktops at
+        // once.
+        set_extensions(&[DASH_TO_DOCK], &[DOCK, DASH_TO_PANEL, ARCMENU])?;
+        set(DOCK_SCHEMA, "dock-position", "BOTTOM")?;
+        // Hidden until the pointer comes near it, which is the whole reason this
+        // look carries the extension rather than the image's own dock.
+        let dock = settings(DOCK_SCHEMA)?;
+        dock.set_boolean("autohide", true)
+            .map_err(|error| format!("{DOCK_SCHEMA} autohide: {error}"))?;
+        dock.set_boolean("autohide-in-fullscreen", true)
+            .map_err(|error| format!("{DOCK_SCHEMA} autohide-in-fullscreen: {error}"))?;
+        // Running applications only: the pinned list belongs to the panel looks,
+        // where it is drawn in the panel. It is remembered first and put back on
+        // the way out.
+        remember_favourites()?;
+        set_strv(SHELL_SCHEMA, "favorite-apps", &[])?;
+    } else {
+        // Back to the Windows-shaped desktop, in the other direction: the dock goes
+        // and the panel and menu come back, so switching either way leaves exactly
+        // one desktop behind.
+        set_extensions(&[DASH_TO_PANEL, ARCMENU], &[DOCK, DASH_TO_DOCK])?;
+        restore_favourites()?;
+        set(DASH_TO_PANEL_SCHEMA, "panel-position", "BOTTOM")?;
+        set(DASH_TO_PANEL_SCHEMA, "panel-element-positions", look.panel)?;
+        set(ARCMENU_SCHEMA, "position-in-panel", look.menu_position)?;
+        set(ARCMENU_SCHEMA, "menu-layout", look.menu_layout)?;
+    }
+    Ok(look)
+}

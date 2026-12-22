@@ -200,8 +200,8 @@ def _boot_iso_from_grub_prompt(
             "rd.live.dir=LiveOS",
             "rd.live.squashimg=rootfs.squashfs",
             "rd.overlay",
-            "rd.anduinos.live=1",
-            "rd.anduinos.media-check=1",
+            "rd.moalgebry.live=1",
+            "rd.moalgebry.media-check=1",
         )
     arguments += extra_kernel_arguments
     commands = (
