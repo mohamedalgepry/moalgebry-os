@@ -100,9 +100,9 @@ pub const LOOKS: &[Look] = &[
         id: "mac",
         name_en: "Mac-like",
         name_ar: "شبيه الماك",
-        // GNOME's own icons: rounded like the desktop they belong to, inherited
-        // rather than shipped, so this look adds no package to the image.
-        icons: "Adwaita",
+        // Our own rounded set, drawn by ci/build-icon-themes.py: a squircle tile
+        // with our glyphs, nothing taken from Apple.
+        icons: "Moalgebry-Mac",
         panel: PANEL_CENTRED,
         menu_position: "Center",
         menu_layout: "redmond",

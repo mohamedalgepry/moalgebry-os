@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the two Windows-shaped icon themes.
+"""Draw the Windows-shaped and Mac-shaped icon themes.
 
 Nothing here is copied from Microsoft: every glyph is a shape this file draws,
 on a tile this file draws. Windows 11 style is a rounded tile with a soft
@@ -38,6 +38,29 @@ GLYPHS = {
 
 WIN11_TILE = '<rect x="3" y="3" width="42" height="42" rx="9" fill="url(#g)"/>'
 WIN10_TILE = '<rect x="3" y="3" width="42" height="42" rx="1" fill="url(#g)"/>'
+# The Mac-shaped set is a squircle rather than a rounded square: a much larger
+# radius, so the corners read as curves rather than as corners with a file taken to
+# them. Every glyph and every colour here is drawn by this file.
+MAC_TILE = '<rect x="3" y="3" width="42" height="42" rx="13" fill="url(#g)"/>'
+MAC_COLOURS = {
+    "folder": "#3EA0F7",
+    "user-home": "#3EA0F7",
+    "user-trash": "#8E8E93",
+    "web-browser": "#3EA0F7",
+    "terminal": "#3A3A3C",
+    "text-editor": "#3EA0F7",
+    "file-manager": "#3EA0F7",
+    "settings": "#8E8E93",
+    "calculator": "#3EA0F7",
+    "calendar": "#FF453A",
+    "clock": "#40C8E0",
+    "camera": "#8E8E93",
+    "music": "#BF5AF2",
+    "video": "#FF453A",
+    "image": "#30D158",
+    "software": "#FF9F0A",
+    "archive": "#A2845E",
+}
 
 
 def svg(name, colour, tile):
@@ -59,9 +82,19 @@ def svg(name, colour, tile):
 def write_theme(root, theme, style):
     apps = os.path.join(root, "usr/share/icons", theme, "scalable/apps")
     os.makedirs(apps, exist_ok=True)
-    tile = WIN11_TILE if style == "win11" else WIN10_TILE
+    if style == "win11":
+        tile = WIN11_TILE
+    elif style == "win10":
+        tile = WIN10_TILE
+    else:
+        tile = MAC_TILE
     for name, (c11, c10, _) in GLYPHS.items():
-        colour = c11 if style == "win11" else c10
+        if style == "win11":
+            colour = c11
+        elif style == "win10":
+            colour = c10
+        else:
+            colour = MAC_COLOURS.get(name, c11)
         with open(os.path.join(apps, f"{name}.svg"), "w") as out:
             out.write(svg(name, colour, tile))
     with open(os.path.join(root, "usr/share/icons", theme, "index.theme"), "w") as out:
@@ -80,8 +113,8 @@ Context=Applications
 
 
 def build(style, version="1.0.0"):
-    theme = "Moalgebry-Win11" if style == "win11" else "Moalgebry-Win10"
-    pkg = "moalgebry-icons-win11" if style == "win11" else "moalgebry-icons-win10"
+    theme = {"win11": "Moalgebry-Win11", "win10": "Moalgebry-Win10", "mac": "Moalgebry-Mac"}[style]
+    pkg = {"win11": "moalgebry-icons-win11", "win10": "moalgebry-icons-win10", "mac": "moalgebry-icons-mac"}[style]
     work = subprocess.run(["mktemp", "-d"], capture_output=True, text=True).stdout.strip()
     stage = os.path.join(work, "stage")
     os.makedirs(os.path.join(stage, "DEBIAN"), exist_ok=True)
@@ -95,9 +128,9 @@ Section: x11
 Priority: optional
 Depends: moalgebry-icons-clear
 Description: {theme} icon theme for Moalgebry
- The Windows {style[-2:]}-shaped icon theme, drawn for this image: {drawn} application
- icons, with everything else inherited from Moalgebry-Clear. No icon here is
- Microsoft's.
+ An icon theme drawn for this image: {drawn} application icons, with everything
+ else inherited from Moalgebry-Clear. No icon here belongs to Microsoft or to
+ Apple; each glyph and each tile is drawn by ci/build-icon-themes.py.
 """)
     out_deb = f"packages/{pkg}_{version}_all.deb"
     subprocess.run(["dpkg-deb", "--root-owner-group", "--build", stage, out_deb],
@@ -108,5 +141,5 @@ Description: {theme} icon theme for Moalgebry
 
 if __name__ == "__main__":
     os.chdir(sys.argv[1] if len(sys.argv) > 1 else ".")
-    for style in ("win11", "win10"):
+    for style in ("win11", "win10", "mac"):
         build(style)

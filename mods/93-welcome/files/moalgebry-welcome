@@ -298,7 +298,7 @@ LOOKS = {
         "label": {"en": "Mac-like", "ar": "شبيه الماك"},
         # GNOME's own icons: rounded like the desktop they belong to, inherited
         # rather than shipped, so this look adds no package to the image.
-        "icons": "Adwaita",
+        "icons": "Moalgebry-Mac",
         "panel": PANEL_CENTRED,
         "menu_position": "Center",
         "menu_layout": "redmond",
