@@ -168,6 +168,7 @@ export MOALGEBRY_LOOK="${MOALGEBRY_LOOK:-}"
 if [ "${MOALGEBRY_LOOK}" = "mac" ]; then
     export MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED:-'dash-to-panel@jderose9.github.com', 'arcmenu@arcmenu.com'}"
     export MOALGEBRY_ICON_THEME="Adwaita"
+    export MOALGEBRY_FAVOURITES="[]"
 else
     export MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED:-'ubuntu-dock@ubuntu.com'}"
 fi

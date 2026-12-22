@@ -197,6 +197,11 @@ accent-color='teal'
 # the reverse. The welcome window switches between them per user; this is only the
 # default the image starts with.
 disabled-extensions=[${MOALGEBRY_SHELL_DISABLED:-'ubuntu-dock@ubuntu.com'}]
+# The Mac-shaped dock holds what is running, not a row of pinned applications:
+# those belong to the panel looks, which draw them in the panel. Empty here so the
+# dock is dynamic from the first session; the welcome window puts a person's own
+# list back when they leave the look.
+favorite-apps=${MOALGEBRY_FAVOURITES:-['firefox_firefox.desktop']}
 
 [org/gnome/shell/extensions/dash-to-dock]
 dock-position='BOTTOM'
