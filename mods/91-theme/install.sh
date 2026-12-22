@@ -199,7 +199,12 @@ EOF
 # The interim wallpaper and the theme's own wallpaper must not both be present:
 # they set the same keys and the later file would silently win.
 rm -f /etc/dconf/db/local.d/00-moalgebry
-bash "$here/files/render-theme-dconf.sh" > /etc/dconf/db/local.d/10-moalgebry-theme
+# Numbered above the desktop-defaults package's own 90-moalgebry, because the look
+# is what decides the theme: that file carries gtk-theme and icon-theme as fixed
+# values, and a higher number wins in dconf. The Fluent and Win11-shaped looks were
+# written into this file and then overwritten by that one, so every image shipped our
+# own theme with a different look selected.
+bash "$here/files/render-theme-dconf.sh" > /etc/dconf/db/local.d/91-moalgebry-theme
 
 # dconf rejects a key file whole for one bad line, and the session then falls back
 # to GNOME's own defaults with nothing to say why. Compile the file here, before the
@@ -294,7 +299,7 @@ done
 # Where the value came from, not just what it is: the shipped default and the
 # user's own database are different answers to the same question.
 echo "=== colour scheme, by source ==="
-printf 'shipped default: %s\n' "$(grep -h '^color-scheme=' /etc/dconf/db/local.d/10-moalgebry-theme 2>/dev/null || echo '(no line)')"
+printf 'shipped default: %s\n' "$(grep -h '^color-scheme=' /etc/dconf/db/local.d/91-moalgebry-theme 2>/dev/null || echo '(no line)')"
 printf 'user database: %s\n' "$(sudo -u live env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus dconf dump /org/gnome/desktop/interface/ 2>&1 | grep -E 'color-scheme|icon-theme' | tr '\n' ' ')"
 echo "=== dash-to-panel settings ==="
 # The values the session actually has, not the defaults we wrote: if the panel is

@@ -30,7 +30,7 @@ def render(environment: dict[str, str]) -> str:
 
 def written(text: str) -> list[str]:
     with tempfile.TemporaryDirectory() as directory:
-        (Path(directory) / "10-moalgebry-theme").write_text(text, encoding="utf-8")
+        (Path(directory) / "91-moalgebry-theme").write_text(text, encoding="utf-8")
         return problems(Path(directory))
 
 

@@ -381,6 +381,14 @@ try:
             # person sees together, and separate pictures of each part let a
             # mismatch between them go unseen.
             if os.environ.get("LOOK_FRAME") == "1":
+                # Close whatever the steps above left open first: a menu that is
+                # still up takes the typing meant for the overview, and the frame
+                # then shows a search box inside the Start menu instead of the
+                # settings window it was supposed to be a picture of.
+                for _ in range(2):
+                    send({"execute": "send-key",
+                          "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
+                    time.sleep(2)
                 send({"execute": "send-key",
                       "arguments": {"keys": [{"type": "qcode", "data": "meta_l"}]}})
                 time.sleep(3)
