@@ -166,9 +166,21 @@ export MOALGEBRY_WALLPAPER="/usr/share/backgrounds/moalgebry/moalgebry-wallpaper
 # extensions that draw our Windows-shaped desktop are off and the dock is on. The
 # welcome window switches this per user; this only decides what the image ships.
 export MOALGEBRY_LOOK="${MOALGEBRY_LOOK:-}"
-if [ "${MOALGEBRY_LOOK}" = "mac" ]; then
+if [ "${MOALGEBRY_LOOK}" = "mac" ] || [ "${MOALGEBRY_LOOK}" = "mac-simple" ]; then
     export MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED:-'dash-to-panel@jderose9.github.com', 'arcmenu@arcmenu.com'}"
-    export MOALGEBRY_ICON_THEME="Moalgebry-Mac"
+    if [ "${MOALGEBRY_LOOK}" = "mac" ]; then
+        # The full Mac-shaped desktop: WhiteSur shapes the windows and the shell,
+        # and our own rounded icons go with it.
+        export MOALGEBRY_ICON_THEME="Moalgebry-Mac"
+        export MOALGEBRY_GTK_THEME="WhiteSur-Dark"
+        export MOALGEBRY_SHELL_THEME="WhiteSur-Dark"
+    else
+        # GNOME as it comes, with a dock: the desktop's shape changes, its theme
+        # does not.
+        export MOALGEBRY_ICON_THEME="Adwaita"
+        export MOALGEBRY_GTK_THEME="Adwaita"
+        export MOALGEBRY_SHELL_THEME=""
+    fi
     # An empty array has to say what type it is: dconf cannot infer one from [].
 export MOALGEBRY_FAVOURITES="@as []"
     # Both docks are named: the image's own dock is off because it cannot hide, and

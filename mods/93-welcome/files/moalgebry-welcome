@@ -182,6 +182,8 @@ DOCK = "ubuntu-dock@ubuntu.com"
 # The dock that can hide. The image ships it for this look alone, because the
 # dock above has no autohide key at all.
 DASH_TO_DOCK = "dash-to-dock@micxgx.gmail.com"
+USER_THEME = "user-theme@gnome-shell-extensions.gcampax.github.com"
+USER_THEME_SCHEMA = "org.gnome.shell.extensions.user-theme"
 DOCK_SCHEMA = "org.gnome.shell.extensions.dash-to-dock"
 
 
@@ -270,6 +272,8 @@ LOOKS = {
     "ours": {
         "label": {"en": "Ours", "ar": "طابعنا"},
         "icons": "Moalgebry-Clear",
+        "gtk": "Moalgebry",
+        "shell_theme": "",
         "panel": PANEL_CENTRED,
         "menu_position": "Center",
         "menu_layout": "redmond",
@@ -279,6 +283,8 @@ LOOKS = {
     "win11": {
         "label": {"en": "Windows 11 style", "ar": "نمط ويندوز 11"},
         "icons": "Moalgebry-Win11",
+        "gtk": "Moalgebry",
+        "shell_theme": "",
         "panel": PANEL_CENTRED,
         "menu_position": "Center",
         "menu_layout": "redmond",
@@ -288,6 +294,8 @@ LOOKS = {
     "win10": {
         "label": {"en": "Windows 10 style", "ar": "نمط ويندوز 10"},
         "icons": "Moalgebry-Win10",
+        "gtk": "Moalgebry",
+        "shell_theme": "",
         "panel": PANEL_LEFT,
         "menu_position": "Left",
         "menu_layout": "redmond",
@@ -299,6 +307,21 @@ LOOKS = {
         # GNOME's own icons: rounded like the desktop they belong to, inherited
         # rather than shipped, so this look adds no package to the image.
         "icons": "Moalgebry-Mac",
+        "gtk": "WhiteSur-Dark",
+        "shell_theme": "WhiteSur-Dark",
+        "panel": PANEL_CENTRED,
+        "menu_position": "Center",
+        "menu_layout": "redmond",
+        "scheme": "prefer-dark",
+        "shell": "dock",
+    },
+    "mac-simple": {
+        "label": {"en": "Mac-like, plain GNOME", "ar": "شبيه الماك، جنوم عادي"},
+        # GNOME as it comes, with a dock that holds what is running: the shape of
+        # the desktop changes, the theme does not.
+        "icons": "Adwaita",
+        "gtk": "Adwaita",
+        "shell_theme": "",
         "panel": PANEL_CENTRED,
         "menu_position": "Center",
         "menu_layout": "redmond",
@@ -711,7 +734,13 @@ class WelcomeWindow(Adw.ApplicationWindow):
         """
         look = LOOKS[name]
         gset("org.gnome.desktop.interface", "icon-theme", look["icons"])
+        gset("org.gnome.desktop.interface", "gtk-theme", look["gtk"])
         gset("org.gnome.desktop.interface", "color-scheme", look["scheme"])
+        # The shell's own theme, when the look brings one. The extension has to be
+        # running for the shell to read the name at all.
+        if look.get("shell_theme"):
+            set_extensions(enable=[USER_THEME])
+            gset(USER_THEME_SCHEMA, "name", look["shell_theme"])
         if look.get("shell") == "dock":
             # GNOME's own desktop: its top bar and its own application grid, with a
             # dock at the bottom carrying the applications that are running. The

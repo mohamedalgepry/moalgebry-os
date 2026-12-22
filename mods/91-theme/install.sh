@@ -29,6 +29,8 @@ theme_packages=(
     moalgebry-icons-win11
     moalgebry-icons-win10
     moalgebry-icons-mac
+    # WhiteSur, the Mac-shaped GTK and GNOME Shell theme (MIT).
+    moalgebry-theme-mac
     # The dock that can hide. Installed always, enabled only by the Mac-shaped
     # look: the image's own dock has no autohide key, so the look that needs one
     # brings its own.
