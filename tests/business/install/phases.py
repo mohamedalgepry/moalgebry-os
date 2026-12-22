@@ -184,7 +184,7 @@ class InstallationPhases:
                 f"locale={live_region.locale}",
                 f"timezone={live_region.timezone}",
                 f"systemd.timezone={live_region.timezone}",
-                f"rd.anduinos.keyboard={live_region.keyboard}",
+                f"rd.moalgebry.keyboard={live_region.keyboard}",
             )
             if persistent
             else ()
@@ -220,7 +220,7 @@ class InstallationPhases:
         result = vm.serial.run(
             r"""
 set -euo pipefail
-test ! -e /dev/disk/by-label/ANDUINOS-PERSIST
+test ! -e /dev/disk/by-label/MOALGEBRY-PERSIST
 root_options=$(findmnt -n -o OPTIONS /)
 upperdir=$(printf '%s\n' "$root_options" | sed -n 's/.*upperdir=\([^,]*\).*/\1/p')
 test -n "$upperdir"
@@ -244,7 +244,7 @@ test "$upper_fstype" = tmpfs
         result = vm.serial.run(
             r"""
 set -euo pipefail
-device=$(readlink -f /dev/disk/by-label/ANDUINOS-PERSIST)
+device=$(readlink -f /dev/disk/by-label/MOALGEBRY-PERSIST)
 test -b "$device"
 test "$(blkid -s TYPE -o value "$device")" = ext4
 root_options=$(findmnt -n -o OPTIONS /)
@@ -253,9 +253,9 @@ test -n "$upperdir"
 upperdir=$(readlink -f "$upperdir")
 upper_source=$(findmnt -n -T "$upperdir" -o SOURCE)
 upper_source=${upper_source%%\[*}
-test "$(blkid -s LABEL -o value "$upper_source")" = ANDUINOS-PERSIST
+test "$(blkid -s LABEL -o value "$upper_source")" = MOALGEBRY-PERSIST
 test ! -e /var/lib/anduinos-acceptance-live-persistence
-printf '%s\n' 'anduinos-persistent-live-v1' \
+printf '%s\n' 'moalgebry-persistent-live-v1' \
     > /var/lib/anduinos-acceptance-live-persistence
 sync
 printf 'mode=persistent-first-boot\ndevice=%s\nupperdir=%s\nupper-source=%s\n' \
@@ -275,17 +275,17 @@ printf 'mode=persistent-first-boot\ndevice=%s\nupperdir=%s\nupper-source=%s\n' \
         result = vm.serial.run(
             r"""
 set -euo pipefail
-device=$(readlink -f /dev/disk/by-label/ANDUINOS-PERSIST)
+device=$(readlink -f /dev/disk/by-label/MOALGEBRY-PERSIST)
 test -b "$device"
 test "$(blkid -s TYPE -o value "$device")" = ext4
-grep -Fxq 'anduinos-persistent-live-v1' \
+grep -Fxq 'moalgebry-persistent-live-v1' \
     /var/lib/anduinos-acceptance-live-persistence
 root_options=$(findmnt -n -o OPTIONS /)
 upperdir=$(printf '%s\n' "$root_options" | sed -n 's/.*upperdir=\([^,]*\).*/\1/p')
 upperdir=$(readlink -f "$upperdir")
 upper_source=$(findmnt -n -T "$upperdir" -o SOURCE)
 upper_source=${upper_source%%\[*}
-test "$(blkid -s LABEL -o value "$upper_source")" = ANDUINOS-PERSIST
+test "$(blkid -s LABEL -o value "$upper_source")" = MOALGEBRY-PERSIST
 printf 'mode=persistent-second-boot\nsentinel=survived\ndevice=%s\nupperdir=%s\nupper-source=%s\n' \
     "$device" "$upperdir" "$upper_source"
 """

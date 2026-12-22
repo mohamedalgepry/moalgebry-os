@@ -35,8 +35,8 @@ class RufusIsoModeTests(unittest.TestCase):
     def config(self, label):
         return (f' linux /LiveOS/vmlinuz root=live:CDLABEL={label} '
                 'rd.live.dir=LiveOS rd.live.squashimg=rootfs.squashfs '
-                'rd.anduinos.live=1 rd.anduinos.keyboard=us '
-                'rd.overlay=LABEL=ANDUINOS-PERSIST\n')
+                'rd.moalgebry.live=1 rd.moalgebry.keyboard=us '
+                'rd.overlay=LABEL=MOALGEBRY-PERSIST\n')
 
     def test_old_label_reproduces_live_parameter_corruption(self):
         before = self.config('anduinos')
