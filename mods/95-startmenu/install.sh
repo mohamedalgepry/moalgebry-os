@@ -61,10 +61,15 @@ print_ok "Applying the Start menu layout..."
 install -d -m 0755 /etc/dconf/db/local.d
 # Sorted after 90-moalgebry so the keys below win over the shipped defaults: the
 # extension list has to name ArcMenu as well as the two the defaults enable.
-cat > /etc/dconf/db/local.d/95-moalgebry-startmenu <<'EOF'
-[org/gnome/shell]
-enabled-extensions=['dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'arcmenu@arcmenu.com', 'moalgebry-panel@moalgebry']
-
+# The extension list belongs to the look, not to this mod: it is written by the
+# theme defaults from the same variable every look goes through. This file used to
+# name the panel and the menu here, and because it sorts after the theme defaults it
+# won - so the Mac-shaped look still booted into the Windows-shaped panel.
+{
+if [ -n "${MOALGEBRY_SHELL_ENABLED_LINE:-}" ]; then
+    printf '[org/gnome/shell]\n%s\n\n' "$MOALGEBRY_SHELL_ENABLED_LINE"
+fi
+cat <<'EOF'
 [org/gnome/shell/extensions/dash-to-panel]
 # The Start button is ArcMenu's, not the app-grid button's: two buttons in one
 # place is one too many.
@@ -119,6 +124,7 @@ menu-button-hover-bg-color='rgba(18,216,238,0.16)'
 menu-button-active-bg-color='rgba(18,216,238,0.26)'
 menu-button-border-radius=8
 EOF
+} > /etc/dconf/db/local.d/95-moalgebry-startmenu
 if command -v dconf >/dev/null 2>&1; then
     dconf update || true
 fi

@@ -180,57 +180,20 @@ EOF
 # The interim wallpaper and the theme's own wallpaper must not both be present:
 # they set the same keys and the later file would silently win.
 rm -f /etc/dconf/db/local.d/00-moalgebry
-cat > /etc/dconf/db/local.d/10-moalgebry-theme <<EOF
-[org/gnome/desktop/interface]
-gtk-theme='${MOALGEBRY_GTK_THEME:-Moalgebry}'
-# Clear is the shipped icon set. Fluent stays installed underneath as the
-# fallback, so a missing icon in Clear resolves to a Fluent one rather than to a
-# blank square.
-icon-theme='${MOALGEBRY_ICON_THEME:-Moalgebry-Clear}'
-cursor-theme='${MOALGEBRY_CURSOR_THEME:-Adwaita}'
-color-scheme='${MOALGEBRY_COLOR_SCHEME:-prefer-dark}'
-# libadwaita takes switches, selections and focus rings from the desktop's accent
-# setting, not from the accent colour in our stylesheet. Nobody had ever set it,
-# so every switch in our own apps was Ubuntu's orange.
-accent-color='teal'
+bash "$here/files/render-theme-dconf.sh" > /etc/dconf/db/local.d/10-moalgebry-theme
 
-[org/gnome/shell]
-# Which desktop this image starts on. The Mac-shaped look is GNOME's own: its top
-# bar, its application grid, and the dock at the bottom, so the two extensions that
-# draw our Windows-shaped desktop are off and the dock is on. Every other look is
-# the reverse. The welcome window switches between them per user; this is only the
-# default the image starts with.
-disabled-extensions=[${MOALGEBRY_SHELL_DISABLED:-'ubuntu-dock@ubuntu.com'}]
-${MOALGEBRY_SHELL_ENABLED_LINE:-}
-# The Mac-shaped dock holds what is running, not a row of pinned applications:
-# those belong to the panel looks, which draw them in the panel. Empty here so the
-# dock is dynamic from the first session; the welcome window puts a person's own
-# list back when they leave the look.
-favorite-apps=${MOALGEBRY_FAVOURITES:-['firefox_firefox.desktop']}
-
-[org/gnome/shell/extensions/dash-to-dock]
-dock-position='BOTTOM'
-autohide=${MOALGEBRY_DOCK_AUTOHIDE:-false}
-autohide-in-fullscreen=${MOALGEBRY_DOCK_AUTOHIDE:-false}
-
-[org/gnome/shell/extensions/dash-to-panel]
-# Dash to Panel announces itself with "Dash to Panel has been updated!" whenever
-# the version it is running differs from the version recorded here, and a brand
-# new install has no record at all, so it fired on the first boot of every image.
-# The version is written from the installed extension itself, below, so this can
-# never drift from what is actually shipped.
-extension-version=${dtp_version:-74}
-# The app grid button at the far left of the bar carries our emblem instead of
-# GNOME's dot grid. It points at the small-size cut of the artwork, not the
-# display one: the mark is drawn as thin bands, and at 22px the thin cut reads as a
-# faint wireframe. The small cut is the same shape with heavier bands.
-show-apps-icon-file='/usr/share/pixmaps/moalgebry-emblem-small.svg'
-
-[org/gnome/desktop/background]
-picture-uri='file://${MOALGEBRY_WALLPAPER:-/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png}'
-picture-uri-dark='file://${MOALGEBRY_WALLPAPER:-/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png}'
-picture-options='zoom'
-EOF
+# dconf rejects a key file whole for one bad line, and the session then falls back
+# to GNOME's own defaults with nothing to say why. Compile the file here, before the
+# image is built, and stop with dconf's own words: they name the file and the line.
+dconf_check_dir=$(mktemp -d)
+dconf_check_output=$(dconf compile "$dconf_check_dir/db" /etc/dconf/db/local.d 2>&1) || true
+if [ -n "$dconf_check_output" ]; then
+    printf '%s\n' "$dconf_check_output" >&2
+    rm -rf "$dconf_check_dir"
+    print_error "dconf rejected the theme defaults (see the line above)"
+    exit 1
+fi
+rm -rf "$dconf_check_dir"
 if command -v dconf >/dev/null 2>&1; then
     dconf update || true
 fi
@@ -309,6 +272,11 @@ for key in color-scheme accent-color gtk-theme icon-theme font-name; do
     printf '%s: %s\n' "$key" \
         "$(sudo -u live env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus dconf read "/org/gnome/desktop/interface/$key" 2>&1 | head -1)"
 done
+# Where the value came from, not just what it is: the shipped default and the
+# user's own database are different answers to the same question.
+echo "=== colour scheme, by source ==="
+printf 'shipped default: %s\n' "$(grep -h '^color-scheme=' /etc/dconf/db/local.d/10-moalgebry-theme 2>/dev/null || echo '(no line)')"
+printf 'user database: %s\n' "$(sudo -u live env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus dconf dump /org/gnome/desktop/interface/ 2>&1 | grep -E 'color-scheme|icon-theme' | tr '\n' ' ')"
 echo "=== dash-to-panel settings ==="
 # The values the session actually has, not the defaults we wrote: if the panel is
 # laid out wrong at some screen size, the first question is which numbers it used.
