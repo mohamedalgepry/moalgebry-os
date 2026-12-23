@@ -71,4 +71,23 @@
       <allow_active>auth_admin_keep</allow_active>
     </defaults>
   </action>
+  <action id="org.moalgebry.settings.appimage.install">
+    <description>Install an AppImage program</description>
+    <message>Installing a program changes what the machine can run</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.moalgebry.settings.appimage.remove">
+    <description>Remove an installed AppImage program</description>
+    <message>Removing a program deletes it from this machine</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
 </policyconfig>

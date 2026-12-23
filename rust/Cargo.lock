@@ -823,8 +823,6 @@ version = "0.2.0"
 dependencies = [
  "gtk4",
  "libadwaita",
- "moalgebry-core",
- "serde",
  "serde_json",
 ]
 
