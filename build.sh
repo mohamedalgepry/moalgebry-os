@@ -407,6 +407,7 @@ function generate_live_grub_config() {
     local verified_boot_args="$live_boot_args rd.moalgebry.media-check=1"
     local regional_entries=""
     local region_count=0
+    local test_entry=""
     local code label timezone keyboard extra
 
     # The Live region is only a boot-time default; it does not constrain the installer.
@@ -439,6 +440,18 @@ function generate_live_grub_config() {
     if ((region_count != 30)); then
         printf 'Live regional policy must contain exactly 30 entries\n' >&2
         return 1
+    fi
+
+    # Test-only: an image built for a test in a named language boots into it, so the
+    # installer's own screens can be photographed in that language instead of being
+    # described. Nothing is added when the variable is unset, and the real menu is
+    # untouched.
+    if [ -n "${MOALGEBRY_CI_LANGUAGE:-}" ]; then
+        test_entry="    menuentry \"Try or Install $TARGET_BUSINESS_NAME ($MOALGEBRY_CI_LANGUAGE)\" --class moalgebry {
+        set gfxpayload=auto
+        linux   /LiveOS/vmlinuz $verified_boot_args locale=$MOALGEBRY_CI_LANGUAGE timezone=Africa/Cairo systemd.timezone=Africa/Cairo rd.moalgebry.keyboard=us quiet splash ---
+        initrd  /LiveOS/initrd
+    }"
     fi
 
     cat <<EOF
@@ -477,6 +490,7 @@ fi
 set default="0"
 set timeout=10
 
+$test_entry
 submenu "$try_text" --class moalgebry {
 $regional_entries
 }
