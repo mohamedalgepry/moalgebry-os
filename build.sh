@@ -193,8 +193,8 @@ function mount_folders() {
     # The look and the colour scheme are build inputs, and a chroot does not
     # inherit this shell either: without this file a light build or the Mac-shaped
     # look was asked for and silently not built.
-    printf 'MOALGEBRY_COLOR_SCHEME=%s\nMOALGEBRY_LOOK=%s\nMOALGEBRY_CI_LANGUAGE=%s\n' \
-        "${MOALGEBRY_COLOR_SCHEME:-prefer-dark}" "${MOALGEBRY_LOOK:-}" "${MOALGEBRY_CI_LANGUAGE:-}" \
+    printf 'MOALGEBRY_COLOR_SCHEME=%s\nMOALGEBRY_LOOK=%s\nMOALGEBRY_CI_LANGUAGE=%s\nMOALGEBRY_CI_GFXMODE=%s\n' \
+        "${MOALGEBRY_COLOR_SCHEME:-prefer-dark}" "${MOALGEBRY_LOOK:-}" "${MOALGEBRY_CI_LANGUAGE:-}" "${MOALGEBRY_CI_GFXMODE:-}" \
         > /tmp/moalgebry-build.env
     sudo cp /tmp/moalgebry-build.env new_building_os/root/moalgebry-build.env
     # Said out loud, because an empty value here looked exactly like a build that
