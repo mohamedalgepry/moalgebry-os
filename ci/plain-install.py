@@ -777,9 +777,16 @@ try:
                 grub_menu_shown = True
                 print(f"boot: pressed Down at {elapsed:.1f}s to hold the boot menu on screen")
             elif 22.0 <= elapsed < 25.0 and not grub_menu_released:
-                send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
+                # Down then Up first, and only then Enter: the key that held the menu
+                # also moves the highlight, and Enter on "Advanced options" opens a
+                # submenu that sits there forever instead of booting. Down-then-Up
+                # leaves the first entry selected whether or not that first key landed.
+                send({"execute": "send-key", "arguments": {"keys": [
+                    {"type": "qcode", "data": "down"},
+                    {"type": "qcode", "data": "up"},
+                    {"type": "qcode", "data": "ret"}]}})
                 grub_menu_released = True
-                print(f"boot: pressed Enter at {elapsed:.1f}s to boot the selected entry")
+                print(f"boot: pressed Enter at {elapsed:.1f}s to boot the first entry")
         text = serial_text()
         print(f"installed attempt {attempt}: frame {pngcheck.size(current)} "
               f"{pngcheck.distinct_colours(current)} colours at "
