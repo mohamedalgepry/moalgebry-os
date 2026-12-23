@@ -5,7 +5,15 @@ name: Boot menu with another operating system
 # installed system and looks at what the boot loader actually draws.
 on:
   push: {branches: [ubuntu-base]}
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      # The screen the test machine reports. The boot menu is the one screen where
+      # the size decides whether the design reads or looks cramped, so it can be
+      # asked for at a second size without changing anything else.
+      resolution:
+        description: Resolution the test machine boots at, as WxH
+        type: string
+        default: "1920x1080"
 permissions: {contents: read}
 jobs:
   boot-menu:
@@ -15,7 +23,7 @@ jobs:
       MOALGEBRY_CI_INSTALL: "1"
       MOALGEBRY_REPO_URL: https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo
       MOALGEBRY_CI_FIRMWARE: uefi
-      MOALGEBRY_CI_RESOLUTION: 1920x1080
+      MOALGEBRY_CI_RESOLUTION: ${{ inputs.resolution || '1920x1080' }}
       MOALGEBRY_CI_FAKE_WINDOWS: /home/runner/work/moalgebry-os/moalgebry-os/test-results/fake-windows.img
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262

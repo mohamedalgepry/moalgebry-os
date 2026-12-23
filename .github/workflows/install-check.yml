@@ -13,6 +13,13 @@ on:
         type: choice
         options: ["", ar_SA.UTF-8, en_US.UTF-8]
         default: ""
+      # The screen the test machine reports, which is what the boot menu and the
+      # splash are drawn into. A frame taken at 1024x768 and a frame taken at
+      # 1920x1080 of the same image are how a design is judged at both sizes.
+      resolution:
+        description: Resolution the test machine boots at, as WxH
+        type: string
+        default: "1920x1080"
 permissions: {contents: read}
 jobs:
   install:
@@ -37,7 +44,7 @@ jobs:
       MOALGEBRY_CI_LANGUAGE: ${{ inputs.language }}
       # The size people actually use, so the installer is photographed the way it
       # will be seen rather than at a VGA default.
-      MOALGEBRY_CI_RESOLUTION: 1920x1080
+      MOALGEBRY_CI_RESOLUTION: ${{ inputs.resolution || '1920x1080' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
