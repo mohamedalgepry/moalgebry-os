@@ -10,7 +10,7 @@
 -->
 <TS version="2.1" language="ar_SA">
   <context>
-    <name>ViewManager</name>
+    <name>Calamares::ViewManager</name>
     <message>
       <source>&amp;Next</source>
       <translation>التالي</translation>

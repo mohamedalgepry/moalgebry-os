@@ -27,7 +27,7 @@ images:
   # This is the same lockup with the lettering in the desktop's ink, so it reads on
   # the page as it is. The white page itself is Calamares' QML and is not reached by
   # the stylesheet below, which only styles Qt widgets.
-  productWelcome: "welcome-light-page.png"
+  productWelcome: "welcome-dark-page.png"
 
 slideshow: "show.qml"
 
