@@ -21,9 +21,13 @@ terminal-border: "0"
 # bar rather than a colour change alone: colour alone is invisible to a person who
 # cannot separate those two colours.
 + boot_menu {
-    left = 52%
+    # 46% and 50% rather than 52% and 42%: at 1024 wide the menu was 430 pixels and
+    # the longest entry needs more than that, so the text ran off the right edge of
+    # the screen. The arrangement is unchanged - the mark on the left, the list on
+    # the right - only the column the list sits in is wider.
+    left = 46%
     top = 34%
-    width = 42%
+    width = 50%
     height = 34%
     item_font = "Moalgebry Regular 22"
     item_color = "#c9d9e0"
