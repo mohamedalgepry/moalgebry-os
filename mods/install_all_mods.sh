@@ -14,8 +14,13 @@ source /root/mods/shared.sh
 # not inherit the caller's environment, and they are read before args.sh so the
 # defaults in that file only apply when nothing was asked for.
 if [ -f /root/moalgebry-build.env ]; then
+    # Exported, not only set: each mod runs as its own process, and a variable that
+    # is set here but not exported is invisible there. A build asked for 1024x768 in
+    # that file and the installed system still said 1920x1080 for exactly this reason.
+    set -a
     # shellcheck disable=SC1091
     . /root/moalgebry-build.env
+    set +a
 fi
 # shellcheck disable=SC1091
 source /root/mods/args.sh
