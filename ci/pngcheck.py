@@ -279,7 +279,7 @@ def window_corner(path, threshold=200, top_fraction=0.05, bottom_fraction=0.90, 
     return right, bottom
 
 
-def window_edges(path, threshold=200, top_fraction=0.05, bottom_fraction=0.90, min_run=300):
+def window_edges(path, threshold=200, top_fraction=0.05, bottom_fraction=0.94, min_run=300):
     """The installer window's left edge and bottom, in pixels.
 
     window_corner finds the *right* end of the page, which is the window's edge only
