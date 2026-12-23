@@ -24,6 +24,11 @@ jobs:
       MOALGEBRY_REPO_URL: https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo
       MOALGEBRY_CI_FIRMWARE: uefi
       MOALGEBRY_CI_RESOLUTION: ${{ inputs.resolution || '1920x1080' }}
+      # Open the boot menu instead of letting it time out. The menu is hidden when
+      # this is the only system, so the only way to photograph it is to hold a key
+      # during the countdown; without this the test ran, installed and booted and
+      # never once looked at the screen it exists to check.
+      MOALGEBRY_CI_GRUB_MENU: "1"
       MOALGEBRY_CI_FAKE_WINDOWS: /home/runner/work/moalgebry-os/moalgebry-os/test-results/fake-windows.img
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
