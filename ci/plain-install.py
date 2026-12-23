@@ -409,10 +409,26 @@ try:
             # black with the page name on a white bar. Count what is actually
             # painted there instead of trusting the colours in the branding file.
             sidebar = shot("step-drivers-sidebar.png")
+            # The band is anchored to the window, not to the frame. The window is
+            # 1280 wide unless the screen is narrower, so its left edge follows from
+            # its bottom-right corner: at 1920 the window is centred and the sidebar
+            # starts 320px in, at 1024 it fills the screen and starts at 0. A fixed
+            # fraction of the frame measured the white page at 1024x768 and called it
+            # a white sidebar, which is a fact about the rectangle, not the theme.
+            frame_width, _ = pngcheck.size(str(sidebar))
+            corner = pngcheck.window_corner(str(sidebar))
+            window_right = int(corner[0]) if corner else frame_width
+            sidebar_left = max(0, window_right - min(1280, frame_width)) / frame_width
+            band = (
+                sidebar_left + 20 / frame_width,
+                0.36,
+                sidebar_left + 170 / frame_width,
+                0.62,
+            )
             black = pngcheck.region_fraction(
-                str(sidebar), (0.245, 0.36, 0.325, 0.62), lambda r, g, b: max(r, g, b) < 12)
+                str(sidebar), band, lambda r, g, b: max(r, g, b) < 12)
             white = pngcheck.region_fraction(
-                str(sidebar), (0.245, 0.36, 0.325, 0.62), lambda r, g, b: min(r, g, b) > 200)
+                str(sidebar), band, lambda r, g, b: min(r, g, b) > 200)
             print(f"sidebar: {black:.2f} of it pure black, {white:.2f} near white")
             if black >= 0.30:
                 raise SystemExit("the sidebar is still painted black, not the window grey")
