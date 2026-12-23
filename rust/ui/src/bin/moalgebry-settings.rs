@@ -668,6 +668,215 @@ fn space_page() -> adw::PreferencesPage {
     page
 }
 
+/// Ask the settings daemon something, and give back what it answered.
+///
+/// The window has no privileges, so it does not run any of this itself: it asks
+/// `moalgebry-settingsd` on the system bus, which checks polkit for the exact action
+/// before it does anything. `busctl` is used rather than a second D-Bus client in
+/// this program because the calls are few and their shape is fixed.
+fn daemon(method: &str, args: &[&str]) -> Result<String, String> {
+    let signature: String = "s".repeat(args.len());
+    let mut command = std::process::Command::new("busctl");
+    command.args([
+        "call",
+        "org.moalgebry.Settings1",
+        "/org/moalgebry/Settings1",
+        "org.moalgebry.Settings1",
+        method,
+        &signature,
+    ]);
+    command.args(args);
+    let output = command
+        .output()
+        .map_err(|e| format!("could not run busctl: {e}"))?;
+    if !output.status.success() {
+        let reason = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(reason);
+    }
+    let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    // busctl prints the type and then the value: s "....", with quotes and escapes.
+    let body = text
+        .strip_prefix("s ")
+        .ok_or_else(|| format!("the daemon answered something unreadable: {text}"))?;
+    let body = body
+        .strip_prefix('"')
+        .and_then(|b| b.strip_suffix('"'))
+        .ok_or_else(|| format!("the daemon answered something unreadable: {text}"))?;
+    Ok(body.replace("\\\"", "\"").replace("\\\\", "\\"))
+}
+
+/// What the updates page shows, read from the daemon.
+fn updates_state() -> Result<(usize, Vec<String>, bool, String), String> {
+    let text = daemon("Read", &["updates"])?;
+    let value: serde_json::Value =
+        serde_json::from_str(&text).map_err(|e| format!("unreadable update state: {e}"))?;
+    let packages = value["packages"]
+        .as_array()
+        .map(|list| {
+            list.iter()
+                .filter_map(|p| {
+                    Some(format!(
+                        "{} {} → {}",
+                        p["name"].as_str()?,
+                        p["from"].as_str()?,
+                        p["to"].as_str()?
+                    ))
+                })
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    let possible = value["snapshot"]["possible"].as_bool().unwrap_or(false);
+    let filesystem = value["snapshot"]["filesystem"]
+        .as_str()
+        .unwrap_or("unknown")
+        .to_string();
+    Ok((packages.len(), packages, possible, filesystem))
+}
+
+/// The window a page lives in, which a dialog needs to be attached to.
+fn parent_window(page: &adw::PreferencesPage) -> Option<gtk::Window> {
+    page.root().and_then(|root| root.downcast::<gtk::Window>().ok())
+}
+
+fn updates_page() -> adw::PreferencesPage {
+    let page = adw::PreferencesPage::builder()
+        .title(tr("Updates", "التحديثات"))
+        .icon_name("software-update-available-symbolic")
+        .build();
+    let group = adw::PreferencesGroup::builder()
+        .title(tr("Waiting to be installed", "مستنية التثبيت"))
+        .build();
+    page.add(&group);
+
+    let status = adw::ActionRow::builder()
+        .title(tr("Checking…", "بيتحقق…"))
+        .subtitle(tr(
+            "Reading the list of updates needs a moment.",
+            "قراءة قائمة التحديثات محتاجة لحظة.",
+        ))
+        .build();
+    group.add(&status);
+
+    let refresh = gtk::Button::with_label(tr("Check again", "اتحقق تاني"));
+    refresh.add_css_class("flat");
+    refresh.set_valign(gtk::Align::Center);
+    status.add_suffix(&refresh);
+
+    let install = gtk::Button::with_label(tr("Install", "ثبّت"));
+    install.add_css_class("suggested-action");
+    install.set_valign(gtk::Align::Center);
+    install.set_sensitive(false);
+    status.add_suffix(&install);
+
+    let show_state = {
+        let status = status.clone();
+        let install = install.clone();
+        move || match updates_state() {
+            Ok((count, packages, possible, filesystem)) => {
+                if count == 0 {
+                    status.set_title(tr("Everything is up to date", "كله محدَّث"));
+                    status.set_subtitle(tr(
+                        "There is nothing waiting to be installed.",
+                        "مفيش حاجة مستنية التثبيت.",
+                    ));
+                    install.set_sensitive(false);
+                } else {
+                    status.set_title(&format!(
+                        "{}",
+                        if arabic() {
+                            format!("{count} تحديث مستني")
+                        } else {
+                            format!("{count} update{} waiting", if count == 1 { "" } else { "s" })
+                        }
+                    ));
+                    let preview = packages.iter().take(4).cloned().collect::<Vec<_>>().join("\n");
+                    let more = if count > 4 {
+                        format!("\n+{}", count - 4)
+                    } else {
+                        String::new()
+                    };
+                    status.set_subtitle(&format!("{preview}{more}"));
+                    install.set_sensitive(true);
+                }
+                // Whether an update can be protected by a snapshot is shown before
+                // the button is pressed, not discovered afterwards.
+                if !possible {
+                    status.set_subtitle(&format!(
+                        "{}\n{}",
+                        status.subtitle().unwrap_or_default(),
+                        if arabic() {
+                            format!("الرجوع مش مضمون: نظام الملفات {filesystem} مش btrfs")
+                        } else {
+                            format!("Rollback is not available: {filesystem} is not btrfs")
+                        }
+                    ));
+                }
+            }
+            Err(reason) => {
+                status.set_title(tr("Could not read the updates", "مش قادر يقرأ التحديثات"));
+                status.set_subtitle(&reason);
+                install.set_sensitive(false);
+            }
+        }
+    };
+    show_state();
+    {
+        let show_state = show_state.clone();
+        refresh.connect_clicked(move |_| show_state());
+    }
+
+    {
+        let show_state = show_state.clone();
+        let page_for_dialog = page.clone();
+        install.connect_clicked(move |_| {
+            // The plan is asked for first, and the warning it carries is what the
+            // person agrees to. Nothing runs before that.
+            let plan = match daemon("Plan", &["updates", "upgrade", "{}"]) {
+                Ok(text) => text,
+                Err(reason) => {
+                    eprintln!("moalgebry-settings: {reason}");
+                    return;
+                }
+            };
+            let parsed: serde_json::Value =
+                serde_json::from_str(&plan).unwrap_or(serde_json::Value::Null);
+            let summary = parsed["summary"].as_str().unwrap_or("").to_string();
+            let warning = parsed["warning"].as_str().unwrap_or("").to_string();
+            let dialog = adw::AlertDialog::builder()
+                .heading(tr("Install the updates?", "تثبيت التحديثات؟"))
+                .body(format!("{summary}\n\n{warning}"))
+                .build();
+            dialog.add_response("cancel", tr("Cancel", "إلغاء"));
+            dialog.add_response("install", tr("Install", "ثبّت"));
+            dialog.set_response_appearance("install", adw::ResponseAppearance::Destructive);
+            dialog.set_default_response(Some("cancel"));
+            dialog.set_close_response("cancel");
+            let show_state = show_state.clone();
+            let page_for_dialog = page_for_dialog.clone();
+            dialog.connect_response(None, move |_, response| {
+                if response != "install" {
+                    return;
+                }
+                match daemon("Apply", &["updates", "upgrade", "{}"]) {
+                    Ok(_) => show_state(),
+                    Err(reason) => {
+                        let failed = adw::AlertDialog::builder()
+                            .heading(tr("The update did not finish", "التحديث ما خلصش"))
+                            .body(reason)
+                            .build();
+                        failed.add_response("ok", tr("OK", "حسنًا"));
+                        failed.set_close_response("ok");
+                        failed.present(parent_window(&page_for_dialog).as_ref());
+                    }
+                }
+            });
+            dialog.present(parent_window(&page_for_dialog).as_ref());
+        });
+    }
+
+    page
+}
+
 fn build_window(app: &adw::Application) {
     let window = adw::PreferencesWindow::builder()
         .application(app)
@@ -679,6 +888,7 @@ fn build_window(app: &adw::Application) {
     window.add(&appearance_page());
     window.add(&memory_page());
     window.add(&services_page());
+    window.add(&updates_page());
     window.add(&space_page());
     if let Some(page) = battery_page() {
         window.add(&page);
