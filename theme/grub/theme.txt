@@ -28,7 +28,11 @@ terminal-border: "0"
     left = 46%
     top = 34%
     width = 50%
-    height = 34%
+    # 40%, not 34%: six entries need more room than the old box had - at 1080 the
+    # box was 367 pixels and six entries need 372, so the last one, UEFI Firmware
+    # Settings, was pushed out of sight. The menu scrolls, so nothing was lost, but a
+    # person choosing between systems should not have to scroll to discover one.
+    height = 40%
     item_font = "Moalgebry Regular 22"
     item_color = "#c9d9e0"
     selected_item_color = "#ffffff"

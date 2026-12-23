@@ -28,7 +28,11 @@ terminal-border: "0"
     left = 46%
     top = 34%
     width = 50%
-    height = 34%
+    # 40%, not 34%: six entries need more room than the old box had - at 1080 the
+    # box was 367 pixels and six entries need 372, so the last one, UEFI Firmware
+    # Settings, was pushed out of sight. The menu scrolls, so nothing was lost, but a
+    # person choosing between systems should not have to scroll to discover one.
+    height = 40%
     # 16 rather than 22: GRUB draws text at the font's own pixel size and does not
     # scale it with the screen, so on a 768-tall screen the same 22 pixels take a
     # larger share of the picture and read as oversized.
