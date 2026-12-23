@@ -53,21 +53,39 @@ fn json_error(message: impl Into<String>) -> zbus::fdo::Error {
     zbus::fdo::Error::Failed(message.into())
 }
 
+/// One number out of the bus, asked with `busctl` so that the daemon does not carry
+/// a second D-Bus client for two questions.
+fn bus_number(method: &str, sender: &str) -> std::result::Result<u32, String> {
+    let out = Command::new("busctl")
+        .args([
+            "call",
+            "org.freedesktop.DBus",
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            method,
+            "s",
+            sender,
+        ])
+        .output()
+        .map_err(|e| format!("could not run busctl: {e}"))?;
+    if !out.status.success() {
+        return Err(format!(
+            "{method} failed: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ));
+    }
+    // busctl prints the signature and then the value: "u 1234".
+    String::from_utf8_lossy(&out.stdout)
+        .split_whitespace()
+        .nth(1)
+        .and_then(|v| v.parse::<u32>().ok())
+        .ok_or_else(|| format!("{method} answered something unreadable"))
+}
+
 /// The pid and uid behind a bus connection.
-fn caller(conn: &zbus::blocking::Connection, sender: &str) -> std::result::Result<(u32, u32), String> {
-    let dbus = zbus::blocking::Proxy::new(
-        conn,
-        "org.freedesktop.DBus",
-        "/org/freedesktop/DBus",
-        "org.freedesktop.DBus",
-    )
-    .map_err(|e| e.to_string())?;
-    let pid: u32 = dbus
-        .call("GetConnectionUnixProcessID", &(sender))
-        .map_err(|e| format!("could not identify the caller: {e}"))?;
-    let uid: u32 = dbus
-        .call("GetConnectionUnixUser", &(sender))
-        .map_err(|e| format!("could not identify the caller: {e}"))?;
+fn caller(sender: &str) -> std::result::Result<(u32, u32), String> {
+    let pid = bus_number("GetConnectionUnixProcessID", sender)?;
+    let uid = bus_number("GetConnectionUnixUser", sender)?;
     Ok((pid, uid))
 }
 
@@ -137,7 +155,6 @@ impl Settings {
     fn apply(
         &self,
         #[zbus(header)] header: zbus::message::Header<'_>,
-        #[zbus(connection)] conn: &zbus::blocking::Connection,
         module: String,
         action: String,
         args: String,
@@ -152,7 +169,7 @@ impl Settings {
             .sender()
             .map(|s| s.to_string())
             .ok_or_else(|| json_error("this call has no sender"))?;
-        let (pid, uid) = caller(conn, &sender).map_err(json_error)?;
+        let (pid, uid) = caller(&sender).map_err(json_error)?;
 
         let action_id = polkit_action(&module, &action);
         if !authorised(pid, &action_id) {
@@ -170,7 +187,7 @@ impl Settings {
             Err(e) => {
                 record.outcome = e.0.clone();
                 let _ = log::append(&self.log_path, &record);
-                return Err(json_error(e.0));
+                return Err(json_error(e.0.clone()));
             }
         };
         if let Err(e) = log::append(&self.log_path, &record) {
@@ -185,7 +202,6 @@ impl Settings {
     fn rollback(
         &self,
         #[zbus(header)] header: zbus::message::Header<'_>,
-        #[zbus(connection)] conn: &zbus::blocking::Connection,
         id: u64,
     ) -> zbus::fdo::Result<String> {
         let _guard = self.busy.lock().map_err(|_| json_error("busy"))?;
@@ -211,7 +227,7 @@ impl Settings {
             .sender()
             .map(|s| s.to_string())
             .ok_or_else(|| json_error("this call has no sender"))?;
-        let (pid, uid) = caller(conn, &sender).map_err(json_error)?;
+        let (pid, uid) = caller(&sender).map_err(json_error)?;
         let action_id = polkit_action(&record.module, &record.action);
         if !authorised(pid, &action_id) {
             return Err(json_error(format!(

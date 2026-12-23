@@ -6,3 +6,5 @@ test-results
 __pycache__/
 *.py[cod]
 *.iso
+target/
+rust/target/

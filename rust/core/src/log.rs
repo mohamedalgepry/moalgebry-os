@@ -148,6 +148,8 @@ mod tests {
             1,
         );
         append(&path, &record).unwrap();
+        // The second apply gets the next number, the way the daemon numbers them.
+        record.id = next_id(&path);
         record.outcome = "systemctl exited 1: no such unit".into();
         append(&path, &record).unwrap();
 
