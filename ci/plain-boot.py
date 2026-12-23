@@ -198,11 +198,17 @@ try:
             # overwritten by the next attempt, so the splash was never looked at: the
             # only screen a person sees before the desktop, and the one nobody had a
             # picture of.
-            if attempts == 1 and frame.exists():
-                splash = out / "splash-first.png"
-                splash.write_bytes(frame.read_bytes())
-                print(f"splash-first: {pngcheck.size(splash)} "
-                      f"{pngcheck.distinct_colours(splash)} colours")
+            # The first frames come before the display is up, and say so in 640x480
+            # text. The splash is the first frame that is drawn at a real mode, so
+            # that is the one worth keeping: it is the only picture of the screen a
+            # person sees before the desktop.
+            if frame.exists() and not (out / "splash-first.png").exists():
+                width, height = pngcheck.size(frame)
+                if width >= 1024 and height >= 720:
+                    splash = out / "splash-first.png"
+                    splash.write_bytes(frame.read_bytes())
+                    print(f"splash-first: {pngcheck.size(splash)} "
+                          f"{pngcheck.distinct_colours(splash)} colours")
             if "error" in reply:
                 raise SystemExit(f"screendump failed: {reply['error']}")
             text = serial.read_text(errors="replace") if serial.exists() else ""
@@ -212,7 +218,10 @@ try:
                   f"session {'up' if session_up else 'not up'}")
             if session_up and pngcheck.is_desktop_frame(frame):
                 break
-            time.sleep(20)
+            # Every two seconds while the machine is still coming up: the splash is
+            # on screen for a few seconds on a fast boot, and a twenty-second wait
+            # stepped straight over it.
+            time.sleep(2 if attempts < 12 else 20)
             last_attempt = attempts
         # A frame a little later in the same session: a panel that fills in late
         # is a timing artefact, not a layout bug, and the two look identical in
@@ -385,10 +394,9 @@ try:
                 # still up takes the typing meant for the overview, and the frame
                 # then shows a search box inside the Start menu instead of the
                 # settings window it was supposed to be a picture of.
-                for _ in range(2):
-                    send({"execute": "send-key",
-                          "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
-                    time.sleep(2)
+                hover_at(send, "0.86,0.30")
+                click_at(send, "0.86,0.30", "close-menu")
+                time.sleep(3)
                 send({"execute": "send-key",
                       "arguments": {"keys": [{"type": "qcode", "data": "meta_l"}]}})
                 time.sleep(3)

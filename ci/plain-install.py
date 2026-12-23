@@ -808,10 +808,24 @@ try:
         if not welcome_seen and pngcheck.has_welcome_button(installed):
             welcome.write_bytes(installed.read_bytes())
             welcome_seen = True
-            # Close the first-run window without clicking Finish setup or editing settings.
+            # Close the first-run window without clicking Finish setup or editing
+            # settings. Alt+F4 is tried first because it asks nothing, and the
+            # window's own Later button after it: a run failed its visual evidence
+            # because the window was still up after the keystroke, and a desktop
+            # nobody can see is not evidence of a desktop.
             send({"execute": "send-key", "arguments": {"keys": [
                 {"type": "qcode", "data": "alt"}, {"type": "qcode", "data": "f4"}]}})
-            time.sleep(8)
+            time.sleep(10)
+            frame_to(installed)
+            if pngcheck.has_welcome_button(installed):
+                print("welcome: Alt+F4 did not close it; clicking Later")
+                click_at(send, "0.635,0.755")
+                time.sleep(8)
+                frame_to(installed)
+                if pngcheck.has_welcome_button(installed):
+                    print("welcome: Later did not close it either; clicking the close button")
+                    click_at(send, "0.719,0.190")
+                    time.sleep(8)
             continue
         if welcome_seen and pngcheck.has_session_panel(installed) and not pngcheck.has_welcome_button(installed):
             booted = True
