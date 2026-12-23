@@ -101,34 +101,45 @@ branding="$src/etc/calamares/branding/moalgebry"
 
 # A handful of strings have no Arabic in the Calamares package this image carries:
 # the footer's buttons and the locale page's Change.... Calamares keeps its own
-# translations inside its libraries, so there is no catalogue file to add them to;
-# the one catalogue it reads from disk is the branding's own lang directory. That is
-# where these go, and only these: a person sees the first screen before any page has
-# been turned, and English buttons on it are the first thing they read.
+# translations inside its libraries, so there is no catalogue file to add them to; the
+# one catalogue it reads from disk is the branding's own lang directory, under the name
+# calamares-<component>_<locale>.qm. That is where these go, and only these.
+#
+# The tools that build it are not on the PATH under the names one would expect: Qt 6
+# ships lrelease6, and lrelease only as /usr/lib/qt6/bin/lrelease, so asking for
+# "lrelease" alone quietly skipped this step for two builds.
 lang_src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lang/moalgebry-ar.ts"
 if [ -f "$lang_src" ]; then
-    if apt install -y --no-install-recommends qt6-l10n-tools >/dev/null 2>&1 \
-        && command -v lrelease >/dev/null 2>&1; then
+    apt install -y --no-install-recommends qt6-l10n-tools >/dev/null 2>&1 || true
+    lrelease_bin=""
+    for candidate in lrelease6 lrelease /usr/lib/qt6/bin/lrelease; do
+        if command -v "$candidate" >/dev/null 2>&1; then
+            lrelease_bin=$(command -v "$candidate")
+            break
+        fi
+    done
+    if [ -n "$lrelease_bin" ]; then
         mkdir -p "$branding/lang"
-        if lrelease "$lang_src" -qm "$branding/lang/calamares-moalgebry_ar.qm" >/dev/null 2>&1 \
-            && [ -s "$branding/lang/calamares-moalgebry_ar.qm" ]; then
+        built=0
+        # Both spellings of the language: Calamares asks for the full locale first and
+        # then for the bare language, and which of them it reaches is not worth betting on.
+        for locale_name in ar ar_SA; do
+            target="$branding/lang/calamares-moalgebry_${locale_name}.qm"
+            if "$lrelease_bin" "$lang_src" -qm "$target" >/dev/null 2>&1 && [ -s "$target" ]; then
+                built=$((built + 1))
+            else
+                rm -f "$target"
+            fi
+        done
+        if [ "$built" -gt 0 ]; then
             print_ok "Added the installer's own Arabic strings to the branding catalogue"
         else
-            rm -f "$branding/lang/calamares-moalgebry_ar.qm"
-            print_warn "lrelease could not build the branding catalogue; the installer keeps the strings it ships with"
+            print_warn "the branding catalogue would not build; the installer keeps the strings it ships with"
         fi
     else
         print_warn "qt6-l10n-tools is not available: the installer's own Arabic strings were not added"
     fi
 fi
-# The welcome banner only. The sidebar logo is the emblem shipped in the branding
-# directory itself: the greeter lockup is 290 by 45 pixels of emblem and lettering,
-# and Calamares squeezes it into a narrow column where neither can be read and the
-# product name lands on top of it.
-# The welcome banner travels in the branding directory itself now: it is the
-# greeter's lockup with the lettering in the desktop's ink, because the installer's
-# welcome page is white and white lettering on it could not be read. It is committed
-# rather than derived here so that what the installer shows is reviewable as a file.
 
 dpkg-deb --root-owner-group --build "$src" "$tmp/moalgebry-calamares-settings.deb"
 dpkg -i "$tmp/moalgebry-calamares-settings.deb"
