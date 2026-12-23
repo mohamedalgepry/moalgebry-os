@@ -279,6 +279,49 @@ def window_corner(path, threshold=200, top_fraction=0.05, bottom_fraction=0.90, 
     return right, bottom
 
 
+def window_edges(path, threshold=200, top_fraction=0.05, bottom_fraction=0.90, min_run=300):
+    """The installer window's left edge and bottom, in pixels.
+
+    window_corner finds the *right* end of the page, which is the window's edge only
+    when the sidebar is on the left. In a right-to-left session the dark sidebar sits
+    on the right, so the bright run ends at the sidebar and the corner is the sidebar's
+    left edge - 197px inside the window on a 1920x1080 frame, which is why a mirrored
+    click landed on empty space. The run's *start* is the window's left edge in that
+    layout, and that is what this returns.
+    """
+    dims = size(path)
+    if not dims:
+        return None
+    width, height = dims
+    left = bottom = None
+    for y, line, channels in rows(path):
+        if y < height * top_fraction or y > height * bottom_fraction:
+            continue
+        run_start = None
+        best = (0, None, None)
+        for x in range(0, len(line), channels):
+            bright = (line[x] + line[x + 1] + line[x + 2]) / 3 >= threshold
+            if bright and run_start is None:
+                run_start = x
+            elif not bright and run_start is not None:
+                length = x - run_start
+                if length > best[0]:
+                    best = (length, run_start // channels, x // channels - 1)
+                run_start = None
+        if run_start is not None:
+            length = len(line) - run_start
+            if length > best[0]:
+                best = (length, run_start // channels, (len(line) - channels) // channels)
+        if best[0] < min_run:
+            continue
+        if left is None or best[0] > 0:
+            left = best[1] if left is None else min(left, best[1])
+        bottom = y
+    if left is None or bottom is None:
+        return None
+    return left, bottom
+
+
 def forward_point(path, dx=139, dy=19):
     """Where the forward (Next) button sits, as a fraction of the whole frame.
 

@@ -231,11 +231,16 @@ try:
         right, bottom = corner
         x = max(0, right - dx)
         if mirror:
-            # The window is 1280 wide unless the screen is narrower, so its left edge
-            # follows from its right corner; the same offset from the other edge is
-            # where the button sits when the layout is right to left.
-            window_left = max(0, right - min(1280, dims[0]))
-            x = window_left + (right - x)
+            # In a right-to-left session the dark sidebar is on the right, so the
+            # bright run ends at the sidebar rather than at the window's edge and the
+            # corner is 197px inside the window. The run's start is the window's left
+            # edge, and the button is the same 139px in from there.
+            edges = pngcheck.window_edges(frame_path)
+            if edges:
+                x = edges[0] + dx
+            else:
+                window_left = max(0, right - min(1280, dims[0]))
+                x = window_left + (right - x)
         y = max(0, bottom - dy) / dims[1]
         return f"{max(0, x) / dims[0]:.4f},{y:.4f}"
 
@@ -372,6 +377,18 @@ try:
             press_alt(send, "i", "Install")
             if moved(90):
                 return True
+            if rtl_session():
+                # The mnemonic is the button's own letter, and in Arabic that letter
+                # is Arabic: Alt+I reaches nothing. The button itself is where Next
+                # was, 139px in from the window's left edge, so it is clicked there.
+                dims = pngcheck.size(str(before))
+                edges = pngcheck.window_edges(str(before))
+                if dims and edges:
+                    point = f"{(edges[0] + 139) / dims[0]:.4f},{(edges[1] - 19) / dims[1]:.4f}"
+                    print(f"install button: clicking {point}")
+                    click_at(send, point)
+                    if moved(90):
+                        return True
         else:
             # Escape first, in case a dialog is open, then the button's own
             # mnemonic: window_corner cannot find the footer on a page whose
