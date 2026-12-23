@@ -1,0 +1,38 @@
+name: Boot menu configuration
+
+# The boot menu has been wrong three times and every answer took a two-hour install.
+# All three faults were visible in the generated configuration, so this builds the
+# image and prints it: the theme's files, the lines the menu script writes, whether
+# every path those lines name exists, and the mode the menu will draw in.
+on:
+  push: {branches: [ubuntu-base]}
+  workflow_dispatch:
+    inputs:
+      gfxmode:
+        description: GRUB_GFXMODE for the installed system, e.g. 1024x768
+        type: string
+        default: ""
+      language:
+        description: Language the image is built for
+        type: string
+        default: ""
+permissions: {contents: read}
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    env:
+      MOALGEBRY_CI_GFXMODE: ${{ inputs.gfxmode }}
+      MOALGEBRY_CI_LANGUAGE: ${{ inputs.language }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image, without installing it
+        run: bash ci/plain-build.sh --build-only
+      - name: Read the boot menu out of the built image
+        run: bash ci/boot-config-check.sh new_building_os | tee boot-config.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-config
+          path: boot-config.txt
+          if-no-files-found: ignore
