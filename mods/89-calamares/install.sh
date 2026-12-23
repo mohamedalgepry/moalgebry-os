@@ -46,6 +46,22 @@ fi
 # error code 127" - command not found - after mounting the image successfully, and
 # every job after it was skipped. squashfs-tools is named for the same reason, the
 # module runs unsquashfs -l to list the image before copying it.
+# The installer's own words come from Calamares' translations, and the branding's
+# words come from a `lang` directory beside branding.desc (Calamares looks for
+# lang/calamares-<component>_<locale>.qm). Both are checked here rather than assumed:
+# an installer that silently falls back to English is exactly what an earlier run
+# photographed and reported as "Arabic" because the build was asked for in Arabic.
+calamares_translations=/usr/share/calamares/translations
+if [ -d "$calamares_translations" ]; then
+    for locale in ar de fr es; do
+        if [ ! -f "$calamares_translations/calamares_${locale}.qm" ]; then
+            print_warn "no Calamares translation for ${locale}: that language will show English"
+        fi
+    done
+else
+    print_warn "Calamares installed no translations at all: every language will show English"
+fi
+
 apt install -y rsync squashfs-tools --install-recommends
 for tool in rsync unsquashfs mount; do
     command -v "$tool" >/dev/null || {
