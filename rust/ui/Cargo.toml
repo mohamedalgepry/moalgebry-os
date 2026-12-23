@@ -21,5 +21,4 @@ path = "src/bin/moalgebry-look.rs"
 # The gtk4 package is imported as gtk, which is the name its library carries.
 gtk = { package = "gtk4", version = "0.11" }
 libadwaita = "0.9"
-serde.workspace = true
 serde_json.workspace = true

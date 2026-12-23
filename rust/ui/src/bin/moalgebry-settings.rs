@@ -852,6 +852,7 @@ fn updates_page() -> adw::PreferencesPage {
             dialog.set_default_response(gtk::ResponseType::Cancel);
             let show_state = show_state.clone();
             let page_for_dialog = page_for_dialog.clone();
+            let page_in_dialog = page_for_dialog.clone();
             dialog.connect_response(move |dialog, response| {
                 dialog.close();
                 if response != gtk::ResponseType::Accept {
@@ -867,7 +868,7 @@ fn updates_page() -> adw::PreferencesPage {
                             .build();
                         failed.add_button(tr("OK", "حسنًا"), gtk::ResponseType::Ok);
                         failed.connect_response(|dialog, _| dialog.close());
-                        if let Some(parent) = parent_window(&page_for_dialog) {
+                        if let Some(parent) = parent_window(&page_in_dialog) {
                             failed.set_transient_for(Some(&parent));
                         }
                         failed.present();
