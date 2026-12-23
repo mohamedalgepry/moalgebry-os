@@ -867,11 +867,17 @@ fn updates_page() -> adw::PreferencesPage {
                             .build();
                         failed.add_button(tr("OK", "حسنًا"), gtk::ResponseType::Ok);
                         failed.connect_response(|dialog, _| dialog.close());
-                        failed.present(parent_window(&page_for_dialog).as_ref());
+                        if let Some(parent) = parent_window(&page_for_dialog) {
+                            failed.set_transient_for(Some(&parent));
+                        }
+                        failed.present();
                     }
                 }
             });
-            dialog.present(parent_window(&page_for_dialog).as_ref());
+            if let Some(parent) = parent_window(&page_for_dialog) {
+                dialog.set_transient_for(Some(&parent));
+            }
+            dialog.present();
         });
     }
 
