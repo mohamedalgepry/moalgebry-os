@@ -87,3 +87,41 @@ install -d /etc/systemd/system/multi-user.target.wants
 ln -sf /etc/systemd/system/moalgebry-biometric-status.service \
     /etc/systemd/system/multi-user.target.wants/moalgebry-biometric-status.service
 judge "Report biometric support at boot"
+
+# The setup follows the hardware: it runs at boot and again whenever a camera or a
+# reader is plugged in or taken away, and it only ever touches a block it owns. The
+# password line is checked before the file is kept, so a bad edit is thrown away
+# rather than locking the machine's owner out.
+print_ok "Installing the biometric auto-configuration..."
+install -m 0755 "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/files/moalgebry-biometric-autoconfig" \
+    /usr/local/bin/moalgebry-biometric-autoconfig
+judge "Install the biometric auto-configuration"
+
+cat > /etc/systemd/system/moalgebry-biometric-autoconfig.service <<'UNIT'
+[Unit]
+Description=Set up biometric sign-in from the hardware this machine has
+# Before the greeter, because the answer decides what the greeter offers; and no
+# default dependencies, because this has to run on every boot, not only when
+# something asked for multi-user.
+DefaultDependencies=no
+After=local-fs.target
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/moalgebry-biometric-autoconfig
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target
+UNIT
+ln -sf /etc/systemd/system/moalgebry-biometric-autoconfig.service \
+    /etc/systemd/system/sysinit.target.wants/moalgebry-biometric-autoconfig.service
+
+# A reader or a camera plugged in after the machine started is the same question
+# asked later, so the same unit runs again instead of waiting for a reboot.
+cat > /etc/udev/rules.d/70-moalgebry-biometric.rules <<'UDEV'
+ACTION=="add|remove", SUBSYSTEM=="video4linux", TAG+="systemd", ENV{SYSTEMD_WANTS}="moalgebry-biometric-autoconfig.service"
+ACTION=="add|remove", SUBSYSTEM=="usb", TAG+="systemd", ENV{SYSTEMD_WANTS}="moalgebry-biometric-autoconfig.service"
+UDEV
+judge "Set up biometric sign-in from the hardware present"

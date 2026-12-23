@@ -1,0 +1,20 @@
+name: Biometric setup test
+
+# The decision the biometric setup makes is about hardware that is not in a runner,
+# so the hardware is faked and the decision is checked instead: which PAM lines exist,
+# in what order, and whether the password is still there in every case.
+on:
+  push: {branches: [ubuntu-base], paths: ['ci/biometric-autoconfig-test.sh', 'mods/92-biometrics/**']}
+  workflow_dispatch: {}
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the scripts parse
+        run: |
+          sh -n mods/92-biometrics/files/moalgebry-biometric-autoconfig
+          bash -n mods/92-biometrics/install.sh
+      - name: Run the cases
+        run: bash ci/biometric-autoconfig-test.sh

@@ -1,0 +1,155 @@
+#!/bin/sh
+# Set up biometric sign-in from what this machine actually has.
+#
+# The password is the way in that must never stop working, so nothing here replaces
+# it: every biometric line is added *above* pam_unix, and pam_unix is never touched.
+# A machine with no biometric hardware ends up with the same PAM stack it would have
+# had anyway.
+#
+# What it decides, from the hardware alone:
+#
+#   fingerprint reader  -> the fprintd line is added
+#   infrared camera     -> the face line is added (an infrared camera sees its own
+#                          light, so a photograph cannot open the machine)
+#   colour camera only  -> face sign-in is installed but NOT enabled, and the state
+#                          says why: a colour camera can be opened by a printed
+#                          photograph or a phone screen
+#   nothing             -> no line, and no row anywhere
+#
+# It runs at boot and again when a camera or a reader is plugged in, so the answer
+# follows the hardware instead of being decided once on a machine it no longer is.
+#
+# Every path it touches can be pointed somewhere else, which is how the test in
+# ci/ exercises it without hardware.
+set -u
+
+sys_root=${MOALGEBRY_SYS_ROOT:-}
+pam_file=${MOALGEBRY_PAM_FILE:-$sys_root/etc/pam.d/common-auth}
+state_file=${MOALGEBRY_STATE_FILE:-$sys_root/var/lib/moalgebry/biometric.json}
+ir_camera=${MOALGEBRY_IR_CAMERA:-/usr/local/bin/moalgebry-ir-camera}
+fprintd_list=${MOALGEBRY_FPRINTD_LIST:-fprintd-list}
+
+say() { printf '%s\n' "$*"; }
+
+account=${MOALGEBRY_ACCOUNT:-}
+if [ -z "$account" ]; then
+    account=$(getent passwd 2>/dev/null | awk -F: '$3 >= 1000 && $3 < 65534 {print $1; exit}')
+fi
+
+# --- what is on this machine -------------------------------------------------
+
+reader=no
+if [ -n "$account" ] && command -v "$fprintd_list" >/dev/null 2>&1; then
+    # fprintd is the authority on its own hardware: a list of devices means a
+    # reader, and "no devices" means there is none. The command is given a timeout
+    # because a daemon that is not answering must not hold up the boot.
+    listing=$(timeout 20 "$fprintd_list" "$account" 2>&1 || true)
+    if printf '%s' "$listing" | grep -qi 'no devices available'; then
+        reader=no
+    elif printf '%s' "$listing" | grep -qi 'device'; then
+        reader=yes
+    fi
+fi
+
+ir=no
+any_camera=no
+if [ -x "$ir_camera" ]; then
+    if [ -n "$("$ir_camera" 2>/dev/null)" ]; then ir=yes; fi
+    if [ -n "$("$ir_camera" --any 2>/dev/null)" ]; then any_camera=yes; fi
+fi
+
+face_installed=no
+if command -v dpkg >/dev/null 2>&1 && dpkg -s moalgebry-face-unlock >/dev/null 2>&1; then
+    face_installed=yes
+fi
+
+# --- the PAM stack -----------------------------------------------------------
+
+# A line is either there as part of a marked block, or it is not there at all. The
+# block is what makes this reversible: removing it is deleting four lines, not
+# reasoning about which of a distribution's PAM lines came from here.
+strip_block() {
+    awk '
+        /^# moalgebry-biometric begin/ { skip = 1; next }
+        /^# moalgebry-biometric end/   { skip = 0; next }
+        !skip { print }
+    ' "$1"
+}
+
+add_block() {
+    # The block goes above the first auth line that is not a comment, which is where
+    # pam_unix ends up after the distribution's own configuration: before the
+    # password, never instead of it.
+    awk -v block="$2" '
+        BEGIN { done = 0 }
+        !done && /^auth/ { print block; done = 1 }
+        { print }
+        END { if (!done) print block }
+    ' "$1"
+}
+
+wanted=""
+if [ "$reader" = yes ]; then
+    wanted="$wanted
+auth	[success=end default=ignore]	pam_fprintd.so max-tries=3 timeout=10"
+fi
+if [ "$ir" = yes ] && [ "$face_installed" = yes ]; then
+    wanted="$wanted
+auth	[success=end default=ignore]	pam_howdy.so"
+fi
+
+if [ -f "$pam_file" ]; then
+    cp -f "$pam_file" "$pam_file.moalgebry-backup" 2>/dev/null || true
+    strip_block "$pam_file" > "$pam_file.moalgebry-tmp"
+    if [ -n "$wanted" ]; then
+        block="# moalgebry-biometric begin$wanted
+# moalgebry-biometric end"
+        add_block "$pam_file.moalgebry-tmp" "$block" > "$pam_file.moalgebry-new"
+    else
+        cp "$pam_file.moalgebry-tmp" "$pam_file.moalgebry-new"
+    fi
+    # The password has to survive this. If the edited stack lost pam_unix, the edit
+    # is thrown away and the original file is left exactly as it was.
+    if grep -q 'pam_unix' "$pam_file.moalgebry-new"; then
+        mv "$pam_file.moalgebry-new" "$pam_file"
+    else
+        say "refused: the edited stack lost pam_unix; $pam_file was left alone"
+        rm -f "$pam_file.moalgebry-new"
+    fi
+    rm -f "$pam_file.moalgebry-tmp"
+fi
+
+# --- what the window shows ---------------------------------------------------
+
+reason=""
+case "$ir:$any_camera" in
+    yes:*) reason="an infrared camera sees its own light" ;;
+    no:yes) reason="a colour camera can be opened by a printed photograph or a phone screen" ;;
+    no:no) reason="this machine has no camera" ;;
+esac
+
+face_state=absent
+if [ "$ir" = yes ] && [ "$face_installed" = yes ]; then
+    face_state=enabled
+elif [ "$any_camera" = yes ]; then
+    face_state=disabled
+fi
+
+fingerprint_state=absent
+[ "$reader" = yes ] && fingerprint_state=enabled
+
+mkdir -p "$(dirname "$state_file")" 2>/dev/null || true
+cat > "$state_file" <<JSON
+{
+  "fingerprint": "$fingerprint_state",
+  "face": "$face_state",
+  "face_reason": "$reason",
+  "camera": "$([ "$ir" = yes ] && echo infrared || { [ "$any_camera" = yes ] && echo colour || echo none; })",
+  "pam": "$pam_file",
+  "account": "$account"
+}
+JSON
+
+say "fingerprint: $fingerprint_state (reader: $reader)"
+say "face: $face_state ($reason)"
+say "state written to $state_file"
