@@ -1,26 +1,27 @@
-[package]
-name = "moalgebry-settings"
-version = "0.1.0"
+# The settings app, in three parts, and the reason for the split.
+#
+# `core` holds the decisions and nothing that can change the machine: it reads the
+# current state, turns a request into a plan, and says how dangerous that plan is.
+# `daemon` holds the privileges: it runs the plan as root, after polkit has said
+# yes for that one action, and writes every apply to the operation log. `ui` is the
+# window, and it has no privileges at all - it cannot change anything by itself,
+# only ask the daemon.
+#
+# The split is here so that the rule "nothing dangerous happens without a warning"
+# lives in one place, in core, instead of being remembered by each page of the
+# window, and so that a bug in the window cannot reach the system.
+[workspace]
+resolver = "2"
+members = ["core", "daemon", "ui"]
+
+[workspace.package]
+version = "0.2.0"
 edition = "2021"
-description = "Settings for Moalgebry OS, and the shared code that sets its look"
 license = "GPL-3.0-or-later"
 
-[lib]
-name = "moalgebry_settings"
-path = "src/lib.rs"
-
-[[bin]]
-name = "moalgebry-settings"
-path = "src/bin/moalgebry-settings.rs"
-
-[[bin]]
-name = "moalgebry-look"
-path = "src/bin/moalgebry-look.rs"
-
-[dependencies]
-# The gtk4 package is imported as gtk, which is the name its library carries.
-gtk = { package = "gtk4", version = "0.11" }
-libadwaita = "0.9"
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [profile.release]
 strip = true

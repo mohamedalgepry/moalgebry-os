@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!--
+  One action per verb, on purpose. A person who lets the window stop a service has
+  not agreed to disable it at boot, and the policy can say so: the daemon asks for
+  the exact action it is about to perform, and this file grants or refuses that one.
+
+  Reading and planning need no action: a plan is a question, and a question that
+  runs nothing does not need an administrator.
+-->
+<policyconfig>
+  <vendor>Moalgebry</vendor>
+  <vendor_url>https://github.com/mohamedalgepry/moalgebry-os</vendor_url>
+
+  <action id="org.moalgebry.settings.services.start">
+    <description>Start a background service</description>
+    <message>Starting a service changes what the machine runs</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.moalgebry.settings.services.stop">
+    <description>Stop a background service</description>
+    <message>Stopping a service takes it away until it is started again</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.moalgebry.settings.services.enable">
+    <description>Make a service start at boot</description>
+    <message>This changes what the machine starts by itself</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.moalgebry.settings.services.disable">
+    <description>Stop a service starting at boot</description>
+    <message>This changes what the machine starts by itself</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

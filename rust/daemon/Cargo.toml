@@ -1,0 +1,16 @@
+[package]
+name = "moalgebry-settingsd"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The privileged half of the Moalgebry settings app"
+
+[[bin]]
+name = "moalgebry-settingsd"
+path = "src/main.rs"
+
+[dependencies]
+moalgebry-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+zbus = "4"

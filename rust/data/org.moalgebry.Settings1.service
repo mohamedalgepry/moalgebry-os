@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.moalgebry.Settings1
+Exec=/usr/libexec/moalgebry-settingsd
+User=root

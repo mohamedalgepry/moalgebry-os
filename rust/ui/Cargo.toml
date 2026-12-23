@@ -1,0 +1,26 @@
+[package]
+name = "moalgebry-settings"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Settings for Moalgebry OS, and the shared code that sets its look"
+
+[lib]
+name = "moalgebry_settings"
+path = "src/lib.rs"
+
+[[bin]]
+name = "moalgebry-settings"
+path = "src/bin/moalgebry-settings.rs"
+
+[[bin]]
+name = "moalgebry-look"
+path = "src/bin/moalgebry-look.rs"
+
+[dependencies]
+# The gtk4 package is imported as gtk, which is the name its library carries.
+gtk = { package = "gtk4", version = "0.11" }
+libadwaita = "0.9"
+moalgebry-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
