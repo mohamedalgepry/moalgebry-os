@@ -22,7 +22,12 @@ images:
   # The About dialog's picture. It was a theme icon name that does not exist, so the
   # dialog fell back to Calamares' own logo.
   productIcon: "icon.png"
-  productWelcome: "welcome.png"
+  # The installer's welcome page is drawn white by Calamares' own QML, and the
+  # greeter's lockup is white lettering: on that page the wordmark was invisible.
+  # This is the same lockup with the lettering in the desktop's ink, so it reads on
+  # the page as it is. The white page itself is Calamares' QML and is not reached by
+  # the stylesheet below, which only styles Qt widgets.
+  productWelcome: "welcome-light-page.png"
 
 slideshow: "show.qml"
 

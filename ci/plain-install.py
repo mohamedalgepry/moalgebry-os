@@ -203,7 +203,18 @@ try:
     # page and the page before it.
     NEXT_BUTTON = "0.791,0.789"
 
-    def point_from_corner(frame_path, dx, dy, fallback):
+    def rtl_session():
+        """Is the installer drawing right to left?
+
+        The language the image is built for decides it, and the frame shows it: in an
+        Arabic session the step list is on the right and every button has moved to the
+        other side of the footer. A fixed offset from the window's corner therefore
+        lands on the wrong button, which is how an Arabic run stopped on the location
+        page with "did NOT advance after one press".
+        """
+        return (os.environ.get("MOALGEBRY_CI_LANGUAGE", "") or "").startswith("ar")
+
+    def point_from_corner(frame_path, dx, dy, fallback, mirror=False):
         """A point measured from the window's bottom-right corner.
 
         The installer window is about 1024x558 pixels whatever the screen is,
@@ -218,9 +229,15 @@ try:
             print(f"forward button: no window in the frame; using {fallback}")
             return fallback
         right, bottom = corner
-        x = max(0, right - dx) / dims[0]
+        x = max(0, right - dx)
+        if mirror:
+            # The window is 1280 wide unless the screen is narrower, so its left edge
+            # follows from its right corner; the same offset from the other edge is
+            # where the button sits when the layout is right to left.
+            window_left = max(0, right - min(1280, dims[0]))
+            x = window_left + (right - x)
         y = max(0, bottom - dy) / dims[1]
-        return f"{x:.4f},{y:.4f}"
+        return f"{max(0, x) / dims[0]:.4f},{y:.4f}"
 
     def press_alt(sender, key, label):
         """Alt plus a letter: the button's own mnemonic, which does not move.
@@ -236,7 +253,7 @@ try:
         print(f"forward button: Alt+{key.upper()} ({label}) -> {reply.get('error') or 'sent'}")
         time.sleep(1.5)
 
-    def click_next(sender, nudge=0, frame_path=None):
+    def click_next(sender, nudge=0, frame_path=None, mirror=False):
         """Close any dialog, then click Next, which is where Next always is.
 
         Enter was the thing opening a modal "About Calamares Installer" dialog: the
@@ -254,7 +271,7 @@ try:
         if reply.get("error"):
             print(f"forward button: Escape rejected: {reply['error']}")
         time.sleep(1)
-        point = point_from_corner(frame_path, 139, 19, NEXT_BUTTON)
+        point = point_from_corner(frame_path, 139, 19, NEXT_BUTTON, mirror=mirror)
         print(f"forward button: clicking {point}")
         click_at(sender, point)
 
@@ -365,6 +382,13 @@ try:
             press_alt(send, "n", "Next")
             if moved(45):
                 return True
+            # In a right-to-left layout the button is on the other side, so that is
+            # tried first there and the usual place after it, rather than one fixed
+            # guess that only works in one direction.
+            if rtl_session():
+                click_next(send, 0, before, mirror=True)
+                if moved(45):
+                    return True
             click_next(send, 0, before)
             if moved(45):
                 return True

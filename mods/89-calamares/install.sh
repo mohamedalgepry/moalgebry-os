@@ -102,16 +102,10 @@ branding="$src/etc/calamares/branding/moalgebry"
 # directory itself: the greeter lockup is 290 by 45 pixels of emblem and lettering,
 # and Calamares squeezes it into a narrow column where neither can be read and the
 # product name lands on top of it.
-for pair in \
-    "/usr/share/pixmaps/moalgebry-greeter-logo.png:welcome.png"; do
-    from=${pair%%:*}
-    to=${pair##*:}
-    if [[ -f $from ]]; then
-        cp -- "$from" "$branding/$to"
-    else
-        echo "warning: $from is missing, the installer branding will fall back" >&2
-    fi
-done
+# The welcome banner travels in the branding directory itself now: it is the
+# greeter's lockup with the lettering in the desktop's ink, because the installer's
+# welcome page is white and white lettering on it could not be read. It is committed
+# rather than derived here so that what the installer shows is reviewable as a file.
 
 dpkg-deb --root-owner-group --build "$src" "$tmp/moalgebry-calamares-settings.deb"
 dpkg -i "$tmp/moalgebry-calamares-settings.deb"
