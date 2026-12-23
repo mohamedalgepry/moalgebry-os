@@ -4,6 +4,13 @@ import QtQuick.Controls.Basic
 Rectangle {
     color: "#e5edef"
 
+    // The page is ours, so its words are ours in both languages. Calamares keeps its
+    // own translations inside its libraries and does not read a catalogue from disk at
+    // startup, so a page of ours that leaned on qsTr alone would be English for ever.
+    readonly property bool arabic: Qt.locale().name.substring(0, 2) === "ar"
+    LayoutMirroring.enabled: arabic
+    LayoutMirroring.childrenInherit: true
+
     function onActivate() {
         proprietaryBox.forceActiveFocus(Qt.TabFocusReason)
     }
@@ -29,7 +36,8 @@ Rectangle {
 
             Label {
                 width: parent.width
-                text: qsTr("Graphics and Wi-Fi drivers")
+                text: arabic ? "تعريفات الرسوميات والواي-فاي" : qsTr("Graphics and Wi-Fi drivers")
+                horizontalAlignment: arabic ? Text.AlignRight : Text.AlignLeft
                 color: "#16323e"
                 font.pixelSize: 22
                 font.bold: true
@@ -40,7 +48,7 @@ Rectangle {
                 id: proprietaryBox
                 objectName: "installProprietaryDrivers"
                 width: parent.width
-                text: qsTr("Install proprietary drivers for graphics and Wi-Fi")
+                text: arabic ? "ثبّت تعريفات الشركة المصنّعة للرسوميات والواي-فاي" : qsTr("Install proprietary drivers for graphics and Wi-Fi")
                 checked: config.packageChoice === "proprietary"
                 palette.windowText: "#203946"
                 palette.buttonText: "#203946"
@@ -50,14 +58,18 @@ Rectangle {
 
             Label {
                 width: parent.width
-                text: qsTr("These drivers come from the hardware makers. Their source code is not open for public review. Ubuntu selects drivers for this computer from its signed archive. A download may be needed.")
+                text: arabic ? "هذه التعريفات تأتي من الشركات المصنّعة للعتاد. شيفرتها المصدرية ليست مفتوحة للمراجعة العامة. أوبنتو تختار تعريفات هذا الحاسوب من أرشيفها الموقّع. وقد يلزم تنزيل."
+                             : qsTr("These drivers come from the hardware makers. Their source code is not open for public review. Ubuntu selects drivers for this computer from its signed archive. A download may be needed.")
+                horizontalAlignment: arabic ? Text.AlignRight : Text.AlignLeft
                 color: "#284552"
                 font.pixelSize: 14
                 wrapMode: Text.WordWrap
             }
             Label {
                 width: parent.width
-                text: qsTr("Clear the checkbox to install with open-source drivers only.")
+                text: arabic ? "أزل علامة الاختيار لتثبيت التعريفات مفتوحة المصدر فقط."
+                             : qsTr("Clear the checkbox to install with open-source drivers only.")
+                horizontalAlignment: arabic ? Text.AlignRight : Text.AlignLeft
                 color: "#284552"
                 font.pixelSize: 14
                 wrapMode: Text.WordWrap
