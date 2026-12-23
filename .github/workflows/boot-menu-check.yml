@@ -14,6 +14,13 @@ on:
         description: Resolution the test machine boots at, as WxH
         type: string
         default: "1920x1080"
+      # The mode GRUB is told to draw in. The firmware's own mode is only a hint:
+      # asking the display for 1024x768 did not stop OVMF and GRUB choosing
+      # 1920x1080, so a menu at a small size has to be asked for here.
+      gfxmode:
+        description: GRUB_GFXMODE for the installed system, e.g. 1024x768
+        type: string
+        default: ""
 permissions: {contents: read}
 jobs:
   boot-menu:
@@ -29,6 +36,7 @@ jobs:
       # during the countdown; without this the test ran, installed and booted and
       # never once looked at the screen it exists to check.
       MOALGEBRY_CI_GRUB_MENU: "1"
+      MOALGEBRY_CI_GFXMODE: ${{ inputs.gfxmode }}
       MOALGEBRY_CI_FAKE_WINDOWS: /home/runner/work/moalgebry-os/moalgebry-os/test-results/fake-windows.img
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262

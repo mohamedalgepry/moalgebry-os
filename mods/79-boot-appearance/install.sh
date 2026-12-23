@@ -86,6 +86,14 @@ GRUB_GFXMODE=1920x1080,1280x720,auto
 GRUB_GFXPAYLOAD_LINUX=keep
 GRUBDEFAULTS
 
+# A test can ask for one size exactly, so the same image can be booted at 1024x768
+# and at 1920x1080 and the two menus compared. The firmware's own mode is only a
+# hint - virtio-vga's xres/yres did not hold GRUB to 1024x768 in the test machine -
+# so the size a design is judged at is asked for here, where GRUB reads it.
+if [ -n "${MOALGEBRY_CI_GFXMODE:-}" ]; then
+    sed -i "s|^GRUB_GFXMODE=.*|GRUB_GFXMODE=${MOALGEBRY_CI_GFXMODE}|" /etc/default/grub.d/50-moalgebry.cfg
+fi
+
 # GRUB can only draw text in a font it has loaded, and a theme that names a font
 # nobody loaded is dropped whole. The font that ships with GRUB is copied where GRUB
 # looks for fonts at boot.
