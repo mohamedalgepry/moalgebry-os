@@ -28,7 +28,10 @@ def emblem_mask(image, box):
     for y in range(crop.size[1]):
         for x in range(crop.size[0]):
             r, g, b = source[x, y][:3]
-            if b > 120 and g > 100 and r < 90:
+            # Bluish rather than only bright cyan: the mark's glow and its
+            # antialiased edge are dimmer than its body, and leaving them behind drew
+            # a faint ghost of the old mark under the new one.
+            if b > 60 and b - r > 25 and g >= r:
                 target[x, y] = 255
     return crop, mask
 
@@ -40,7 +43,7 @@ def emblem_box(image):
     for y in range(0, h, 2):
         for x in range(0, w, 2):
             r, g, b = px[x, y]
-            if b > 120 and g > 100 and r < 90:
+            if b > 60 and b - r > 25 and g >= r:
                 minx, miny = min(minx, x), min(miny, y)
                 maxx, maxy = max(maxx, x), max(maxy, y)
     return minx, miny, maxx, maxy
@@ -64,42 +67,63 @@ def text_band(image, box):
     return rows[0], rows[-1]
 
 
+def text_extent(image, band):
+    """The columns the baked line occupies, so only the line is copied."""
+    w, _ = image.size
+    px = image.load()
+    first, last = None, None
+    for x in range(w):
+        for y in range(band[0], band[1] + 1):
+            r, g, b = px[x, y]
+            if r > 140 and g > 140 and b > 140:
+                if first is None:
+                    first = x
+                last = x
+                break
+    return (first or 0), (last or 0)
+
+
 def build(source_path, output_path):
     src = Image.open(source_path).convert("RGB")
     sw, sh = src.size
     box = emblem_box(src)
     emblem, mask = emblem_mask(src, box)
 
-    # The gradient, taken from a column the picture has nothing in, and stretched to
-    # the small height. The picture's own colours, resampled - not a new gradient.
-    column = src.crop((2, 0, 6, sh)).resize((SMALL[0], SMALL[1]), Image.BICUBIC)
+    # The picture as a small screen would have had it, which keeps the baked line and
+    # everything else exactly where the design puts them.
+    small = src.resize(SMALL, Image.LANCZOS)
 
-    mark_w = int((box[2] - box[0] + 1) * SMALL[0] // sw * MARK_SCALE)
-    mark_h = int((box[3] - box[1] + 1) * SMALL[1] // sh * MARK_SCALE)
-    mark = emblem.resize((mark_w, mark_h), Image.LANCZOS)
-    mark_mask = mask.resize((mark_w, mark_h), Image.LANCZOS)
-    mark = mark.convert("RGBA")
-    mark.putalpha(mark_mask)
-
+    # Only the mark's own area is redrawn, and it is filled from the picture itself:
+    # each row takes the colour of a pixel to the right of the mark on that row, so
+    # the gradient is the picture's own and nothing is invented. The line of text sits
+    # below this area and is never touched, which is why it is copied nowhere and
+    # keeps its shaping in whatever language it was written in.
     left = box[0] * SMALL[0] // sw
     top = box[1] * SMALL[1] // sh
-    # Centred where the proportional mark would have been, so the picture reads the
-    # same way rather than the mark drifting to a corner.
-    left += ((box[2] - box[0] + 1) * SMALL[0] // sw - mark_w) // 2
-    top += ((box[3] - box[1] + 1) * SMALL[1] // sh - mark_h) // 2
-    column.paste(mark, (left, top), mark)
+    right = box[2] * SMALL[0] // sw
+    bottom = box[3] * SMALL[1] // sh
+    pad = 6
+    clean = small.copy()
+    for y in range(max(0, top - pad), min(SMALL[1], bottom + pad + 1)):
+        sample_x = min(SMALL[0] - 1, right + pad + 20)
+        colour = small.getpixel((sample_x, y))
+        for x in range(max(0, left - pad), min(SMALL[0], right + pad + 1)):
+            clean.putpixel((x, y), colour)
 
-    band = text_band(src, box)
-    if band:
-        # The line, copied from the picture rather than redrawn: it is baked in for a
-        # reason (GRUB does not run the bidirectional algorithm for theme text), and
-        # copying it keeps the shaping of the language it is written in.
-        strip = src.crop((0, band[0] - 4, sw, band[1] + 4))
-        strip = strip.resize((SMALL[0], max(1, int(strip.size[1] * SMALL[1] / sh))), Image.LANCZOS)
-        strip_top = band[0] * SMALL[1] // sh - 4
-        column.paste(strip, (0, strip_top))
-    column.save(output_path)
-    print(f"{output_path}: {SMALL[0]}x{SMALL[1]}, mark {mark_w}x{mark_h}")
+    proportional_w = right - left
+    proportional_h = bottom - top
+    mark_w = int(proportional_w * MARK_SCALE)
+    mark_h = int(proportional_h * MARK_SCALE)
+    mark = emblem.resize((mark_w, mark_h), Image.LANCZOS).convert("RGBA")
+    mark.putalpha(mask.resize((mark_w, mark_h), Image.LANCZOS))
+
+    # Centred where the proportional mark was, so the picture reads the same way.
+    paste_left = left + (proportional_w - mark_w) // 2
+    paste_top = top + (proportional_h - mark_h) // 2
+    clean.paste(mark, (paste_left, paste_top), mark)
+    clean.save(output_path)
+    print(f"{output_path}: {SMALL[0]}x{SMALL[1]}, mark {mark_w}x{mark_h} "
+          f"(proportional {proportional_w}x{proportional_h})")
 
 
 if __name__ == "__main__":
