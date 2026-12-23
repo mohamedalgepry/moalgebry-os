@@ -745,9 +745,13 @@ try:
         if os.environ.get("MOALGEBRY_CI_GRUB_MENU") == "1":
             elapsed = time.monotonic() - boot_start
             if 5.5 <= elapsed < 8.5 and not grub_menu_shown:
-                send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
+                # A cursor key, not Escape: Escape at the menu drops to GRUB's own
+                # command line, which draws a black console window over the theme and
+                # is not the screen anybody sees. An arrow key stops the countdown
+                # and leaves the menu itself on screen, which is the thing to look at.
+                send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "down"}]}})
                 grub_menu_shown = True
-                print(f"boot: pressed Escape at {elapsed:.1f}s to open the boot menu")
+                print(f"boot: pressed Down at {elapsed:.1f}s to hold the boot menu on screen")
             elif 22.0 <= elapsed < 25.0 and not grub_menu_released:
                 send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
                 grub_menu_released = True
