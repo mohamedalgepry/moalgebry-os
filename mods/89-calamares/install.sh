@@ -46,6 +46,47 @@ fi
 # error code 127" - command not found - after mounting the image successfully, and
 # every job after it was skipped. squashfs-tools is named for the same reason, the
 # module runs unsquashfs -l to list the image before copying it.
+# A handful of strings have no Arabic in the Calamares package this image carries:
+# the footer's buttons, the locale page's Change..., and the software page's name.
+# They are merged into Ubuntu's own catalogue rather than replacing it, so every
+# other string keeps the translation it already had. The upstream file is backed up
+# and the merge is thrown away if the result is not bigger than what it started from,
+# which is what a broken merge looks like.
+lang_src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lang/moalgebry-ar.ts"
+if [ -f "$lang_src" ] && [ -f /usr/share/calamares/translations/calamares_ar.qm ]; then
+    if apt install -y --no-install-recommends qt6-l10n-tools >/dev/null 2>&1 \
+        && command -v lconvert >/dev/null 2>&1 && command -v lrelease >/dev/null 2>&1; then
+        upstream=/usr/share/calamares/translations/calamares_ar.qm
+        backup=$(mktemp)
+        cp -- "$upstream" "$backup"
+        before=$(stat -c%s "$upstream")
+        ours=$(mktemp --suffix=.qm)
+        merged=""
+        if lrelease "$lang_src" -qm "$ours" >/dev/null 2>&1; then
+            merged=$(mktemp --suffix=.qm)
+            if lconvert -i "$upstream" "$ours" -o "$merged" >/dev/null 2>&1; then
+                after=$(stat -c%s "$merged")
+                if [ "$after" -gt "$before" ]; then
+                    install -m 0644 "$merged" "$upstream"
+                    print_ok "Added the installer's own Arabic strings (catalogue $before -> $after bytes)"
+                else
+                    print_warn "the merged catalogue was not bigger than the original; left it alone"
+                fi
+            else
+                print_warn "lconvert could not merge the Arabic strings; left the catalogue alone"
+            fi
+        else
+            print_warn "lrelease could not build the Arabic strings; left the catalogue alone"
+        fi
+        rm -f "$ours" "$backup"
+        if [ -n "$merged" ]; then
+            rm -f "$merged"
+        fi
+    else
+        print_warn "qt6-l10n-tools is not available: the installer's own Arabic strings were not added"
+    fi
+fi
+
 # The installer's own words come from Calamares' translations, and the branding's
 # words come from a `lang` directory beside branding.desc (Calamares looks for
 # lang/calamares-<component>_<locale>.qm). Both are checked here rather than assumed:
