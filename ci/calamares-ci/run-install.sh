@@ -16,6 +16,19 @@ findmnt -no SOURCE,FSTYPE / || true
 findmnt -no SOURCE,FSTYPE /run/overlay 2>/dev/null || true
 echo "--- swap ---"
 swapon --show || true
+# The installer speaks the language of the session that starts it, and this script
+# is started by the test session, which inherits nothing from /etc/default/locale.
+# The image's own default locale is read here so a build asked for in Arabic gets an
+# installer in Arabic: the first run of this test had locale=ar_SA.UTF-8 on the
+# kernel command line and an installer in English on every screen.
+if [ -r /etc/default/locale ]; then
+    set -a
+    . /etc/default/locale
+    set +a
+    export LANG LANGUAGE
+    export LC_ALL="${LANG}"
+    echo "installer language: ${LANG:-unset}"
+fi
 /usr/libexec/moalgebry-calamares -d -c /etc/calamares-ci
 rc=$?
 echo "=== ci-install rc=$rc ==="

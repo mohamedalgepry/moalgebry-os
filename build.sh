@@ -449,7 +449,7 @@ function generate_live_grub_config() {
     if [ -n "${MOALGEBRY_CI_LANGUAGE:-}" ]; then
         test_entry="    menuentry \"Try or Install $TARGET_BUSINESS_NAME ($MOALGEBRY_CI_LANGUAGE)\" --class moalgebry {
         set gfxpayload=auto
-        linux   /LiveOS/vmlinuz $verified_boot_args locale=$MOALGEBRY_CI_LANGUAGE timezone=Africa/Cairo systemd.timezone=Africa/Cairo rd.moalgebry.keyboard=us quiet splash ---
+        linux   /LiveOS/vmlinuz $verified_boot_args locale=$MOALGEBRY_CI_LANGUAGE systemd.setenv=LANG=$MOALGEBRY_CI_LANGUAGE systemd.setenv=LC_ALL=$MOALGEBRY_CI_LANGUAGE timezone=Africa/Cairo systemd.timezone=Africa/Cairo rd.moalgebry.keyboard=us quiet splash ---
         initrd  /LiveOS/initrd
     }"
     fi
