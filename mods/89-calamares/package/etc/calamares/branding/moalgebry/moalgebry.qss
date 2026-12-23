@@ -11,12 +11,6 @@ QDialog, QMainWindow, QScrollArea, QStackedWidget, QListView, QTreeView {
     background-color: #101B20;
     color: #E8F4F6;
 }
-/* The step list down the side of the window. Its entries are painted by Calamares
-   itself rather than by the widget, and the Arabic names for the last two steps run
-   past the 190 pixels the sidebar is fixed at, so they are cut to two letters. A
-   smaller font here is the clean way to give them room, if the delegate takes the
-   widget's font at all. */
-QListView#sidebarMenuApp { font-size: 11pt; }
 QLabel { color: #E8F4F6; }
 QLabel:disabled { color: rgba(232, 244, 246, 0.5); }
 QGroupBox {
