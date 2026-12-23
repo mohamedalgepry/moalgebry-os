@@ -1,0 +1,43 @@
+# Moalgebry boot menu.
+#
+# A person sees this screen only when there is a second system to choose from, or
+# when they hold Shift or Esc at boot: a normal boot goes straight through. So it is
+# a screen for a decision, not a splash, and it says what the decision is.
+#
+# Every font named here is one the package installs. An unknown font name is enough
+# for GRUB to drop the whole theme and draw its own blue box instead, which is
+# exactly what happened the first time this file was tried with Unifont.
+desktop-image: "background.png"
+desktop-color: "#0a161b"
+title-text: ""
+terminal-font: "Moalgebry Regular 16"
+terminal-left: "8%"
+terminal-top: "20%"
+terminal-width: "40%"
+terminal-height: "56%"
+terminal-border: "0"
+
+# The menu sits on the right, opposite the mark, and the selected entry is a cyan
+# bar rather than a colour change alone: colour alone is invisible to a person who
+# cannot separate those two colours.
++ boot_menu {
+    # 46% and 50% rather than 52% and 42%: at 1024 wide the menu was 430 pixels and
+    # the longest entry needs more than that, so the text ran off the right edge of
+    # the screen. The arrangement is unchanged - the mark on the left, the list on
+    # the right - only the column the list sits in is wider.
+    left = 46%
+    top = 34%
+    width = 50%
+    height = 34%
+    # 16 rather than 22: GRUB draws text at the font's own pixel size and does not
+    # scale it with the screen, so on a 768-tall screen the same 22 pixels take a
+    # larger share of the picture and read as oversized.
+    item_font = "Moalgebry Regular 16"
+    item_color = "#c9d9e0"
+    selected_item_color = "#ffffff"
+    item_height = 40
+    item_padding = 12
+    item_spacing = 6
+    selected_item_pixmap_style = "select_*.png"
+    scrollbar = false
+}

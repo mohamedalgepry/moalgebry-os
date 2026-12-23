@@ -45,6 +45,13 @@ install -m 0644 "$theme/theme.txt" "$theme_dir/theme.txt"
 install -m 0644 "$theme/background-ar.png" "$theme_dir/background-ar.png"
 install -m 0644 "$theme/background-en.png" "$theme_dir/background-en.png"
 install -m 0644 "$theme/background.png" "$theme_dir/background.png"
+# The small-screen set: the same theme drawn for a screen 768 pixels tall, with the
+# mark smaller than proportion would make it and the menu text at 16 instead of 22.
+# Which one a machine gets is decided when its boot configuration is generated.
+install -m 0644 "$theme/theme-small.txt" "$theme_dir/theme-small.txt"
+for variant in background background-ar background-en; do
+    install -m 0644 "$theme/${variant}-small.png" "$theme_dir/${variant}-small.png"
+done
 for slice in "$theme"/select_*.png; do
     install -m 0644 "$slice" "$theme_dir/${slice##*/}"
 done
@@ -65,6 +72,10 @@ done
 live_dir="$stage/usr/share/grub/themes/moalgebry-grub-theme"
 install -d "$live_dir"
 install -m 0644 "$theme/theme.txt" "$live_dir/theme.txt"
+install -m 0644 "$theme/theme-small.txt" "$live_dir/theme-small.txt"
+for variant in background background-ar background-en; do
+    install -m 0644 "$theme/${variant}-small.png" "$live_dir/${variant}-small.png"
+done
 install -m 0644 "$theme/background-ar.png" "$live_dir/background-ar.png"
 install -m 0644 "$theme/background-en.png" "$live_dir/background-en.png"
 install -m 0644 "$theme/background.png" "$live_dir/background.png"

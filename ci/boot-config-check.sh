@@ -42,7 +42,8 @@ fi
 
 say
 say "=== 2. the theme's files ==="
-for file in theme.txt background.png background-ar.png background-en.png \
+for file in theme.txt theme-small.txt background.png background-ar.png background-en.png \
+            background-small.png background-ar-small.png background-en-small.png \
             moalgebry-16.pf2 moalgebry-22.pf2 select_c.png select_n.png; do
     path="$chroot_dir/$theme_dir/$file"
     if [ -f "$path" ]; then

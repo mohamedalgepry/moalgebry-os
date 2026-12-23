@@ -2,28 +2,64 @@
 # The parts of the boot screen that depend on the machine, decided when the boot
 # configuration is generated rather than shipped as a fixed answer.
 #
-# Two things are decided here:
+# Three things are decided here:
 #
-#   1. Which language the boot screen speaks. The theme carries two backgrounds
-#      that are the same picture with one line of text in a different language, and
-#      the one that matches the system's own language is copied into place. GRUB
-#      shapes Arabic in its menu entries, but it does not run the bidirectional
-#      algorithm for text drawn by a theme, so the line is part of the image: it is
-#      the only way it comes out in the right order.
+#   1. Which language the boot screen speaks. The theme carries two backgrounds that
+#      are the same picture with one line of text in a different language, and the one
+#      that matches the system's own language is copied into place. GRUB shapes Arabic
+#      in its menu entries, but it does not run the bidirectional algorithm for text
+#      drawn by a theme, so the line is part of the image: it is the only way it comes
+#      out in the right order.
 #
-#   2. How long the menu waits. Nothing when this is the only system on the
-#      machine, because there is nothing to choose and a hidden menu that waits is
-#      just a slower boot. Five seconds when there is a second system, because then
-#      the screen is a question and a question needs time to answer.
+#   2. Which size the theme is drawn for. GRUB draws text at the font's own pixel
+#      size and does not scale it with the screen, so the same 22 pixels take a much
+#      larger share of a 768-tall screen and read as oversized, and the mark in the
+#      picture - scaled down with the picture - reads as small. GRUB has no variable
+#      that reports the mode it ended up in, so the answer comes from the screen
+#      itself: the first line of a connector's modes file is the mode it prefers.
+#
+#   3. How long the menu waits. Nothing when this is the only system on the machine,
+#      because there is nothing to choose and a hidden menu that waits is just a
+#      slower boot. Five seconds when there is a second system, because then the
+#      screen is a question and a question needs time to answer.
 set -e
 
-theme_dir=/boot/grub/themes/moalgebry
+# The paths can be pointed at a test tree, which is how the two branches below are
+# checked without the screen they describe.
+root=${MOALGEBRY_ROOT:-}
+theme_dir=${root}/boot/grub/themes/moalgebry
 locale=${LANG:-${LC_ALL:-${LANGUAGE:-}}}
 
 case "$locale" in
-    ar*) background=background-ar.png ;;
-    *)   background=background-en.png ;;
+    ar*) background=background-ar ;;
+    *)   background=background-en ;;
 esac
+
+# A screen 800 pixels tall or less gets the small set.
+small=0
+for modes in ${root}/sys/class/drm/card*-*/modes; do
+    [ -f "$modes" ] || continue
+    preferred=$(head -n 1 "$modes" 2>/dev/null || true)
+    case "$preferred" in
+        *x*) height=${preferred#*x} ;;
+        *)   continue ;;
+    esac
+    case "$height" in
+        ''|*[!0-9]*) continue ;;
+    esac
+    if [ "$height" -le 800 ]; then
+        small=1
+    fi
+    break
+done
+
+if [ "$small" = 1 ]; then
+    background="$background-small.png"
+    theme_file=theme-small.txt
+else
+    background="$background.png"
+    theme_file=theme.txt
+fi
 
 if [ -d "$theme_dir" ] && [ -f "$theme_dir/$background" ]; then
     if ! cmp -s "$theme_dir/$background" "$theme_dir/background.png"; then
@@ -31,9 +67,6 @@ if [ -d "$theme_dir" ] && [ -f "$theme_dir/$background" ]; then
     fi
 fi
 
-# The theme itself. The path is written here rather than in /etc/default/grub so
-# that the theme and the two decisions above travel together: a machine that has the
-# package has the theme, whatever else its boot configuration says.
 # The theme, and the fonts it names, at whichever path the boot files are actually
 # on. This distribution installs to btrfs with the root in subvolume @, so from the
 # boot loader's device the theme is at /@/boot/grub/..., not at /boot/grub/...: an
@@ -44,13 +77,13 @@ fi
 # The fonts are loaded before the theme names them for the same reason: GRUB drops a
 # theme whole when it asks for a font nobody loaded.
 for base in "" "/@"; do
-    echo "if [ -f (\$root)$base/boot/grub/themes/moalgebry/theme.txt ]; then"
+    echo "if [ -f (\$root)$base/boot/grub/themes/moalgebry/$theme_file ]; then"
     for size in 16 22; do
         echo "  if [ -f (\$root)$base/boot/grub/themes/moalgebry/moalgebry-$size.pf2 ]; then"
         echo "    loadfont (\$root)$base/boot/grub/themes/moalgebry/moalgebry-$size.pf2"
         echo "  fi"
     done
-    echo "  set theme=(\$root)$base/boot/grub/themes/moalgebry/theme.txt"
+    echo "  set theme=(\$root)$base/boot/grub/themes/moalgebry/$theme_file"
     echo "fi"
 done
 
