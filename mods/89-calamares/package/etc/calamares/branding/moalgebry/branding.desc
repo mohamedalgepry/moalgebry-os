@@ -34,11 +34,11 @@ slideshow: "show.qml"
 # The window is 520 pixels tall by default, and the step list down the side needs
 # more than that for ten entries: the last two were cut off at the bottom of the
 # list, which is why the Arabic for Install and Finish showed as two letters each.
-# A taller window gives the list the room; 640 still fits a 1280x800 screen with the
-# panel under it.
+# A taller window gives the list the room: ten entries of about fifty pixels plus the
+# logo come to six hundred, and 660 still fits a 1280x800 screen with the panel under it.
 windowExpanding: normal
 windowWidth: 1024
-windowHeight: 640
+windowHeight: 660
 
 # Our own colours for the widgets the GTK platform theme does not reach.
 stylesheet: "moalgebry.qss"
