@@ -109,8 +109,15 @@ Before=display-manager.service
 
 [Service]
 Type=oneshot
+# A camera appears as several video nodes in the same second, and a reader can
+# arrive with a hub full of other devices. Waiting before looking means the answer is
+# decided once, after the hardware has finished arriving, instead of once per event:
+# a start request that arrives while this is already starting is ignored by systemd.
+ExecStartPre=/bin/sleep 5
 ExecStart=/usr/local/bin/moalgebry-biometric-autoconfig
-RemainAfterExit=yes
+# Not RemainAfterExit: this unit has to be able to run again when the hardware
+# changes, which is the whole point of the udev rule below.
+TimeoutStartSec=60
 
 [Install]
 WantedBy=sysinit.target

@@ -29,7 +29,15 @@ state_file=${MOALGEBRY_STATE_FILE:-$sys_root/var/lib/moalgebry/biometric.json}
 ir_camera=${MOALGEBRY_IR_CAMERA:-/usr/local/bin/moalgebry-ir-camera}
 fprintd_list=${MOALGEBRY_FPRINTD_LIST:-fprintd-list}
 
+# Never a failure exit. This runs before the greeter on a machine whose owner is
+# waiting to sign in, so a problem here is written to the journal and the boot
+# carries on with the PAM stack exactly as it was.
 say() { printf '%s\n' "$*"; }
+give_up() {
+    say "moalgebry-biometric-autoconfig: $*"
+    say "nothing was changed"
+    exit 0
+}
 
 account=${MOALGEBRY_ACCOUNT:-}
 if [ -z "$account" ]; then
@@ -98,6 +106,19 @@ if [ "$ir" = yes ] && [ "$face_installed" = yes ]; then
 auth	[success=end default=ignore]	pam_howdy.so"
 fi
 
+# The stack is only edited when it looks like the stack this script knows: an auth
+# file with a password module and at least one auth line. Anything else is somebody
+# else's PAM, and guessing at it is how a machine stops letting its owner in.
+if [ ! -f "$pam_file" ]; then
+    give_up "$pam_file does not exist"
+fi
+if ! grep -q 'pam_unix' "$pam_file"; then
+    give_up "$pam_file has no pam_unix line, so it is not the stack this expects"
+fi
+if ! grep -q '^auth' "$pam_file"; then
+    give_up "$pam_file has no auth line to put anything in front of"
+fi
+
 if [ -f "$pam_file" ]; then
     cp -f "$pam_file" "$pam_file.moalgebry-backup" 2>/dev/null || true
     strip_block "$pam_file" > "$pam_file.moalgebry-tmp"
@@ -111,7 +132,7 @@ if [ -f "$pam_file" ]; then
     # The password has to survive this. If the edited stack lost pam_unix, the edit
     # is thrown away and the original file is left exactly as it was.
     if grep -q 'pam_unix' "$pam_file.moalgebry-new"; then
-        mv "$pam_file.moalgebry-new" "$pam_file"
+        mv "$pam_file.moalgebry-new" "$pam_file" || give_up "could not write $pam_file"
     else
         say "refused: the edited stack lost pam_unix; $pam_file was left alone"
         rm -f "$pam_file.moalgebry-new"
@@ -153,3 +174,4 @@ JSON
 say "fingerprint: $fingerprint_state (reader: $reader)"
 say "face: $face_state ($reason)"
 say "state written to $state_file"
+exit 0

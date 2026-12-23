@@ -131,6 +131,44 @@ if grep -q 'moalgebry-biometric' "$dir/pam/common-auth"; then
     echo "FAIL a marker block was left behind"; failures=$((failures + 1))
 fi
 
+# A PAM file that is not the one this expects must be left exactly as it is, and
+# the script must still exit 0: it runs before the greeter, and a machine that cannot
+# be signed into is a worse outcome than a biometric that is not set up.
+echo "=== a stack it does not recognise ==="
+dir="$work/odd"
+mkdir -p "$dir/pam" "$dir/var" "$dir/bin"
+printf '#!/bin/sh\nexit 1\n' > "$dir/bin/dpkg"; chmod +x "$dir/bin/dpkg"
+stub_fprintd "$dir" "Device at /dev/fprintd/0"
+stub_camera "$dir" "/dev/video2" "/dev/video0"
+printf '# a PAM file from somewhere else\nauth required pam_echo.so\n' > "$dir/pam/common-auth"
+before=$(cat "$dir/pam/common-auth")
+PATH="$dir/bin:$PATH" MOALGEBRY_PAM_FILE="$dir/pam/common-auth" \
+MOALGEBRY_STATE_FILE="$dir/var/state.json" MOALGEBRY_FPRINTD_LIST="$dir/fprintd-list" \
+MOALGEBRY_IR_CAMERA="$dir/ir-camera" MOALGEBRY_ACCOUNT=tester \
+    sh "$autoconfig" > "$dir/log" 2>&1
+rc=$?
+if [ "$before" = "$(cat "$dir/pam/common-auth")" ] && [ $rc -eq 0 ]; then
+    echo "PASS an unrecognised stack is left untouched, and the exit is 0"
+else
+    echo "FAIL an unrecognised stack was touched, or the exit was $rc"; failures=$((failures + 1))
+fi
+
+dir="$work/missing"
+mkdir -p "$dir/pam" "$dir/var" "$dir/bin"
+printf '#!/bin/sh\nexit 1\n' > "$dir/bin/dpkg"; chmod +x "$dir/bin/dpkg"
+stub_fprintd "$dir" "Device at /dev/fprintd/0"
+stub_camera "$dir" "" ""
+PATH="$dir/bin:$PATH" MOALGEBRY_PAM_FILE="$dir/pam/common-auth" \
+MOALGEBRY_STATE_FILE="$dir/var/state.json" MOALGEBRY_FPRINTD_LIST="$dir/fprintd-list" \
+MOALGEBRY_IR_CAMERA="$dir/ir-camera" MOALGEBRY_ACCOUNT=tester \
+    sh "$autoconfig" > "$dir/log" 2>&1
+rc=$?
+if [ ! -f "$dir/pam/common-auth" ] && [ $rc -eq 0 ]; then
+    echo "PASS a missing stack is not created, and the exit is 0"
+else
+    echo "FAIL a missing stack was created, or the exit was $rc"; failures=$((failures + 1))
+fi
+
 echo
 if [ "$failures" -gt 0 ]; then
     echo "RESULT: $failures case(s) failed"
