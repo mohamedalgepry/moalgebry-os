@@ -407,8 +407,14 @@ try:
             # Keep the trial frame separate from a screenshot with a visible dialog.
             about_reference = shot("step-about-reference.png")
             dims = pngcheck.size(about_reference)
-            point = "0.257,0.721" if dims == (1920, 1080) else point_from_corner(
-                about_reference, 980, 12, "0.253,0.721")
+            # About sits at the other end of the footer in a right-to-left session,
+            # so the point is mirrored there: clicking 0.257 in Arabic presses empty
+            # space, and the dialog never opens for the picture it is meant to take.
+            if dims == (1920, 1080):
+                point = "0.743,0.721" if rtl_session() else "0.257,0.721"
+            else:
+                point = point_from_corner(
+                    about_reference, 980, 12, "0.253,0.721", mirror=rtl_session())
             click_at(send, point)
             deadline = time.monotonic() + 35
             while time.monotonic() < deadline:
@@ -420,8 +426,19 @@ try:
                     break
             else:
                 print("installer About did not visibly open on click")
-            send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
-            time.sleep(3)
+            # And it has to be shut again before anything presses Next: an open modal
+            # swallows the press, and the run stops on the page it was already on
+            # ("page locale: did NOT advance after one press"). Escape is repeated
+            # until the frame looks like the one taken before the click.
+            for attempt in range(4):
+                send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
+                time.sleep(3)
+                now = shot("step-installer-about-closed.png")
+                if pngcheck.changed_fraction(str(about_reference), str(now)) < 0.04:
+                    print(f"installer About: closed after {attempt + 1} Escape")
+                    break
+            else:
+                print("installer About: the dialog is still on screen after 4 Escape presses")
         if page == "welcome" and "Unknown branding *style* entry" in serial_text():
             raise SystemExit(
                 "Calamares did not recognise a branding style entry, so the sidebar "
