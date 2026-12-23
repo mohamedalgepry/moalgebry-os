@@ -34,22 +34,25 @@ fi
 # The theme itself. The path is written here rather than in /etc/default/grub so
 # that the theme and the two decisions above travel together: a machine that has the
 # package has the theme, whatever else its boot configuration says.
-# The fonts the theme names, loaded before it names them. GRUB drops a theme whole
-# when a font it asks for was never loaded and draws its own blue box instead, and
-# that is exactly what the installed system did: the theme file was there, the two
-# .pf2 files were there, and nothing ever told GRUB to read them. The Live menu
-# loads them in live-grub.cfg, which is why the same theme looked right on the ISO
-# and wrong on the installed disk.
-for size in 16 22; do
-    echo "if [ -f /boot/grub/themes/moalgebry/moalgebry-$size.pf2 ]; then"
-    echo "  loadfont /boot/grub/themes/moalgebry/moalgebry-$size.pf2"
+# The theme, and the fonts it names, at whichever path the boot files are actually
+# on. This distribution installs to btrfs with the root in subvolume @, so from the
+# boot loader's device the theme is at /@/boot/grub/..., not at /boot/grub/...: an
+# earlier version of this file wrote the plain path, GRUB could not open it, and the
+# installed system drew its own blue menu instead of ours while the same theme looked
+# right on the Live ISO. Both layouts are checked, so neither is assumed.
+#
+# The fonts are loaded before the theme names them for the same reason: GRUB drops a
+# theme whole when it asks for a font nobody loaded.
+for base in "" "/@"; do
+    echo "if [ -f (\$root)$base/boot/grub/themes/moalgebry/theme.txt ]; then"
+    for size in 16 22; do
+        echo "  if [ -f (\$root)$base/boot/grub/themes/moalgebry/moalgebry-$size.pf2 ]; then"
+        echo "    loadfont (\$root)$base/boot/grub/themes/moalgebry/moalgebry-$size.pf2"
+        echo "  fi"
+    done
+    echo "  set theme=(\$root)$base/boot/grub/themes/moalgebry/theme.txt"
     echo "fi"
 done
-
-theme=/boot/grub/themes/moalgebry/theme.txt
-if [ -f "$theme" ]; then
-    echo "set theme=$theme"
-fi
 
 # os-prober is the same question the boot configuration asks two steps later, and
 # it is asked here rather than guessed from a file: a second system that was
