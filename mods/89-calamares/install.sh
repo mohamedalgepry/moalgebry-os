@@ -31,7 +31,7 @@ Type=Application
 Name=Install Moalgebry
 Name[ar]=تثبيت Moalgebry
 Comment=Install Moalgebry from the live image
-Exec=env QT_QUICK_CONTROLS_CONF=/etc/calamares/qtquickcontrols2.conf sudo -E /usr/libexec/moalgebry-calamares -D6
+Exec=sudo -E /usr/libexec/moalgebry-calamares -D6
 Icon=moalgebry
 Terminal=false
 Categories=System;

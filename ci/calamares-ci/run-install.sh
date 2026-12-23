@@ -29,7 +29,7 @@ if [ -r /etc/default/locale ]; then
     export LC_ALL="${LANG}"
     echo "installer language: ${LANG:-unset}"
 fi
-QT_QUICK_CONTROLS_CONF=/etc/calamares/qtquickcontrols2.conf /usr/libexec/moalgebry-calamares -d -c /etc/calamares-ci
+/usr/libexec/moalgebry-calamares -d -c /etc/calamares-ci
 rc=$?
 echo "=== ci-install rc=$rc ==="
 exit "$rc"
