@@ -99,48 +99,6 @@ trap 'rm -rf -- "$tmp"' EXIT
 # system rather than a second copy that can drift.
 branding="$src/etc/calamares/branding/moalgebry"
 
-# A handful of strings have no Arabic in the Calamares package this image carries:
-# the footer's buttons and the locale page's Change.... Calamares keeps its own
-# translations inside its libraries, so there is no catalogue file to add them to; the
-# one catalogue it reads from disk is the branding's own lang directory, under the name
-# calamares-<component>_<locale>.qm. That is where these go, and only these.
-#
-# The tools that build it are not on the PATH under the names one would expect: Qt 6
-# ships lrelease6, and lrelease only as /usr/lib/qt6/bin/lrelease, so asking for
-# "lrelease" alone quietly skipped this step for two builds.
-lang_src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lang/moalgebry-ar.ts"
-if [ -f "$lang_src" ]; then
-    apt install -y --no-install-recommends qt6-l10n-tools >/dev/null 2>&1 || true
-    lrelease_bin=""
-    for candidate in lrelease6 lrelease /usr/lib/qt6/bin/lrelease; do
-        if command -v "$candidate" >/dev/null 2>&1; then
-            lrelease_bin=$(command -v "$candidate")
-            break
-        fi
-    done
-    if [ -n "$lrelease_bin" ]; then
-        mkdir -p "$branding/lang"
-        built=0
-        # Both spellings of the language: Calamares asks for the full locale first and
-        # then for the bare language, and which of them it reaches is not worth betting on.
-        for locale_name in ar ar_SA; do
-            target="$branding/lang/calamares-moalgebry_${locale_name}.qm"
-            if "$lrelease_bin" "$lang_src" -qm "$target" >/dev/null 2>&1 && [ -s "$target" ]; then
-                built=$((built + 1))
-            else
-                rm -f "$target"
-            fi
-        done
-        if [ "$built" -gt 0 ]; then
-            print_ok "Added the installer's own Arabic strings to the branding catalogue"
-        else
-            print_warn "the branding catalogue would not build; the installer keeps the strings it ships with"
-        fi
-    else
-        print_warn "qt6-l10n-tools is not available: the installer's own Arabic strings were not added"
-    fi
-fi
-
 dpkg-deb --root-owner-group --build "$src" "$tmp/moalgebry-calamares-settings.deb"
 dpkg -i "$tmp/moalgebry-calamares-settings.deb"
 judge "Install the Moalgebry Calamares settings"
