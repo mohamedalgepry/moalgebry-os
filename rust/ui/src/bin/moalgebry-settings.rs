@@ -842,30 +842,31 @@ fn updates_page() -> adw::PreferencesPage {
                 serde_json::from_str(&plan).unwrap_or(serde_json::Value::Null);
             let summary = parsed["summary"].as_str().unwrap_or("").to_string();
             let warning = parsed["warning"].as_str().unwrap_or("").to_string();
-            let dialog = adw::AlertDialog::builder()
-                .heading(tr("Install the updates?", "تثبيت التحديثات؟"))
-                .body(format!("{summary}\n\n{warning}"))
+            let dialog = gtk::MessageDialog::builder()
+                .text(tr("Install the updates?", "تثبيت التحديثات؟"))
+                .secondary_text(format!("{summary}\n\n{warning}"))
+                .modal(true)
                 .build();
-            dialog.add_response("cancel", tr("Cancel", "إلغاء"));
-            dialog.add_response("install", tr("Install", "ثبّت"));
-            dialog.set_response_appearance("install", adw::ResponseAppearance::Destructive);
-            dialog.set_default_response(Some("cancel"));
-            dialog.set_close_response("cancel");
+            dialog.add_button(tr("Cancel", "إلغاء"), gtk::ResponseType::Cancel);
+            dialog.add_button(tr("Install", "ثبّت"), gtk::ResponseType::Accept);
+            dialog.set_default_response(gtk::ResponseType::Cancel);
             let show_state = show_state.clone();
             let page_for_dialog = page_for_dialog.clone();
-            dialog.connect_response(None, move |_, response| {
-                if response != "install" {
+            dialog.connect_response(move |dialog, response| {
+                dialog.close();
+                if response != gtk::ResponseType::Accept {
                     return;
                 }
                 match daemon("Apply", &["updates", "upgrade", "{}"]) {
                     Ok(_) => show_state(),
                     Err(reason) => {
-                        let failed = adw::AlertDialog::builder()
-                            .heading(tr("The update did not finish", "التحديث ما خلصش"))
-                            .body(reason)
+                        let failed = gtk::MessageDialog::builder()
+                            .text(tr("The update did not finish", "التحديث ما خلصش"))
+                            .secondary_text(&reason)
+                            .modal(true)
                             .build();
-                        failed.add_response("ok", tr("OK", "حسنًا"));
-                        failed.set_close_response("ok");
+                        failed.add_button(tr("OK", "حسنًا"), gtk::ResponseType::Ok);
+                        failed.connect_response(|dialog, _| dialog.close());
                         failed.present(parent_window(&page_for_dialog).as_ref());
                     }
                 }
