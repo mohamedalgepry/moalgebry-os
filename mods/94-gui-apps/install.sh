@@ -18,7 +18,10 @@ apt install -y \
     gnome-disk-utility \
     deja-dup \
     gufw \
-    libfuse2
+    libfuse2 \
+    cups \
+    cups-filters \
+    system-config-printer
 judge "Install the desktop applications"
 
 # AppImages need libfuse2 to mount their own filesystem, and the settings window
@@ -30,6 +33,16 @@ if dpkg -s libfuse2 >/dev/null 2>&1; then
     print_ok "libfuse2 is installed for AppImages."
 else
     print_error "libfuse2 is missing: installed AppImages would not run"
+    exit 1
+fi
+
+# Printing: CUPS and the filters a print job goes through, plus the settings
+# window for printers. Most modern printers are driverless, so this is all they
+# need; the vendor drivers are an option in the installer's software page.
+if systemctl is-enabled cups.socket >/dev/null 2>&1 || [ -f /usr/lib/systemd/system/cups.socket ]; then
+    print_ok "CUPS is installed for printing."
+else
+    print_error "CUPS is missing: no printer could be set up"
     exit 1
 fi
 
