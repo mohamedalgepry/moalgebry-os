@@ -451,12 +451,18 @@ try:
                     for attempt in range(2):
                         click_at(sender, "0.4500,0.4200")
                         time.sleep(10)
+                        # Ctrl+C first: the frame of the last run shows the command
+                        # typed twice on one line ("moalgebry-settingsmoalgebry-settings"),
+                        # because the second attempt typed on top of the first, and
+                        # bash answered "command not found" for the doubled name. That
+                        # looked like a missing program and was this loop.
+                        press(sender, ["ctrl", "c"], 2)
                         before = settings_shot(f"04-prompt-{attempt + 1}")
                         type_path(sender, "moalgebry-settings")
                         time.sleep(8)
                         typed = settings_shot(f"05-command-{attempt + 1}")
                         if pngcheck.changed_fraction_in(
-                                str(before), str(typed), (0.330, 0.312, 0.650, 0.340)) > 0.01:
+                                str(before), str(typed), (0.330, 0.262, 0.700, 0.300)) > 0.01:
                             print(f"settings: the command is on the terminal's line (attempt {attempt + 1})")
                             break
                         print(f"settings: the terminal did not take the command (attempt {attempt + 1})")
