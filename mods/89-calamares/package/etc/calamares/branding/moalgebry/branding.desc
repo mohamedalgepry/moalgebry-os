@@ -36,9 +36,11 @@ slideshow: "show.qml"
 # list, which is why the Arabic for Install and Finish showed as two letters each.
 # A taller window gives the list the room: ten entries of about fifty pixels plus the
 # logo come to six hundred, and 660 still fits a 1280x800 screen with the panel under it.
+# Calamares reads this as one `windowSize` string, "width,height" - separate windowWidth
+# and windowHeight keys are silently ignored, which is why the first attempt changed
+# nothing.
 windowExpanding: normal
-windowWidth: 1024
-windowHeight: 660
+windowSize: "1024,660"
 
 # Our own colours for the widgets the GTK platform theme does not reach.
 stylesheet: "moalgebry.qss"
