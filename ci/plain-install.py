@@ -223,18 +223,20 @@ try:
         if pause:
             time.sleep(pause)
 
-    def boot_chooser(frame_path):
-        """Is the boot chooser still on screen?
+    def live_desktop(frame_path):
+        """Is the live session's own panel on screen?
 
-        It carries one large accent-coloured button ("Try or Install Moalgebry"),
-        and nothing on the live desktop is that big or that colour. Asking for a
-        session panel instead said "no session" on a desktop that was already up,
-        because this image's panel is a thin dark strip.
+        The panel is a thin dark strip at the bottom with our emblem in the middle,
+        and the emblem is the only accent colour down there. Asking instead for
+        "the chooser is gone" was true of the boot splash too, so the run typed a
+        command into a machine that was still starting; asking for bright pixels in
+        a panel band said "no session" on a desktop that was already up, because
+        this panel is dark and thin.
         """
-        found = pngcheck.colour_centroid(
-            frame_path, lambda r, g, b: g > 140 and b > 150 and r < 130 and g - r > 60 and b - r > 60,
-            minimum=4000)
-        return found is not None
+        return pngcheck.colour_centroid(
+            frame_path,
+            lambda r, g, b: g > 140 and b > 150 and r < 130 and g - r > 60 and b - r > 60,
+            bounds=(0.30, 0.95, 0.70, 1.0), minimum=40) is not None
 
     def drivers_record(text):
         """What the installer logged around its drivers step.
@@ -621,14 +623,14 @@ try:
         # the panel waited for.
         print("settings only: choosing the live entry and waiting for the session")
         send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
-        session_deadline = time.monotonic() + int(os.environ.get("SESSION_WAIT_SECONDS", "420"))
+        session_deadline = time.monotonic() + int(os.environ.get("SESSION_WAIT_SECONDS", "480"))
         started_waiting = time.monotonic()
         pressed_again = False
         session_up = False
         while time.monotonic() < session_deadline:
             time.sleep(8)
             frame_to(live)
-            if not boot_chooser(str(live)):
+            if live_desktop(str(live)):
                 session_up = True
                 break
             # A chooser that is still up after a minute and a half was not answered
