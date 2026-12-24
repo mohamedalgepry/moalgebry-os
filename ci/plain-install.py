@@ -223,6 +223,19 @@ try:
         if pause:
             time.sleep(pause)
 
+    def boot_chooser(frame_path):
+        """Is the boot chooser still on screen?
+
+        It carries one large accent-coloured button ("Try or Install Moalgebry"),
+        and nothing on the live desktop is that big or that colour. Asking for a
+        session panel instead said "no session" on a desktop that was already up,
+        because this image's panel is a thin dark strip.
+        """
+        found = pngcheck.colour_centroid(
+            frame_path, lambda r, g, b: g > 140 and b > 150 and r < 130 and g - r > 60 and b - r > 60,
+            minimum=4000)
+        return found is not None
+
     def drivers_record(text):
         """What the installer logged around its drivers step.
 
@@ -334,12 +347,23 @@ try:
         settings_shot("00-desktop")
         # 1. Open it the way a person does: the desktop's own launcher. The run
         #    dialog first, because it needs no menu search in either language.
-        press(sender, ["alt", "f2"], 1.5)
-        type_path(sender, "moalgebry-settings")
+        # The app grid first, because that is how a person opens it: Super, the
+        # program's name, Enter. The run dialog after it, in case the grid's search
+        # is not answering. Neither is assumed to work; the frame decides.
+        press(sender, ["meta_l"], 1.5)
+        type_path(sender, "moalgebry")
+        time.sleep(2)
         press(sender, ["ret"], 0)
-        first = time_until(frame_to, stage / "01-probe", light_window, 90)
+        first = time_until(frame_to, stage / "01-probe", light_window, 45)
         if first is None:
-            raise SystemExit("the settings window never appeared after the run dialog asked for it")
+            print("settings: the app grid did not open it; trying the run dialog")
+            press(sender, ["esc"], 1)
+            press(sender, ["alt", "f2"], 1.5)
+            type_path(sender, "moalgebry-settings")
+            press(sender, ["ret"], 0)
+            first = time_until(frame_to, stage / "01-probe", light_window, 60)
+        if first is None:
+            raise SystemExit("the settings window never appeared, from the app grid or the run dialog")
         timings["window after the run dialog"] = first
         print(f"settings: the window appeared after {first:.1f}s")
         settings_shot("01-window")
@@ -604,7 +628,7 @@ try:
         while time.monotonic() < session_deadline:
             time.sleep(8)
             frame_to(live)
-            if pngcheck.has_session_panel(str(live)):
+            if not boot_chooser(str(live)):
                 session_up = True
                 break
             # A chooser that is still up after a minute and a half was not answered
