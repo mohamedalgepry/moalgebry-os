@@ -458,12 +458,12 @@ try:
                     for attempt in range(2):
                         click_at(sender, "0.4500,0.4200")
                         time.sleep(10)
-                        # Ctrl+C first: the frame of the last run shows the command
-                        # typed twice on one line ("moalgebry-settingsmoalgebry-settings"),
-                        # because the second attempt typed on top of the first, and
-                        # bash answered "command not found" for the doubled name. That
-                        # looked like a missing program and was this loop.
-                        press(sender, ["ctrl", "c"], 2)
+                        # Backspaces, not Ctrl+C: a Ctrl chord leaves Ctrl down in this
+                        # machine and the letters after it arrive as control characters.
+                        # The run that used Ctrl+C here cleared the terminal with Ctrl+L
+                        # (the "l" of "moalgebry") and typed nothing.
+                        for _ in range(24):
+                            press(sender, ["backspace"], 0.05)
                         before = settings_shot(f"04-prompt-{attempt + 1}")
                         type_path(sender, "moalgebry-settings")
                         time.sleep(8)
@@ -480,7 +480,12 @@ try:
                 # terminal is minimised, not closed: closing it would hang up the
                 # program it started.
                 press(sender, ["meta_l", "h"], 6)
-                first = time_until(frame_to, stage / "07-probe", light_window_any, 120)
+                # A change from the bare desktop, not a bright window: this session's
+                # theme is dark, so "light pixels" answers nothing about whether the
+                # program's window is on screen.
+                first = time_until(
+                    frame_to, stage / "07-probe",
+                    lambda path: pngcheck.changed_fraction(str(baseline), str(path)) > 0.10, 120)
                 if first is None:
                     # Whatever the program printed is on that terminal, so it is
                     # photographed rather than guessed at.
