@@ -258,15 +258,15 @@ try:
         plain = {" ": "spc", "-": "minus", "/": "slash", ".": "dot"}
         for char in text:
             if char in shifted:
-                press(sender, ["shift", shifted[char]], 0.05)
+                press(sender, ["shift", shifted[char]], 0.15)
             elif char == "_":
-                press(sender, ["shift", "minus"], 0.05)
+                press(sender, ["shift", "minus"], 0.15)
             elif char in plain:
-                press(sender, [plain[char]], 0.05)
+                press(sender, [plain[char]], 0.15)
             elif char.isdigit():
-                press(sender, [char], 0.05)
+                press(sender, [char], 0.15)
             elif char.isalpha():
-                press(sender, ["shift", char.lower()] if char.isupper() else [char.lower()], 0.05)
+                press(sender, ["shift", char.lower()] if char.isupper() else [char.lower()], 0.15)
 
     def press(sender, keys, pause=1.0):
         """One chord of keys, pressed together and released together."""
@@ -487,7 +487,11 @@ try:
                         for _ in range(24):
                             press(sender, ["backspace"], 0.05)
                         before = settings_shot(f"04-prompt-{attempt + 1}")
-                        type_line(sender, "moalgebry-settings >/tmp/app.log 2>&1 &")
+                        # One line, so one lost keystroke costs one line and not three:
+                        # start the program with its output kept, give it half a minute,
+                        # then print what it wrote and whether it owns a name on the
+                        # session bus, which a GTK program only does once it is running.
+                        type_line(sender, "moalgebry-settings >/tmp/app.log 2>&1 & sleep 30; cat /tmp/app.log; busctl --user list | grep -i moalgebry")
                         time.sleep(8)
                         typed = settings_shot(f"05-command-{attempt + 1}")
                         if pngcheck.changed_fraction_in(
@@ -500,13 +504,8 @@ try:
                 settings_shot("06-launched")
                 # The program is started in the background, so the shell is still
                 # there to be asked what it printed and whether the process is alive.
-                type_line(sender, "pgrep -a moalgebry")
-                press(sender, ["ret"], 0)
-                time.sleep(8)
+                time.sleep(40)
                 settings_shot("06-process")
-                type_line(sender, "cat /tmp/app.log")
-                press(sender, ["ret"], 0)
-                time.sleep(8)
                 settings_shot("06-app-log")
                 # The window opens behind the terminal it was started from. The
                 # terminal is minimised, not closed: closing it would hang up the
