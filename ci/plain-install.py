@@ -576,35 +576,46 @@ try:
                 f"not {len(tab_names)}: {[round(c, 3) for c in centres]}")
         print("settings: the tabs sit at " + " ".join(f"{c:.3f}" for c in centres))
 
-        def show_tab(index, name, attempt=1):
-            before = settings_shot(f"03-before-{index + 1}")
-            click_at(sender, f"{centres[index]:.4f},0.0210")
+        # In an Arabic session the strip runs right to left, so the leftmost label
+        # is the last page. The name of a page therefore comes from where its tab
+        # sits and from which way the window reads, never from the order the clicks
+        # were made in.
+        right_to_left = rtl_session()
+
+        def name_for(position):
+            if right_to_left:
+                return tab_names[len(tab_names) - 1 - position]
+            return tab_names[position]
+
+        def show_tab(position):
+            probe = stage / f"03-probe-{position + 1}.png"
+            before = settings_shot(f"03-before-{position + 1}")
+            click_at(sender, f"{centres[position]:.4f},0.0210")
             took = time_until(
-                frame_to, stage / f"03-probe-{index + 1}",
+                frame_to, probe,
                 lambda path: pngcheck.changed_fraction_in(
-                    str(before), str(path), (0.33, 0.03, 0.70, 0.45)) > 0.004, 25)
-            drawn = stage / f"03-probe-{index + 1}.png"
-            lit = pngcheck.lit_tab(drawn) if drawn.exists() else None
+                    str(before), str(path), (0.30, 0.03, 0.72, 0.45)) > 0.004, 25)
+            if not probe.exists():
+                frame_to(probe)
+            lit = pngcheck.lit_tab(probe)
             shown = None if lit is None else min(
                 range(len(centres)), key=lambda i: abs(centres[i] - lit))
-            if shown != index:
-                print(f"settings: the click for {name} lit "
-                      f"{'no tab' if shown is None else tab_names[shown]} instead")
-                if attempt < 3:
-                    return show_tab(index, name, attempt + 1)
+            if shown is None:
+                print(f"settings: the tab that is lit at {position + 1} could not be read")
+            elif shown != position:
+                print(f"settings: the click at {position + 1} lit tab {shown + 1} instead")
+            name = name_for(position if shown is None else shown)
             if took is None:
                 print(f"settings: the {name} page did not change from the one before it")
             else:
                 timings[f"page {name}"] = took
                 print(f"settings: the {name} page drew in {took:.1f}s")
-            named = name if shown in (index, None) else tab_names[shown]
-            final = stage / f"03-page-{index + 1}-{named}.png"
-            if drawn.exists():
-                drawn.rename(final)
-            print(f"settings: {final.name}, the lit tab is {named}")
+            final = stage / f"03-page-{position + 1}-{name}.png"
+            probe.rename(final)
+            print(f"settings: {final.name}")
 
-        for index, name in enumerate(tab_names):
-            show_tab(index, name)
+        for position in range(len(centres)):
+            show_tab(position)
 
         # 4. The AppImages page, through the window's own search: the page carries
         #    the word "AppImage" in both languages, so this needs no measured tab
@@ -691,8 +702,9 @@ try:
                 settings_shot("18-removed")
 
         # 8. A second sweep, after the work, with the time each page took to draw.
-        for index, name in enumerate(tab_names):
-            fraction = centres[index]
+        for position in range(len(centres)):
+            name = name_for(position)
+            fraction = centres[position]
             before = settings_shot(f"19-before-page-{name}")
             click_at(sender, f"{fraction:.3f},0.0210")
             took = time_until(
