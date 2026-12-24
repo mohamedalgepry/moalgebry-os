@@ -410,6 +410,14 @@ try:
             return lambda path: pngcheck.changed_fraction(before, path) > 0.05
 
         settings_shot("00-desktop")
+        # The installed system puts its own first-run window on screen at the first
+        # login. The run before this one photographed that window, clicked into it and
+        # typed the command into it, so every frame after that showed a bare desktop
+        # and the program was never started at all. Its close button is clicked first;
+        # on a live session there is no such window and the click lands on wallpaper.
+        click_at(sender, "0.2830,0.1890")
+        time.sleep(4)
+        settings_shot("00-first-run-closed")
         # 1. Open it the way a person does: the desktop's own launcher. The run
         #    dialog first, because it needs no menu search in either language.
         # A terminal, from the panel's own menu, is the launch that does not depend
