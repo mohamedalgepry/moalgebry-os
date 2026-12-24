@@ -20,6 +20,15 @@ on:
         description: Resolution the test machine boots at, as WxH
         type: string
         default: "1920x1080"
+      # The settings window on the installed system: photograph its pages, install a
+      # real AppImage through it and take it off again, and time the window and the
+      # pages. "map" stops after the tab frames and the pages, for a run whose job is
+      # to find where the tabs sit; "flow" does the install and the removal.
+      settings_capture:
+        description: Settings window on the installed system
+        type: choice
+        options: ["", map, flow]
+        default: ""
 permissions: {contents: read}
 jobs:
   install:
@@ -45,6 +54,8 @@ jobs:
       # The size people actually use, so the installer is photographed the way it
       # will be seen rather than at a VGA default.
       MOALGEBRY_CI_RESOLUTION: ${{ inputs.resolution || '1920x1080' }}
+      MOALGEBRY_CI_SETTINGS: ${{ inputs.settings_capture != '' && '1' || '0' }}
+      MOALGEBRY_CI_SETTINGS_PHASE: ${{ inputs.settings_capture }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
@@ -68,6 +79,8 @@ jobs:
           name: install-frames-${{ matrix.firmware }}
           path: |
             test-results/install-${{ matrix.firmware }}/*.png
+            test-results/install-${{ matrix.firmware }}/settings/*.png
+            test-results/install-${{ matrix.firmware }}/settings/timings.txt
             test-results/install-${{ matrix.firmware }}/serial.log
             test-results/install-${{ matrix.firmware }}/serial-install.log
             test-results/install-${{ matrix.firmware }}/guest-report*.log
