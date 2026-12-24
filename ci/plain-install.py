@@ -801,53 +801,62 @@ try:
     # session's own first-run window was on screen behind the installer and can
     # take the keyboard between the two fields, so the typing is retried and the
     # page is only left when it actually moved.
-    advanced = False
     install_began = False
-    for attempt in range(1, 4):
-        # The account page can already be behind us when this loop starts: the
-        # page is preseeded, so the press that left the Drivers page can land on
-        # its Next as well. Then the page on screen is the summary, and typing a
-        # password into it goes nowhere - which is what run 51537892405 did for
-        # three attempts while the summary sat there with its Install button
-        # unpressed.
+
+    def forward_point(frame_path):
+        """The footer's forward button, in the window's own terms.
+
+        Next on every page before the summary, Install on the summary, and the same
+        place in a right-to-left footer: 139px in from the window's left edge.
+        """
+        dims = pngcheck.size(str(frame_path))
+        edges = pngcheck.window_edges(str(frame_path))
+        if not (dims and edges):
+            return None
+        return f"{(edges[0] + 139) / dims[0]:.4f},{(edges[1] - 19) / dims[1]:.4f}"
+
+    # The account page is preseeded, so the press that leaves the Drivers page can
+    # land on its Next as well and the summary is already on screen when this step
+    # begins. Whether it starts on the account page or on the summary, the footer's
+    # forward button is in the same place, so it is pressed until the installer's own
+    # job log says the install started. Run 51537892405 typed a password into the
+    # summary three times and never pressed the button that was actually there.
+    for attempt in range(1, 5):
         frame_to(progress)
-        if not form_drawn(str(progress)):
-            print("page users: the account page is behind us; the summary is on screen")
-            if advance("summary") or 'Starting job "' in serial_text():
-                install_began = True
-                break
-        fill_field(724, 296)
-        fill_field(519, 296)
-        if advance("users"):
-            advanced = True
+        if 'Starting job "' in serial_text():
+            install_began = True
             break
-        # The account page can already be behind us. Then the page on screen is
-        # the summary, whose Install button the corner offset misses; press it
-        # by mnemonic and let the installer's own job log say it started.
+        if attempt == 1 and form_drawn(str(progress)):
+            fill_field(724, 296)
+            fill_field(519, 296)
         press_alt(send, "i", "Install")
-        deadline = time.monotonic() + 60
+        deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
-            time.sleep(6)
+            time.sleep(5)
             if 'Starting job "' in serial_text():
                 install_began = True
                 break
-            frame_to(progress)
-            if form_drawn(str(progress)):
-                continue
-            # A blank sheet means the installer left this page for the summary.
-            after = shot(f"step-users-leave-{attempt}.png")
-            if pngcheck.changed_fraction(str(out / "step-users-before.png"), str(after)) >= 0.02:
-                print("page users: the summary page was on screen and Install was pressed")
-                advanced = True
-                break
-        if install_began or advanced:
+        if install_began:
             break
-        print(f"page users: attempt {attempt} left the page unmoved; retyping both fields")
         frame_to(progress)
-    if not advanced and not install_began:
+        point = forward_point(progress)
+        if point:
+            print(f"page users: clicking the forward button at {point} (attempt {attempt})")
+            click_at(send, point)
+            deadline = time.monotonic() + 25
+            while time.monotonic() < deadline:
+                time.sleep(5)
+                if 'Starting job "' in serial_text():
+                    install_began = True
+                    break
+            if install_began:
+                break
+        print(f"page users: attempt {attempt} left the installer where it was")
+    if not install_began:
         raise SystemExit(
-            "the installer did not advance past the users page after three attempts: "
-            "see step-users-before.png and step-users-after.png")
+            "the installer never started after the account page: four presses of the "
+            "footer's forward button, with the account fields filled first. "
+            "See step-users-before.png, step-users-after.png and install-progress.png")
 
     # The last page before the install. Its button says Install rather than Next and
     # sits where Next has been on every page before it, which is the one position in
