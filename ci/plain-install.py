@@ -355,30 +355,27 @@ try:
         # the width and 0.699 of the height in this image's menu; the frame after the
         # click says whether that is still true.
         first = None
-        # No Escape first: the menu opens on a plain Super press (that is how the
-        # run that photographed the menu got there), and an Escape before it left the
-        # next press toggling the overview open and closed again.
-        press(sender, ["meta_l"], 4)
-        settings_shot("01-menu")
-        click_at(sender, "0.5900,0.6990")
-        time.sleep(6)
-        settings_shot("02-terminal")
-        # A line to the console proves the terminal took the keyboard, which the
-        # serial log then carries even if no window ever appears.
-        type_path(sender, "echo ci-terminal-ready")
-        press(sender, ["ret"], 1)
-        type_path(sender, "moalgebry-settings")
-        press(sender, ["ret"], 0)
-        first = time_until(frame_to, stage / "03-probe", light_window, 60)
-        if first is None:
-            # Second try: the run dialog, which needs no menu and no search.
-            print("settings: nothing from the terminal; trying the run dialog")
+        # The one route that has been seen to work: the overview's own search field.
+        # It opened on a Super press and took every keystroke; the run that failed
+        # last typed into a field that still held an earlier attempt's line, so the
+        # name it searched for was "cho ci-terminal-ready moalgebry-settings" and the
+        # only answer was a web search. Empty the field first, then type once.
+        def search_for(name):
             press(sender, ["esc"], 1)
-            press(sender, ["alt", "f2"], 2)
-            settings_shot("04-run-dialog")
-            type_path(sender, "moalgebry-settings")
+            press(sender, ["esc"], 1)
+            press(sender, ["meta_l"], 3)
+            press(sender, ["ctrl", "a"], 0.5)
+            press(sender, ["backspace"], 1)
+            type_path(sender, name)
+            time.sleep(1.5)
+            settings_shot("01-search")
             press(sender, ["ret"], 0)
-            first = time_until(frame_to, stage / "05-probe", light_window, 60)
+
+        search_for("moalgebry")
+        first = time_until(frame_to, stage / "02-probe", light_window, 75)
+        if first is None:
+            print("settings: nothing from the overview search; photographing it")
+            settings_shot("02-no-window")
         if first is None:
             raise SystemExit(
                 "the settings window never appeared from the app grid, the run dialog "
@@ -660,8 +657,9 @@ try:
             print("settings only: no session panel yet; trying the window anyway")
         print("settings only: the live desktop is up, opening the settings window")
         # The desktop itself in Arabic, for the fonts and the right-to-left layout:
-        # the applications menu, the system menu and GNOME's own settings window,
-        # which is the other window a person opens on the first day.
+        # the applications menu, the overview's app grid, GNOME's own settings window
+        # and the system menu. Each one is clicked where this image puts it, and the
+        # frame after each step says whether it opened.
         desk = out / "settings"
         desk.mkdir(parents=True, exist_ok=True)
 
@@ -669,15 +667,24 @@ try:
             frame_to(desk / f"{name}.png")
             print(f"desktop: {name}.png")
 
-        press(send, ["meta_l"], 4)
+        # The panel is the thin strip at the bottom: the launcher emblem sits in the
+        # middle of it, the clock at 0.908 of the width.
+        click_at(send, "0.5040,0.9900")
+        time.sleep(4)
         desk_shot("desk-01-apps-menu")
+        press(send, ["esc"], 2)
+        press(send, ["meta_l"], 4)
+        desk_shot("desk-02-app-grid")
+        press(send, ["esc"], 2)
+        click_at(send, "0.5040,0.9900")
+        time.sleep(4)
         click_at(send, "0.5900,0.6780")
         time.sleep(10)
-        desk_shot("desk-02-gnome-settings")
+        desk_shot("desk-03-gnome-settings")
         press(send, ["alt", "f4"], 3)
-        click_at(send, "0.9200,0.9750")
+        click_at(send, "0.9080,0.9900")
         time.sleep(4)
-        desk_shot("desk-03-system-menu")
+        desk_shot("desk-04-system-menu")
         press(send, ["esc"], 2)
 
         if pngcheck.has_welcome_button(live):
