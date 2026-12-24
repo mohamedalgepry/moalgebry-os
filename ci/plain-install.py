@@ -590,6 +590,25 @@ try:
         # the same settings package, so the window's pages and their times can be
         # photographed in minutes instead of an hour. The AppImage install and the
         # installed-system proof stay on the full run.
+        # The first frame with enough colours in it is not a desktop: the boot
+        # chooser ("Try or Install Moalgebry") is a full-screen picture and passed
+        # for one, so the run typed a command into a menu. The session's own panel is
+        # what a desktop has and that menu does not, so the boot entry is chosen and
+        # the panel waited for.
+        print("settings only: choosing the live entry and waiting for the session")
+        send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
+        session_deadline = time.monotonic() + int(os.environ.get("SESSION_WAIT_SECONDS", "420"))
+        session_up = False
+        while time.monotonic() < session_deadline:
+            time.sleep(8)
+            frame_to(live)
+            if pngcheck.has_session_panel(str(live)):
+                session_up = True
+                break
+        if not session_up:
+            raise SystemExit(
+                "the live session never showed its panel after the boot chooser, so the "
+                "settings window had no desktop to open on")
         print("settings only: the live desktop is up, opening the settings window")
         if pngcheck.has_welcome_button(live):
             send({"execute": "send-key", "arguments": {"keys": [
