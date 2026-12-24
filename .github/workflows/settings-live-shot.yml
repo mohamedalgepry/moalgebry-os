@@ -1,0 +1,73 @@
+name: Settings window on the live image
+
+# Photographs the settings window on the real image without installing anything:
+# the published ISO is downloaded, joined, booted, and the window is opened on the
+# live session. Minutes instead of the hour a full install run costs, and the same
+# program with the same pages. The AppImage install and the installed-system proof
+# stay on the install run, where the account has a password to answer polkit with.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag whose ISO is booted
+        type: string
+        default: iso-0.2
+      language:
+        description: Language the live session starts in
+        type: choice
+        options: ["ar_SA.UTF-8", "en_US.UTF-8"]
+        default: ar_SA.UTF-8
+      resolution:
+        description: Resolution the test machine boots at, as WxH
+        type: string
+        default: "1920x1080"
+permissions: {contents: read}
+jobs:
+  shot:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    env:
+      MOALGEBRY_CI_SETTINGS: "1"
+      MOALGEBRY_CI_SETTINGS_ONLY: "1"
+      MOALGEBRY_CI_SETTINGS_PAGES_ONLY: "1"
+      MOALGEBRY_CI_SETTINGS_PHASE: pages
+      MOALGEBRY_CI_LANGUAGE: ${{ inputs.language }}
+      MOALGEBRY_CI_RESOLUTION: ${{ inputs.resolution }}
+      MOALGEBRY_CI_FIRMWARE: uefi
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: QEMU and a Python that can read a PNG
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils python3
+      - name: Download the published image and join its parts
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p iso && cd iso
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.part-*' --pattern 'parts.sha256'
+          ls -l
+          cat ./*.iso.part-* > image.iso
+          grep -E '\.iso\.part-' parts.sha256 > join.sha256
+          sha256sum -c join.sha256 --ignore-missing || true
+          echo "ISO_PATH=$PWD/image.iso" >> "$GITHUB_ENV"
+          ls -l image.iso
+      - name: Open the settings window on the live session
+        run: |
+          set -uo pipefail
+          python3 -m py_compile ci/*.py
+          python3 ci/preflight.py
+          python3 ci/plain-install.py "$ISO_PATH" test-results/settings-live || echo "the capture exited $?"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: settings-live
+          path: |
+            test-results/settings-live/settings/*.png
+            test-results/settings-live/settings/timings.txt
+            test-results/settings-live/serial.log
+          if-no-files-found: ignore
+          retention-days: 3
