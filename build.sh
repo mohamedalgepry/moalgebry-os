@@ -185,11 +185,28 @@ function mount_folders() {
     sudo cp /tmp/moalgebry-repo.env new_building_os/root/moalgebry-repo.env
     # The install test needs an installer that asks nothing. It is staged only
     # when the builder asks for it, so a shipped image never carries it.
-    printf 'MOALGEBRY_CI_INSTALL=%s\nMOALGEBRY_CI_SHOWCASE=%s\nMOALGEBRY_CI_GREETER=%s\nMOALGEBRY_STARTMENU=%s\nMOALGEBRY_CI_KEEP_KDUMP=%s\n' \
+    printf 'MOALGEBRY_CI_INSTALL=%s\nMOALGEBRY_CI_SHOWCASE=%s\nMOALGEBRY_CI_GREETER=%s\nMOALGEBRY_STARTMENU=%s\nMOALGEBRY_CI_KEEP_KDUMP=%s\nMOALGEBRY_CI_SETTINGS=%s\n' \
         "${MOALGEBRY_CI_INSTALL:-0}" "${MOALGEBRY_CI_SHOWCASE:-0}" \
         "${MOALGEBRY_CI_GREETER:-0}" "${MOALGEBRY_STARTMENU:-1}" "${MOALGEBRY_CI_KEEP_KDUMP:-0}" \
+        "${MOALGEBRY_CI_SETTINGS:-0}" \
         > /tmp/moalgebry-ci.env
     sudo cp /tmp/moalgebry-ci.env new_building_os/root/moalgebry-ci.env
+    # The settings run installs a real AppImage, and the installed machine has no
+    # network to fetch one: it travels inside the image, in a path the test knows.
+    # Staged only when the builder asks for that run, so a shipped ISO is without it.
+    if [ "${MOALGEBRY_CI_SETTINGS:-0}" = 1 ]; then
+        if [ -z "${MOALGEBRY_CI_APPIMAGE:-}" ] || [ ! -f "${MOALGEBRY_CI_APPIMAGE}" ]; then
+            print_error "the settings run was asked for without an AppImage to install"
+            exit 1
+        fi
+        appimage_name=$(basename "${MOALGEBRY_CI_APPIMAGE}")
+        sudo install -Dm755 "${MOALGEBRY_CI_APPIMAGE}" \
+            "new_building_os/usr/share/moalgebry/ci/${appimage_name}"
+        print_ok "staged ${appimage_name} for the AppImage install test"
+        printf 'MOALGEBRY_CI_APPIMAGE_NAME=%s\n' "${appimage_name}" \
+            > /tmp/moalgebry-ci-appimage.env
+        sudo cp /tmp/moalgebry-ci-appimage.env new_building_os/root/moalgebry-ci-appimage.env
+    fi
     # The look and the colour scheme are build inputs, and a chroot does not
     # inherit this shell either: without this file a light build or the Mac-shaped
     # look was asked for and silently not built.

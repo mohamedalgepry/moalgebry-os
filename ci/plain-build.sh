@@ -31,6 +31,19 @@ sudo apt-get install -y --no-install-recommends lsb-release locales gettext \
 sudo locale-gen en_US.UTF-8
 [[ $(lsb_release -cs) == resolute ]]
 
+# The settings run installs a real AppImage on the installed system and takes it
+# off again. The file comes from the program's own release page, with its checksum
+# pinned, and it is staged into this image only: the ISO this job builds is a test
+# machine that is thrown away, not a release.
+if [[ ${MOALGEBRY_CI_SETTINGS:-0} == 1 ]]; then
+    appimage_name=qView-7.1-x86_64.AppImage
+    appimage_sha256=f02db7a00a689a9ded6bcbd9be5b9d3ea0379b7c5123f8bfaac4749025a6051a
+    curl -sSL -o "/tmp/$appimage_name" \
+        "https://github.com/jurplel/qView/releases/download/7.1/$appimage_name"
+    echo "$appimage_sha256  /tmp/$appimage_name" | sha256sum -c -
+    export MOALGEBRY_CI_APPIMAGE="/tmp/$appimage_name"
+    echo "MOALGEBRY_CI_APPIMAGE_NAME=$appimage_name" >> "${GITHUB_ENV:-/dev/null}"
+fi
 make
 shopt -s nullglob
 isos=(dist/*-amd64.iso)
