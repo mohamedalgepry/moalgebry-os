@@ -349,23 +349,32 @@ try:
         settings_shot("00-desktop")
         # 1. Open it the way a person does: the desktop's own launcher. The run
         #    dialog first, because it needs no menu search in either language.
-        # The app grid first, because that is how a person opens it: Super, the
-        # program's name, Enter. The run dialog after it, in case the grid's search
-        # is not answering. Neither is assumed to work; the frame decides.
-        press(sender, ["meta_l"], 1.5)
-        type_path(sender, "moalgebry")
-        time.sleep(2)
-        press(sender, ["ret"], 0)
-        first = time_until(frame_to, stage / "01-probe", light_window, 45)
+        # Three routes, and a frame after each one, because a launch that fails
+        # silently leaves nothing to look at: the app grid (Super, its name, Enter),
+        # the run dialog, and the panel's own menu button.
+        first = None
+        for route, launch in (
+            ("grid", lambda: (press(sender, ["meta_l"], 1.5), type_path(sender, "moalgebry"),
+                              time.sleep(2), press(sender, ["ret"], 0))),
+            ("run dialog", lambda: (press(sender, ["esc"], 1),
+                                    press(sender, ["alt", "f2"], 1.5),
+                                    type_path(sender, "moalgebry-settings"),
+                                    press(sender, ["ret"], 0))),
+            ("panel menu", lambda: (click_at(sender, "0.5000,0.9750"), time.sleep(3),
+                                    type_path(sender, "moalgebry"), time.sleep(2),
+                                    press(sender, ["ret"], 0))),
+        ):
+            launch()
+            settings_shot(f"01-launch-{route.replace(' ', '-')}")
+            first = time_until(frame_to, stage / "01-probe", light_window, 50)
+            if first is not None:
+                print(f"settings: the window appeared from the {route}")
+                break
+            print(f"settings: nothing appeared from the {route}")
         if first is None:
-            print("settings: the app grid did not open it; trying the run dialog")
-            press(sender, ["esc"], 1)
-            press(sender, ["alt", "f2"], 1.5)
-            type_path(sender, "moalgebry-settings")
-            press(sender, ["ret"], 0)
-            first = time_until(frame_to, stage / "01-probe", light_window, 60)
-        if first is None:
-            raise SystemExit("the settings window never appeared, from the app grid or the run dialog")
+            raise SystemExit(
+                "the settings window never appeared from the app grid, the run dialog "
+                "or the panel menu; the frames after each attempt are in settings/")
         timings["window after the run dialog"] = first
         print(f"settings: the window appeared after {first:.1f}s")
         settings_shot("01-window")
