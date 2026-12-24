@@ -1093,38 +1093,44 @@ fn appimage_page() -> adw::PreferencesPage {
         let page_for_dialog = page.clone();
         let group_for_dialog = installed.clone();
         choose.connect_clicked(move |_| {
-            let dialog = gtk::FileDialog::builder()
+            // The chooser is the widget one rather than the newer dialog object: this
+            // is the one this gtk-rs release carries, and it does the same job.
+            let dialog = gtk::FileChooserDialog::builder()
                 .title(tr("Choose an AppImage", "اختار برنامج AppImage"))
                 .modal(true)
+                .action(gtk::FileChooserAction::Open)
                 .build();
+            dialog.add_button(tr("Cancel", "إلغاء"), gtk::ResponseType::Cancel);
+            dialog.add_button(tr("Open", "افتح"), gtk::ResponseType::Accept);
+            if let Some(window) = parent_window(&page_for_dialog) {
+                dialog.set_transient_for(Some(&window));
+            }
             let page_for_file = page_for_dialog.clone();
             let group_for_file = group_for_dialog.clone();
-            let window = parent_window(&page_for_dialog);
-            dialog.open(
-                window.as_ref(),
-                None::<&gtk::gio::Cancellable>,
-                move |result| {
-                    let file = match result {
-                        Ok(file) => file,
-                        Err(_) => return,
-                    };
-                    let path = match file.path() {
-                        Some(path) => path.to_string_lossy().to_string(),
-                        None => return,
-                    };
-                    let args = serde_json::json!({ "path": path }).to_string();
-                    let group_after = group_for_file.clone();
-                    let page_after = page_for_file.clone();
-                    confirm_and_apply(
-                        &page_for_file,
-                        tr("Install this program?", "تثبّت البرنامج ده؟"),
-                        "appimage",
-                        "install",
-                        &args,
-                        move || fill_appimage_group(&group_after, &page_after),
-                    );
-                },
-            );
+            dialog.connect_response(move |dialog, response| {
+                let chosen = if response == gtk::ResponseType::Accept {
+                    dialog.file().and_then(|file| file.path())
+                } else {
+                    None
+                };
+                dialog.close();
+                let path = match chosen {
+                    Some(path) => path.to_string_lossy().to_string(),
+                    None => return,
+                };
+                let args = serde_json::json!({ "path": path }).to_string();
+                let group_after = group_for_file.clone();
+                let page_after = page_for_file.clone();
+                confirm_and_apply(
+                    &page_for_file,
+                    tr("Install this program?", "تثبّت البرنامج ده؟"),
+                    "appimage",
+                    "install",
+                    &args,
+                    move || fill_appimage_group(&group_after, &page_after),
+                );
+            });
+            dialog.present();
         });
     }
 
