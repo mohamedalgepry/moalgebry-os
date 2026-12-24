@@ -355,60 +355,72 @@ try:
         # the width and 0.699 of the height in this image's menu; the frame after the
         # click says whether that is still true.
         first = None
-        # The one route that has been seen to take the keyboard: the overview's own
-        # search field. The run before this one typed into it while the calendar
-        # panel was still open, so the name never reached the field. Clear the screen,
-        # wait for the frame that shows the overview, empty the field, type once.
+        # This session takes its input late. The calendar a click opened was still
+        # closed in the frame taken four seconds later and open in the next one, and
+        # a click that missed its target landed after the overview had opened and
+        # closed it again, so the name typed afterwards reached nothing. Every step
+        # below therefore waits on the frame, and nothing is clicked while the
+        # overview is up.
         click_at(sender, "0.5000,0.3000")
-        time.sleep(6)
+        time.sleep(15)
         baseline = settings_shot("01-desktop")
 
-        def overview_open(path):
+        def in_overview(path):
             return pngcheck.changed_fraction(str(baseline), str(path)) > 0.04
 
-        overview = False
+        overview = None
         for attempt in range(3):
             press(sender, ["meta_l"], 0)
-            if time_until(frame_to, stage / f"02-overview-{attempt + 1}", overview_open, 30) is not None:
-                overview = True
-                print(f"settings: the overview opened on attempt {attempt + 1}")
+            time.sleep(20)
+            shot = settings_shot(f"02-overview-{attempt + 1}")
+            if in_overview(shot):
+                overview = shot
+                print(f"settings: the overview is up on attempt {attempt + 1}")
                 break
-            print(f"settings: the overview did not open on attempt {attempt + 1}")
-            click_at(sender, "0.5000,0.3000")
-            time.sleep(5)
-        if overview:
+            print(f"settings: the overview is not up on attempt {attempt + 1}")
+
+        if overview is not None:
+            time.sleep(10)
             empty = settings_shot("03-overview")
-            # No Ctrl+A here. The frame after a Ctrl+A and a Backspace showed the
-            # field empty and still empty after nine letters were typed: the Ctrl
-            # chord was left down, so every letter went out as Ctrl+letter and
-            # reached nothing. Plain Backspaces clear a leftover line just as well.
+            typed = None
             for attempt in range(2):
+                # Plain Backspaces, no Ctrl chord: a Ctrl+A left the Ctrl key down
+                # and every letter after it went out as Ctrl+letter.
                 for _ in range(12):
                     press(sender, ["backspace"], 0.05)
+                time.sleep(4)
                 type_path(sender, "moalgebry")
-                time.sleep(8)
+                time.sleep(15)
                 typed = settings_shot("04-typed")
-                # Only the search field is compared: nine letters are a fifth of
-                # that box and a hundredth of the frame, so the whole frame cannot
-                # tell text from no text.
-                if pngcheck.changed_fraction_in(
+                # Nine letters are a fifth of the search box and a hundredth of the
+                # frame, so the box is compared, and only while the overview is still
+                # the thing on screen.
+                if in_overview(typed) and pngcheck.changed_fraction_in(
                         str(empty), str(typed), (0.41, 0.012, 0.61, 0.042)) > 0.02:
                     print(f"settings: the name is in the search field (attempt {attempt + 1})")
                     break
-                print(f"settings: the search field is still empty after attempt {attempt + 1}")
-                press(sender, ["esc"], 3)
-                press(sender, ["meta_l"], 0)
-                time.sleep(8)
+                print(f"settings: the name did not reach the search field "
+                      f"(attempt {attempt + 1}, overview {'up' if in_overview(typed) else 'gone'})")
             press(sender, ["ret"], 0)
-            first = time_until(frame_to, stage / "05-probe", light_window, 150)
+            first = time_until(frame_to, stage / "05-probe", light_window, 180)
         if first is None:
-            print("settings: nothing from the overview search; photographing it")
-            settings_shot("06-no-window")
+            # The run dialog is the other field the shell gives the keyboard without
+            # a search provider answering. It needs the same patience.
+            print("settings: nothing from the overview search; trying the run dialog")
+            press(sender, ["esc"], 6)
+            press(sender, ["alt", "f2"], 0)
+            time.sleep(20)
+            settings_shot("06-run-dialog")
+            type_path(sender, "moalgebry-settings")
+            time.sleep(15)
+            settings_shot("07-run-typed")
+            press(sender, ["ret"], 0)
+            first = time_until(frame_to, stage / "08-probe", light_window, 180)
         if first is None:
             raise SystemExit(
                 "the settings window never appeared from the app grid, the run dialog "
                 "or the panel menu; the frames after each attempt are in settings/")
-        timings["window after the run dialog"] = first
+        timings["window from the desktop"] = first
         print(f"settings: the window appeared after {first:.1f}s")
         settings_shot("01-window")
 
