@@ -984,14 +984,30 @@ fn confirm_and_apply(
     dialog.present();
 }
 
+/// Empty a preferences group, row by row.
+///
+/// `first_child()` walks everything the group holds, including the boxes
+/// libadwaita builds inside it, and `remove()` only accepts a row that was added
+/// to the group. Handing it one of those inner boxes is what printed
+/// "tried to remove non-child ... of type 'GtkBox' from ... 'AdwPreferencesGroup'"
+/// six times on the live image. Only rows are removed here, and the next sibling
+/// is read before the removal so the walk does not stop on a stale pointer.
+fn clear_group(group: &adw::PreferencesGroup) {
+    let mut child = group.first_child();
+    while let Some(widget) = child {
+        child = widget.next_sibling();
+        if widget.is::<adw::PreferencesRow>() {
+            group.remove(&widget);
+        }
+    }
+}
+
 /// Fill the list of installed AppImages, from what the daemon reports.
 ///
 /// A function rather than a closure because the rows it adds have to be able to ask
 /// for it again: removing one leaves a row that no longer describes anything.
 fn fill_appimage_group(group: &adw::PreferencesGroup, page: &adw::PreferencesPage) {
-    while let Some(child) = group.first_child() {
-        group.remove(&child);
-    }
+    clear_group(group);
     match appimage_state() {
         Ok((list, fuse)) => {
             if list.is_empty() {
@@ -1158,9 +1174,7 @@ fn disks_state() -> Result<Vec<serde_json::Value>, String> {
 }
 
 fn fill_disks_group(group: &adw::PreferencesGroup, page: &adw::PreferencesPage) {
-    while let Some(child) = group.first_child() {
-        group.remove(&child);
-    }
+    clear_group(group);
     match disks_state() {
         Ok(devices) if devices.is_empty() => {
             group.add(
