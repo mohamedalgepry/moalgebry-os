@@ -385,6 +385,67 @@ def interface_pixels(path, bounds, match, minimum):
     return False
 
 
+def colour_centroid(path, match, bounds=(0.0, 0.0, 1.0, 1.0), minimum=200):
+    """Centre of the biggest cluster of matching pixels, as x/y fractions.
+
+    A button that carries a known colour - the accent on a suggested action, the
+    red of a destructive one - is found by its colour rather than by a coordinate
+    somebody measured once. The settings window's own layout, the language and the
+    session's direction all move such a button; its colour does not.
+
+    The biggest cluster, not the average of every match: two buttons of the same
+    colour on one page averaged into the empty space between them, which is the
+    same mistake the Start button's search made.
+    """
+    dims = size(path)
+    if not dims:
+        return None
+    width, height = dims
+    left, top, right, bottom = bounds
+    x0, x1 = int(width * left), int(width * right)
+    y0, y1 = int(height * top), int(height * bottom)
+    cells = {}
+    total = 0
+    for y, line, channels in rows(path):
+        if y < y0:
+            continue
+        if y >= y1:
+            break
+        for x in range(x0, x1):
+            i = x * channels
+            if match(line[i], line[i + 1], line[i + 2]):
+                total += 1
+                cells.setdefault((x // 50, y // 50), []).append((x, y))
+    if total < minimum or not cells:
+        return None
+    # Merge touching cells so one button stays one cluster, then keep the largest.
+    seen = set()
+    best = []
+    for start in cells:
+        if start in seen:
+            continue
+        cluster = []
+        queue = [start]
+        seen.add(start)
+        while queue:
+            cell = queue.pop()
+            cluster.extend(cells[cell])
+            cx, cy = cell
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    neighbour = (cx + dx, cy + dy)
+                    if neighbour in cells and neighbour not in seen:
+                        seen.add(neighbour)
+                        queue.append(neighbour)
+        if len(cluster) > len(best):
+            best = cluster
+    if len(best) < minimum:
+        return None
+    xs = [point[0] for point in best]
+    ys = [point[1] for point in best]
+    return (sum(xs) / len(xs) / width, sum(ys) / len(ys) / height, len(best))
+
+
 def has_session_panel(path):
     # GDM uses the same wallpaper but has no task bar in the bottom middle.
     return interface_pixels(path, (0.36, 0.962, 0.65, 0.99),
