@@ -24,7 +24,12 @@ if [ ${#found[@]} -eq 0 ]; then
     exit 1
 fi
 
-apt install -y --no-install-recommends "${found[0]}"
+# The newest package, not the first one the shell happened to list: packages/ keeps
+# the older builds, and the glob puts 0.1.0 first, so this installed a two-version-old
+# program while the newer one sat beside it.
+newest=$(printf '%s\n' "${found[@]}" | sort -V | tail -1)
+print_ok "Installing $(basename "$newest")"
+apt install -y --no-install-recommends "$newest"
 
 for path in /usr/bin/moalgebry-settings /usr/bin/moalgebry-look; do
     if [ ! -x "$path" ]; then
