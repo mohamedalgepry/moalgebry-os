@@ -17,8 +17,21 @@ apt install -y \
     software-properties-gtk \
     gnome-disk-utility \
     deja-dup \
-    gufw
+    gufw \
+    libfuse2
 judge "Install the desktop applications"
+
+# AppImages need libfuse2 to mount their own filesystem, and the settings window
+# installs them. The image's package lists are wiped by the cleanup mod, so the
+# install step's own `apt-get install libfuse2` could not find the package on a
+# freshly installed machine without reaching the archive first; carrying it here
+# means the first AppImage a person installs works offline as well.
+if dpkg -s libfuse2 >/dev/null 2>&1; then
+    print_ok "libfuse2 is installed for AppImages."
+else
+    print_error "libfuse2 is missing: installed AppImages would not run"
+    exit 1
+fi
 
 # One store for snap, flatpak and the archive: GNOME Software with both plugins
 # and the apt backend through PackageKit. The archive's own packages come from
