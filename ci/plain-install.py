@@ -373,6 +373,13 @@ try:
                 path, (0.04, 0.04, 0.30, 0.40),
                 lambda r, g, b: min(r, g, b) > 210) > 0.5
 
+        def light_window_any(path):
+            """A light window anywhere: the program opens behind the terminal it was
+            started from, so the top-left corner is the wrong place to look."""
+            return pngcheck.region_fraction(
+                path, (0.0, 0.0, 1.0, 1.0),
+                lambda r, g, b: min(r, g, b) > 205) > 0.25
+
         def changed(before):
             return lambda path: pngcheck.changed_fraction(before, path) > 0.05
 
@@ -467,7 +474,13 @@ try:
                             break
                         print(f"settings: the terminal did not take the command (attempt {attempt + 1})")
                 press(sender, ["ret"], 0)
-                first = time_until(frame_to, stage / "05-probe", light_window, 150)
+                time.sleep(20)
+                settings_shot("06-launched")
+                # The window opens behind the terminal it was started from. The
+                # terminal is minimised, not closed: closing it would hang up the
+                # program it started.
+                press(sender, ["meta_l", "h"], 6)
+                first = time_until(frame_to, stage / "07-probe", light_window_any, 120)
                 if first is None:
                     # Whatever the program printed is on that terminal, so it is
                     # photographed rather than guessed at.
