@@ -477,35 +477,36 @@ try:
                     click_at(sender, "0.6190,0.2950")
                     time.sleep(6)
                     settings_shot("03-banner-dismissed")
-                    for attempt in range(2):
-                        click_at(sender, "0.4500,0.4200")
-                        time.sleep(10)
-                        # Backspaces, not Ctrl+C: a Ctrl chord leaves Ctrl down in this
-                        # machine and the letters after it arrive as control characters.
-                        # The run that used Ctrl+C here cleared the terminal with Ctrl+L
-                        # (the "l" of "moalgebry") and typed nothing.
-                        for _ in range(24):
-                            press(sender, ["backspace"], 0.05)
-                        before = settings_shot(f"04-prompt-{attempt + 1}")
-                        # One line, so one lost keystroke costs one line and not three:
-                        # start the program with its output kept, give it half a minute,
-                        # then print what it wrote and whether it owns a name on the
-                        # session bus, which a GTK program only does once it is running.
-                        type_line(sender, "LANG=ar_SA.UTF-8 moalgebry-settings >/tmp/app.log 2>&1 & sleep 30; cat /tmp/app.log")
-                        time.sleep(8)
-                        typed = settings_shot(f"05-command-{attempt + 1}")
-                        if pngcheck.changed_fraction_in(
-                                str(before), str(typed), (0.330, 0.262, 0.700, 0.300)) > 0.01:
-                            print(f"settings: the command is on the terminal's line (attempt {attempt + 1})")
-                            break
-                        print(f"settings: the terminal did not take the command (attempt {attempt + 1})")
-                press(sender, ["ret"], 0)
+                    def run_line(text, name):
+                        """Type one short line on the terminal and press Enter.
+
+                        Short on purpose: the longer the line, the more chances this
+                        machine has to drop a keystroke, and a dropped letter turns a
+                        command into "command not found" that looks like a missing
+                        program. The line is read back from the frame before Enter.
+                        """
+                        for attempt in range(2):
+                            click_at(sender, "0.4500,0.4200")
+                            time.sleep(10)
+                            for _ in range(40):
+                                press(sender, ["backspace"], 0.05)
+                            before = settings_shot(f"04-{name}-{attempt + 1}")
+                            type_line(sender, text)
+                            time.sleep(8)
+                            typed = settings_shot(f"05-{name}-{attempt + 1}")
+                            if pngcheck.changed_fraction_in(
+                                    str(before), str(typed), (0.330, 0.262, 0.760, 0.300)) > 0.01:
+                                print(f"settings: {name} is on the terminal's line")
+                                press(sender, ["ret"], 0)
+                                time.sleep(3)
+                                return True
+                            print(f"settings: {name} did not reach the terminal")
+                        return False
+
+                    run_line("export LANG=ar_SA.UTF-8", "locale")
+                    run_line("moalgebry-settings", "command")
                 time.sleep(60)
                 settings_shot("06-launched")
-                # The program is started in the background, so the shell is still
-                # there to be asked what it printed and whether the process is alive.
-                time.sleep(40)
-                settings_shot("06-process")
                 settings_shot("06-app-log")
                 # The window opens behind the terminal it was started from. The
                 # terminal is minimised, not closed: closing it would hang up the
