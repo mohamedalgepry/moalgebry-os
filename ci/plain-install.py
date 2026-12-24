@@ -503,8 +503,7 @@ try:
                             print(f"settings: {name} did not reach the terminal")
                         return False
 
-                    run_line("export LANG=ar_SA.UTF-8", "locale")
-                    run_line("moalgebry-settings", "command")
+                    run_line("LANG=ar_SA.UTF-8 moalgebry-settings", "command")
                 time.sleep(60)
                 settings_shot("06-launched")
                 settings_shot("06-app-log")
@@ -551,7 +550,13 @@ try:
             before = settings_shot(f"03-before-{name}")
             started_page = time.monotonic()
             click_at(sender, f"{fraction:.3f},0.0210")
-            took = time_until(frame_to, stage / f"03-probe-{name}", changed(before), 25)
+            # The content of a page is one card on a dark field, a few percent of the
+            # frame; the whole-frame comparison called five of the seven pages
+            # unchanged. The band the cards sit in is what is compared now.
+            took = time_until(
+                frame_to, stage / f"03-probe-{name}",
+                lambda path: pngcheck.changed_fraction_in(
+                    str(before), str(path), (0.33, 0.03, 0.70, 0.45)) > 0.004, 25)
             if took is None:
                 print(f"settings: the {name} page did not change from the one before it")
             else:
@@ -647,7 +652,10 @@ try:
         for name, fraction in tabs:
             before = settings_shot(f"19-before-page-{name}")
             click_at(sender, f"{fraction:.3f},0.0210")
-            took = time_until(frame_to, stage / f"20-probe-{name}", changed(before), 20)
+            took = time_until(
+                frame_to, stage / f"20-probe-{name}",
+                lambda path: pngcheck.changed_fraction_in(
+                    str(before), str(path), (0.33, 0.03, 0.70, 0.45)) > 0.004, 20)
             if took is not None:
                 timings[f"page {name} second pass"] = took
             settings_shot(f"20-page-{name}")
@@ -860,6 +868,9 @@ try:
         # pages, and each one waits on the frame rather than on a fixed sleep: this
         # session draws slowly, and a panel that opened twenty seconds after a click
         # was photographed as closed.
+        # The window is closed first: the first attempt at these frames had it on
+        # screen behind every one of them.
+        press(send, ["alt", "f4"], 8)
         desk = out / "settings"
         desk.mkdir(parents=True, exist_ok=True)
 
