@@ -18,7 +18,7 @@ apt install -y \
     gnome-disk-utility \
     deja-dup \
     gufw \
-    libfuse2 \
+    libfuse2t64 \
     cups \
     cups-filters \
     system-config-printer
@@ -29,7 +29,9 @@ judge "Install the desktop applications"
 # install step's own `apt-get install libfuse2` could not find the package on a
 # freshly installed machine without reaching the archive first; carrying it here
 # means the first AppImage a person installs works offline as well.
-if dpkg -s libfuse2 >/dev/null 2>&1; then
+# The real package on this base is libfuse2t64 (the time_t transition renamed it);
+# libfuse2 is only a name that resolves to it, so dpkg never knows it.
+if dpkg -s libfuse2t64 >/dev/null 2>&1 || dpkg -s libfuse2 >/dev/null 2>&1; then
     print_ok "libfuse2 is installed for AppImages."
 else
     print_error "libfuse2 is missing: installed AppImages would not run"

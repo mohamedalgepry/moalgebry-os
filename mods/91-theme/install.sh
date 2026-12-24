@@ -762,7 +762,7 @@ snapshot() {
         echo "registry: absent"
     fi
     echo "desktop entries: $(ls -1 /usr/share/applications 2>/dev/null | wc -l)"
-    echo "libfuse2: $(dpkg-query -W -f='${Status}' libfuse2 2>/dev/null || echo missing)"
+    echo "libfuse2: $(dpkg-query -W -f='${Status}' libfuse2t64 2>/dev/null || dpkg-query -W -f='${Status}' libfuse2 2>/dev/null || echo missing)"
 }
 last=""
 while :; do

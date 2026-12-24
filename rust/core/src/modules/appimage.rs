@@ -179,7 +179,12 @@ impl SettingModule for AppImages {
 
     fn read(&self, runner: &mut dyn Runner) -> Result<Value> {
         let installed = registry_text(runner, &self.registry);
-        let fuse = runner.run(&Step::new("dpkg", &["-s", "libfuse2"]))?;
+        // libfuse2t64 is the real package on this base; libfuse2 is only a name
+        // that resolves to it, and dpkg does not know that name.
+        let fuse = match runner.run(&Step::new("dpkg", &["-s", "libfuse2t64"])) {
+            Ok(out) if out.ok() => out,
+            _ => runner.run(&Step::new("dpkg", &["-s", "libfuse2"]))?,
+        };
         Ok(json!({
             "installed": installed,
             "libfuse2": fuse.ok(),
