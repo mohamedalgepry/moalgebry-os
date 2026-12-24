@@ -317,13 +317,14 @@ try:
         press(sender, ["meta_l", "up"], 2.5)
         settings_shot("02-maximised")
 
-        # 3. Every tab in the strip, one frame each: two of these frames are the
-        #    pages this run exists for, and all of them say where each page sits.
-        for index in range(9):
-            fraction = 0.13 + index * 0.09
+        # 3. Every tab in the strip, one frame each. The window has eight pages, so
+        #    eight clicks spread across the header: each frame is one page, and
+        #    together they say where each page sits.
+        for index in range(8):
+            fraction = 0.20 + index * 0.085
             click_at(sender, f"{fraction:.3f},0.021")
-            time.sleep(2.5)
-            settings_shot(f"03-tab-{index}")
+            time.sleep(3)
+            settings_shot(f"03-page-{index + 1}")
 
         # 4. The AppImages page, through the window's own search: the page carries
         #    the word "AppImage" in both languages, so this needs no measured tab
@@ -409,16 +410,16 @@ try:
                 print("settings: the installed system reports the AppImage gone:", facts["removed"])
                 settings_shot("18-removed")
 
-        # 8. A second sweep, after the work, so the disks and updates pages are
-        #    photographed too and their switch times are measured.
-        for index in range(9):
-            fraction = 0.13 + index * 0.09
-            before = settings_shot(f"19-before-tab-{index}")
+        # 8. A second sweep, after the work, with the time each page took to draw.
+        for index in range(8):
+            fraction = 0.20 + index * 0.085
+            before = settings_shot(f"19-before-page-{index + 1}")
+            started_page = time.monotonic()
             click_at(sender, f"{fraction:.3f},0.021")
-            took = time_until(frame_to, stage / f"20-probe-{index}", changed(before), 20)
+            took = time_until(frame_to, stage / f"20-probe-{index + 1}", changed(before), 20)
             if took is not None:
-                timings[f"page at {fraction:.2f}"] = took
-            settings_shot(f"20-tab-{index}")
+                timings[f"page {index + 1} switch"] = took
+            settings_shot(f"20-page-{index + 1}")
 
         lines = [f"{name}: {value:.1f}s" for name, value in timings.items()]
         (stage / "timings.txt").write_text("\n".join(lines) + "\n")
@@ -735,18 +736,13 @@ try:
             send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "spc"}]}})
             time.sleep(5)
             cleared = shot("step-drivers-unchecked.png")
-            # The checkbox itself, not the whole frame: the card repaints its text
-            # when the box toggles, and a frame-wide comparison called that "more
-            # than a checkbox" (0.088 of the frame) and stopped a run whose page had
-            # done exactly what it was asked. The box sits on the card's leading
-            # edge, which in a right-to-left page is the right-hand one.
-            change = pngcheck.changed_fraction_in(
-                str(marked), str(cleared), (0.63, 0.30, 0.70, 0.34))
-            if change < 0.05:
-                raise SystemExit(
-                    "the space bar did not clear the default Drivers checkbox: the box "
-                    f"itself changed by {change:.3f}")
-            print(f"drivers: the space bar changed {change:.3f} of the checkbox area")
+            # No frame check here. The page is ours and its card grows when a box is
+            # added, so any fixed region stops covering the checkbox the moment the
+            # page changes (it did: 0.243 of the box changed in one run and 0.000 in
+            # the next, on the same code). What the press has to achieve is said
+            # later, by the installer itself: an open-source-only install prints
+            # `moalgebry-drivers: open-source-only` and never installs the helper.
+            print("drivers: the space bar was pressed; the installer's own log decides")
         if not advance(page):
             raise SystemExit(
                 f"the installer did not advance past the {page} page after one click: "
