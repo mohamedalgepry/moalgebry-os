@@ -349,34 +349,27 @@ try:
         settings_shot("00-desktop")
         # 1. Open it the way a person does: the desktop's own launcher. The run
         #    dialog first, because it needs no menu search in either language.
-        # Three routes, and a frame after each one, because a launch that fails
-        # silently leaves nothing to look at: the app grid (Super, its name, Enter),
-        # the run dialog, and the panel's own menu button.
-        first = None
-        for route, launch in (
-            ("grid", lambda: (press(sender, ["meta_l"], 1.5), type_path(sender, "moalgebry"),
-                              time.sleep(2), press(sender, ["ret"], 0))),
-            ("run dialog", lambda: (press(sender, ["esc"], 1),
-                                    press(sender, ["alt", "f2"], 1.5),
-                                    type_path(sender, "moalgebry-settings"),
-                                    press(sender, ["ret"], 0))),
-            ("panel menu", lambda: (click_at(sender, "0.5000,0.9750"), time.sleep(3),
-                                    type_path(sender, "moalgebry"), time.sleep(2),
-                                    press(sender, ["ret"], 0))),
-            # Last, and the one that does not depend on a search provider answering:
-            # the menu lists a terminal, so the program is started by name in one.
-            ("terminal", lambda: (press(sender, ["meta_l"], 2),
-                                  click_at(sender, "0.5900,0.6990"), time.sleep(5),
-                                  type_path(sender, "moalgebry-settings"),
-                                  time.sleep(1), press(sender, ["ret"], 0))),
-        ):
-            launch()
-            settings_shot(f"01-launch-{route.replace(' ', '-')}")
-            first = time_until(frame_to, stage / "01-probe", light_window, 50)
-            if first is not None:
-                print(f"settings: the window appeared from the {route}")
-                break
-            print(f"settings: nothing appeared from the {route}")
+        # The overview's search, done properly: close whatever is open, open the
+        # overview, type the name once into an empty field, give the search time to
+        # answer, then Enter. The first version typed into whatever field was left
+        # open and the entry read "moalgebrymoalgebry-settings", so the search found
+        # nothing and the run blamed the launcher.
+        def search_and_enter(name, seconds=5):
+            press(sender, ["esc"], 1)
+            press(sender, ["esc"], 1)
+            press(sender, ["meta_l"], 3)
+            type_path(sender, name)
+            time.sleep(seconds)
+            settings_shot(f"01-search-{name.replace(' ', '-')}")
+            press(sender, ["ret"], 0)
+            return time_until(frame_to, stage / "01-probe", light_window, 50)
+
+        first = search_and_enter("moalgebry")
+        if first is None:
+            print("settings: nothing from the overview search for its name; trying 'settings'")
+            first = search_and_enter("settings")
+        if first is None:
+            print("settings: nothing from the overview search for 'settings'")
         if first is None:
             raise SystemExit(
                 "the settings window never appeared from the app grid, the run dialog "
