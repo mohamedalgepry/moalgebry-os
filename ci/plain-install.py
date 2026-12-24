@@ -804,6 +804,18 @@ try:
     advanced = False
     install_began = False
     for attempt in range(1, 4):
+        # The account page can already be behind us when this loop starts: the
+        # page is preseeded, so the press that left the Drivers page can land on
+        # its Next as well. Then the page on screen is the summary, and typing a
+        # password into it goes nowhere - which is what run 51537892405 did for
+        # three attempts while the summary sat there with its Install button
+        # unpressed.
+        frame_to(progress)
+        if not form_drawn(str(progress)):
+            print("page users: the account page is behind us; the summary is on screen")
+            if advance("summary") or 'Starting job "' in serial_text():
+                install_began = True
+                break
         fill_field(724, 296)
         fill_field(519, 296)
         if advance("users"):
