@@ -24,7 +24,7 @@ on:
       console:
         description: Start the program from the machine's serial console instead of the desktop
         type: choice
-        options: ["", yes]
+        options: ["", "yes"]
         default: ""
 permissions: {contents: read}
 jobs:
