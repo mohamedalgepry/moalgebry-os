@@ -196,6 +196,236 @@ try:
             {"type": "btn", "data": {"down": False, "button": "left"}},
         ]}})
 
+    def type_path(sender, text):
+        """Type a path: the letters, digits and punctuation a path is made of."""
+        names = {"/": "slash", ".": "dot", "-": "minus"}
+        for char in text:
+            if char == " ":
+                keys = ["spc"]
+            elif char.isdigit():
+                keys = [char]
+            elif char.isalpha():
+                keys = ["shift", char.lower()] if char.isupper() else [char.lower()]
+            elif char in names:
+                keys = [names[char]]
+            elif char == "_":
+                keys = ["shift", "minus"]
+            else:
+                continue
+            sender({"execute": "send-key",
+                    "arguments": {"keys": [{"type": "qcode", "data": key} for key in keys]}})
+            time.sleep(0.06)
+
+    def press(sender, keys, pause=1.0):
+        """One chord of keys, pressed together and released together."""
+        sender({"execute": "send-key",
+                "arguments": {"keys": [{"type": "qcode", "data": key} for key in keys]}})
+        if pause:
+            time.sleep(pause)
+
+    def time_until(frame_to, probe, predicate, seconds=60):
+        """Seconds until a frame satisfies a predicate, or None.
+
+        The number carries the resolution of the capture loop: each pass is a
+        screendump, so a time is only good to about half a second. It is reported
+        as measured, not as a promise.
+        """
+        started = time.monotonic()
+        while time.monotonic() - started < seconds:
+            frame_to(probe)
+            if predicate(probe):
+                return time.monotonic() - started
+            time.sleep(0.1)
+        return None
+
+    def latest_guest_state(serial_text):
+        """The newest AppImage state the installed system printed about itself."""
+        text = serial_text()
+        marker = "=== ci-appimage-state "
+        if marker not in text:
+            return ""
+        return text[text.rindex(marker):].split("=== end ci-appimage-state ===")[0]
+
+    def wait_for_guest_state(serial_text, wanted, seconds=240):
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            if wanted in latest_guest_state(serial_text):
+                return True
+            time.sleep(5)
+        return False
+
+    def wait_for_guest_state_without(serial_text, unwanted, seconds=180):
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            block = latest_guest_state(serial_text)
+            if block and unwanted not in block and "registry: []" in block:
+                return True
+            time.sleep(5)
+        return False
+
+    def capture_settings(sender, frame_to, serial_text, password):
+        """Photograph the settings window on the installed system, and install an AppImage.
+
+        The whole path a person takes, on the system the installer wrote rather
+        than in a live session: open the window, photograph the AppImage and the
+        disks pages, choose a real AppImage out of a real file chooser, read the
+        warning, let the daemon do the work, find the program in the menu, run it,
+        then take it off again and see the list empty.
+
+        What decides whether the install and the removal happened is the installed
+        system's own serial report, not the picture of a list: a page that redraws
+        itself is not the same as a file on the disk.
+        """
+        phase = (os.environ.get("MOALGEBRY_CI_SETTINGS_PHASE", "flow") or "flow").strip()
+        staged_name = os.environ.get("MOALGEBRY_CI_APPIMAGE_NAME", "qView-7.1-x86_64.AppImage")
+        staged = f"/usr/share/moalgebry/ci/{staged_name}"
+        stage = out / "settings"
+        stage.mkdir(parents=True, exist_ok=True)
+        timings = {}
+        facts = {"phase": phase, "staged": staged, "installed": False, "removed": False}
+
+        def settings_shot(name):
+            path = stage / f"{name}.png"
+            frame_to(path)
+            print(f"settings: {name}.png")
+            return path
+
+        def light_window(path):
+            # The window is the light area the desktop behind it is not.
+            return pngcheck.region_fraction(
+                path, (0.04, 0.04, 0.30, 0.40),
+                lambda r, g, b: min(r, g, b) > 210) > 0.5
+
+        def changed(before):
+            return lambda path: pngcheck.changed_fraction(before, path) > 0.05
+
+        settings_shot("00-desktop")
+        # 1. Open it the way a person does: the desktop's own launcher. The run
+        #    dialog first, because it needs no menu search in either language.
+        press(sender, ["alt", "f2"], 1.5)
+        type_path(sender, "moalgebry-settings")
+        press(sender, ["ret"], 0)
+        first = time_until(frame_to, stage / "01-probe", light_window, 90)
+        if first is None:
+            raise SystemExit("the settings window never appeared after the run dialog asked for it")
+        timings["window after the run dialog"] = first
+        print(f"settings: the window appeared after {first:.1f}s")
+        settings_shot("01-window")
+
+        # 2. Maximised, so every page's tab is in the header at once instead of
+        #    behind the switcher's scroll arrows.
+        press(sender, ["meta_l", "up"], 2.5)
+        settings_shot("02-maximised")
+
+        # 3. Every tab in the strip, one frame each: two of these frames are the
+        #    pages this run exists for, and all of them say where each page sits.
+        for index in range(9):
+            fraction = 0.13 + index * 0.09
+            click_at(sender, f"{fraction:.3f},0.021")
+            time.sleep(2.5)
+            settings_shot(f"03-tab-{index}")
+
+        # 4. The AppImages page, through the window's own search: the page carries
+        #    the word "AppImage" in both languages, so this needs no measured tab
+        #    position and no Arabic keyboard.
+        press(sender, ["ctrl", "f"], 1.5)
+        type_path(sender, "appimage")
+        time.sleep(2)
+        settings_shot("04-search")
+        before_page = settings_shot("05-before-page")
+        press(sender, ["ret"], 0)
+        opened = time_until(frame_to, stage / "06-probe", changed(before_page), 45)
+        if opened is not None:
+            timings["AppImages page"] = opened
+            print(f"settings: the AppImages page took {opened:.1f}s to draw")
+        page_frame = settings_shot("06-appimages")
+
+        # 5. The suggested action on that page is the only accent-coloured thing
+        #    in the window, which is how it is found without a measured coordinate.
+        button = pngcheck.colour_centroid(
+            page_frame,
+            lambda r, g, b: g > 140 and b > 150 and r < 130 and g - r > 60 and b - r > 60,
+            bounds=(0.0, 0.05, 1.0, 1.0), minimum=300)
+        if button is None:
+            print("settings: no accent-coloured button on the AppImages page")
+            facts["install_step"] = "no choose button"
+        else:
+            print(f"settings: the accent button is at {button[0]:.3f},{button[1]:.3f} ({button[2]} px)")
+            click_at(sender, f"{button[0]:.4f},{button[1]:.4f}")
+            time.sleep(4)
+            settings_shot("07-chooser")
+            press(sender, ["ctrl", "l"], 1.5)
+            type_path(sender, staged)
+            time.sleep(1)
+            press(sender, ["ret"], 2)
+            press(sender, ["ret"], 2)
+            settings_shot("08-warning")
+            # Cancel is the default answer on the warning, so Enter alone closes it
+            # saying no. Tab moves to Continue.
+            press(sender, ["tab"], 1)
+            press(sender, ["ret"], 4)
+            settings_shot("09-confirmed")
+            time.sleep(3)
+            settings_shot("10-polkit")
+            type_path(sender, password)
+            time.sleep(1)
+            press(sender, ["ret"], 3)
+            settings_shot("11-authorised")
+            facts["installed"] = wait_for_guest_state(serial_text, staged_name, 240)
+            print("settings: the installed system reports the AppImage:", facts["installed"])
+            settings_shot("12-installed")
+
+            # 6. The menu entry the install wrote, and the program behind it.
+            press(sender, ["meta_l"], 2)
+            type_path(sender, "qview")
+            time.sleep(3)
+            menu_before = settings_shot("13-menu")
+            press(sender, ["ret"], 0)
+            shown = time_until(frame_to, stage / "14-probe", changed(menu_before), 90)
+            if shown is not None:
+                timings["the installed AppImage's window"] = shown
+                print(f"settings: the installed program's window took {shown:.1f}s")
+            settings_shot("14-program")
+            press(sender, ["alt", "f4"], 2.5)
+
+            # 7. Off again, from the same page, and the disk has to agree.
+            before_remove = settings_shot("15-before-remove")
+            red = pngcheck.colour_centroid(
+                before_remove,
+                lambda r, g, b: r > 140 and g < 100 and b < 100 and r - g > 60,
+                bounds=(0.0, 0.05, 1.0, 1.0), minimum=200)
+            if red is None:
+                print("settings: no red Remove button on the page")
+                facts["remove_step"] = "no remove button"
+            else:
+                print(f"settings: the remove button is at {red[0]:.3f},{red[1]:.3f} ({red[2]} px)")
+                click_at(sender, f"{red[0]:.4f},{red[1]:.4f}")
+                time.sleep(3)
+                settings_shot("16-remove-warning")
+                press(sender, ["tab"], 1)
+                press(sender, ["ret"], 4)
+                settings_shot("17-remove-confirmed")
+                facts["removed"] = wait_for_guest_state_without(serial_text, staged_name, 180)
+                print("settings: the installed system reports the AppImage gone:", facts["removed"])
+                settings_shot("18-removed")
+
+        # 8. A second sweep, after the work, so the disks and updates pages are
+        #    photographed too and their switch times are measured.
+        for index in range(9):
+            fraction = 0.13 + index * 0.09
+            before = settings_shot(f"19-before-tab-{index}")
+            click_at(sender, f"{fraction:.3f},0.021")
+            took = time_until(frame_to, stage / f"20-probe-{index}", changed(before), 20)
+            if took is not None:
+                timings[f"page at {fraction:.2f}"] = took
+            settings_shot(f"20-tab-{index}")
+
+        lines = [f"{name}: {value:.1f}s" for name, value in timings.items()]
+        (stage / "timings.txt").write_text("\n".join(lines) + "\n")
+        print("settings timings:\n" + "\n".join(lines))
+        print("settings: the guest's newest AppImage state:\n" + latest_guest_state(serial_text))
+        return facts
+
     # With the summary page gone from the test flow, every remaining page puts its
     # forward button in the same place: Next, at 0.789 of the height. The grid of
     # candidate positions this replaced was actively harmful - it clicked Back and
@@ -959,6 +1189,18 @@ try:
         print("no boot report on the installed system: its unit did not run")
 
     print("Verified installation, disk boot and password login from guest reports")
+
+    # 5. The settings window on the system the installer wrote. This is the half a
+    #    live session cannot show: the program, its pages, and a real AppImage
+    #    installed and taken off again, with the disk's own report to agree.
+    if os.environ.get("MOALGEBRY_CI_SETTINGS", "0") == "1":
+        facts = capture_settings(send, frame_to, serial_text, password)
+        if facts["phase"] == "flow" and not (facts["installed"] and facts["removed"]):
+            raise SystemExit(
+                "the settings window was photographed but the AppImage install and removal "
+                "are not proven by the installed system's own report: "
+                f"installed={facts['installed']} removed={facts['removed']} "
+                f"staged={facts['staged']}")
 
     # Compare pristine overlays of the same installed disk on the same runner.
     # No package changes, no touches to the backing disk, and no persisted mask.
