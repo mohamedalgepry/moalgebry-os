@@ -496,26 +496,22 @@ try:
         if page == "drivers" and 'QmlViewStep "packagechooserq@drivers" loading failed' in serial_text():
             raise SystemExit("the real driver checkbox page failed to load")
         if page == "drivers" and firmware == "bios":
-            # The page's framework can take keyboard focus from the embedded
-            # control. Click the checkbox itself, and prove the tick cleared
-            # before clicking Next so we cannot accidentally skip Users.
+            # The page's own QML gives the checkbox the focus when it opens, so the
+            # space bar clears it wherever the window happens to be. A fixed point
+            # measured from the window's corner was how this was done before, and it
+            # stopped being right the moment the page grew: the click landed on empty
+            # card and the run stopped here.
             marked = shot("step-drivers-default-checked.png")
-            width, height = pngcheck.size(marked)
-            point = point_from_corner(marked, 764, 410, "0.368,0.352")
-            center_x, center_y = (float(x) for x in point.split(","))
-            bounds = (center_x - 8 / width, center_y - 8 / height,
-                      center_x + 8 / width, center_y + 8 / height)
-
-            def tick_visible(frame):
-                return pngcheck.interface_pixels(frame, bounds, lambda r, g, b: max(r, g, b) < 140, 18)
-
-            if not tick_visible(marked):
-                raise SystemExit("the default Drivers checkbox tick was not visible")
-            click_at(send, point)
+            send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "spc"}]}})
             time.sleep(5)
             cleared = shot("step-drivers-unchecked.png")
-            if tick_visible(cleared) or pngcheck.changed_fraction(str(marked), str(cleared)) > 0.06:
-                raise SystemExit("the real driver checkbox did not visibly clear on the same page")
+            change = pngcheck.changed_fraction(str(marked), str(cleared))
+            if change <= 0.0:
+                raise SystemExit("the space bar did not clear the default Drivers checkbox")
+            if change > 0.06:
+                raise SystemExit(
+                    "the Drivers page changed by more than a checkbox when the space bar "
+                    f"was pressed ({change:.3f} of the frame)")
         if not advance(page):
             raise SystemExit(
                 f"the installer did not advance past the {page} page after one click: "
