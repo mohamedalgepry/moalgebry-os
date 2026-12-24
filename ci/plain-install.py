@@ -363,6 +363,12 @@ try:
             ("panel menu", lambda: (click_at(sender, "0.5000,0.9750"), time.sleep(3),
                                     type_path(sender, "moalgebry"), time.sleep(2),
                                     press(sender, ["ret"], 0))),
+            # Last, and the one that does not depend on a search provider answering:
+            # the menu lists a terminal, so the program is started by name in one.
+            ("terminal", lambda: (press(sender, ["meta_l"], 2),
+                                  click_at(sender, "0.5900,0.6990"), time.sleep(5),
+                                  type_path(sender, "moalgebry-settings"),
+                                  time.sleep(1), press(sender, ["ret"], 0))),
         ):
             launch()
             settings_shot(f"01-launch-{route.replace(' ', '-')}")
