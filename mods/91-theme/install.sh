@@ -206,6 +206,33 @@ rm -f /etc/dconf/db/local.d/00-moalgebry
 # own theme with a different look selected.
 bash "$here/files/render-theme-dconf.sh" > /etc/dconf/db/local.d/91-moalgebry-theme
 
+# The terminal, in our colours, from the first launch. GNOME Terminal keeps its
+# profiles in dconf, so the profile is a system default: it applies to every user
+# and the person can still change it, which a locked key would not allow. JetBrains
+# Mono is in the image and carries the Latin half; Pango falls back to Cairo for
+# Arabic, which is the other font the image ships.
+cat > /etc/dconf/db/local.d/92-moalgebry-terminal <<'TERMINAL'
+[org/gnome/terminal/legacy]
+profiles:/default='9f1f5c1a-3f4b-4a7e-9c1d-7b2e6a0c5d31'
+profiles:/list=['9f1f5c1a-3f4b-4a7e-9c1d-7b2e6a0c5d31']
+
+[org/gnome/terminal/legacy/profiles:/:9f1f5c1a-3f4b-4a7e-9c1d-7b2e6a0c5d31]
+visible-name='Moalgebry'
+use-theme-colors=false
+background-color='#0E1A1F'
+foreground-color='#E8F4F6'
+bold-color='#E8F4F6'
+cursor-colors-set=true
+cursor-background-color='#12D8EE'
+cursor-foreground-color='#0E1A1F'
+highlight-colors-set=true
+highlight-background-color='#12D8EE'
+highlight-foreground-color='#0E1A1F'
+use-transparent-background=false
+font='JetBrains Mono 11'
+palette=['#0E1A1F','#E5484D','#3FBF8F','#E0B341','#3D8BE0','#A277D9','#12D8EE','#C9D6DA','#3C4A50','#FF6B6F','#5AD7A6','#F2C866','#6BA6F0','#BE9BE8','#5BE3F5','#E8F4F6']
+TERMINAL
+
 # dconf rejects a key file whole for one bad line, and the session then falls back
 # to GNOME's own defaults with nothing to say why. Compile the file here, before the
 # image is built, and stop with dconf's own words: they name the file and the line.
