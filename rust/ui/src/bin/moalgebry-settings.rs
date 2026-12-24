@@ -773,6 +773,7 @@ fn updates_page() -> adw::PreferencesPage {
         let install = install.clone();
         move || match updates_state() {
             Ok((count, packages, possible, filesystem)) => {
+                install.set_visible(true);
                 if count == 0 {
                     status.set_title(tr("Everything is up to date", "كله محدَّث"));
                     status.set_subtitle(tr(
@@ -815,7 +816,11 @@ fn updates_page() -> adw::PreferencesPage {
             Err(reason) => {
                 status.set_title(tr("Could not read the updates", "مش قادر يقرأ التحديثات"));
                 status.set_subtitle(&reason);
+                // Nothing can be installed from a list that was never read. A dimmed
+                // button still reads as a button to press, so it is not on the page
+                // at all until the list has been read.
                 install.set_sensitive(false);
+                install.set_visible(false);
             }
         }
     };
@@ -1164,19 +1169,26 @@ fn disks_state() -> Result<Vec<serde_json::Value>, String> {
         .unwrap_or_default()
         .into_iter()
         .filter(|device| {
-            // A disk with no filesystem is a place to put one, not something to
-            // mount, and listing it next to the usable ones invites the wrong click.
+            // Every disk and partition is listed. A person looking for the disk
+            // they just plugged in needs to see it whether or not it already has a
+            // filesystem, and a page that hides it looks like it missed a disk.
+            // The ones without a filesystem go in their own group further down.
             let kind = device["kind"].as_str().unwrap_or("");
-            let filesystem = device["filesystem"].as_str().unwrap_or("");
-            (kind == "part" || kind == "disk") && !filesystem.is_empty()
+            kind == "part" || kind == "disk"
         })
         .collect())
 }
 
-fn fill_disks_group(group: &adw::PreferencesGroup, page: &adw::PreferencesPage) {
+fn fill_disks_group(
+    group: &adw::PreferencesGroup,
+    spare: &adw::PreferencesGroup,
+    page: &adw::PreferencesPage,
+) {
     clear_group(group);
+    clear_group(spare);
     match disks_state() {
         Ok(devices) if devices.is_empty() => {
+            spare.set_visible(false);
             group.add(
                 &adw::ActionRow::builder()
                     .title(tr("Nothing to mount", "مفيش حاجة تتحمّل"))
@@ -1188,6 +1200,7 @@ fn fill_disks_group(group: &adw::PreferencesGroup, page: &adw::PreferencesPage) 
             );
         }
         Ok(devices) => {
+            let mut without_a_filesystem = 0;
             for device in devices {
                 let path = device["device"].as_str().unwrap_or("").to_string();
                 let mounted = device["mounted"].as_bool().unwrap_or(false);
@@ -1201,6 +1214,24 @@ fn fill_disks_group(group: &adw::PreferencesGroup, page: &adw::PreferencesPage) 
                 } else {
                     format!("{label} — {path}")
                 };
+                if filesystem.is_empty() {
+                    // It is on the page, so a person can see the disk is there, and
+                    // it carries no button, because there is nothing to mount yet.
+                    let row = adw::ActionRow::builder()
+                        .title(title.as_str())
+                        .subtitle(
+                            format!(
+                                "{} · {}",
+                                human_size(size),
+                                tr("no filesystem yet", "مفيش نظام ملفات")
+                            )
+                            .as_str(),
+                        )
+                        .build();
+                    spare.add(&row);
+                    without_a_filesystem += 1;
+                    continue;
+                }
                 let where_it_is = if mounted {
                     match device["free"].as_u64() {
                         Some(free) => format!(
@@ -1226,11 +1257,13 @@ fn fill_disks_group(group: &adw::PreferencesGroup, page: &adw::PreferencesPage) 
                 action.set_valign(gtk::Align::Center);
                 let page_for_button = page.clone();
                 let group_for_button = group.clone();
+                let spare_for_button = spare.clone();
                 let path_for_button = path.clone();
                 let verb = if mounted { "unmount" } else { "mount" };
                 action.connect_clicked(move |_| {
                     let args = serde_json::json!({ "device": path_for_button }).to_string();
                     let group_after = group_for_button.clone();
+                    let spare_after = spare_for_button.clone();
                     let page_after = page_for_button.clone();
                     confirm_and_apply(
                         &page_for_button,
@@ -1242,14 +1275,16 @@ fn fill_disks_group(group: &adw::PreferencesGroup, page: &adw::PreferencesPage) 
                         "disks",
                         verb,
                         &args,
-                        move || fill_disks_group(&group_after, &page_after),
+                        move || fill_disks_group(&group_after, &spare_after, &page_after),
                     );
                 });
                 row.add_suffix(&action);
                 group.add(&row);
             }
+            spare.set_visible(without_a_filesystem > 0);
         }
         Err(reason) => {
+            spare.set_visible(false);
             group.add(
                 &adw::ActionRow::builder()
                     .title(tr("Could not read the disks", "مش قادر يقرأ الأقراص"))
@@ -1273,7 +1308,17 @@ fn disks_page() -> adw::PreferencesPage {
         ))
         .build();
     page.add(&group);
-    fill_disks_group(&group, &page);
+    // A disk with no filesystem cannot be mounted, so it is shown on its own,
+    // without a button, rather than mixed in with the ones that can be.
+    let spare = adw::PreferencesGroup::builder()
+        .title(tr("No filesystem yet", "مفيش نظام ملفات"))
+        .description(tr(
+            "These are on the machine and hold nothing yet, so there is nothing to mount.",
+            "الأقراص دي موجودة على الجهاز ومفيهاش حاجة لسه، فمفيش حاجة تتحمّل.",
+        ))
+        .build();
+    page.add(&spare);
+    fill_disks_group(&group, &spare, &page);
     page
 }
 
