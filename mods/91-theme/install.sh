@@ -133,6 +133,29 @@ if command -v glib-compile-schemas >/dev/null 2>&1; then
     glib-compile-schemas /usr/share/glib-2.0/schemas || true
 fi
 
+# And it is read back, because "compiled" and "compiled with our override in it"
+# are two different states and only the second one ships our colour. One image
+# went out with Ubuntu's orange accent while the override sat on disk: the
+# switches, the selection bar and the buttons in our own window all took the
+# default, and nothing in the build said a word.
+override=/usr/share/glib-2.0/schemas/99_moalgebry.gschema.override
+compiled=/usr/share/glib-2.0/schemas/gschemas.compiled
+if [ -f "$override" ] && [ -f "$compiled" ] && [ "$compiled" -ot "$override" ]; then
+    print_error "gschemas.compiled is older than the accent override: the image would ship the wrong accent"
+    exit 1
+fi
+if command -v gsettings >/dev/null 2>&1; then
+    accent="$(GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface accent-color 2>/dev/null || echo '?')"
+    print_ok "accent colour in the compiled schemas: $accent"
+    case "$accent" in
+        *teal*) ;;
+        *)
+            print_error "the compiled schemas do not say teal for accent-color: $accent"
+            exit 1
+            ;;
+    esac
+fi
+
 print_ok "Installing the small-size emblem and the calendar launcher..."
 here_files="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/files"
 install -m 0644 "$here_files/moalgebry-emblem-small.svg" /usr/share/pixmaps/moalgebry-emblem-small.svg
