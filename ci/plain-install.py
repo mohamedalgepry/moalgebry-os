@@ -355,8 +355,10 @@ try:
         # the width and 0.699 of the height in this image's menu; the frame after the
         # click says whether that is still true.
         first = None
-        press(sender, ["esc"], 1)
-        press(sender, ["meta_l"], 3)
+        # No Escape first: the menu opens on a plain Super press (that is how the
+        # run that photographed the menu got there), and an Escape before it left the
+        # next press toggling the overview open and closed again.
+        press(sender, ["meta_l"], 4)
         settings_shot("01-menu")
         click_at(sender, "0.5900,0.6990")
         time.sleep(6)
@@ -369,14 +371,12 @@ try:
         press(sender, ["ret"], 0)
         first = time_until(frame_to, stage / "03-probe", light_window, 60)
         if first is None:
-            # Second try: the same name from the overview's search, in case the
-            # terminal entry has moved and the click landed on something else.
-            print("settings: nothing from the terminal; trying the overview search")
+            # Second try: the run dialog, which needs no menu and no search.
+            print("settings: nothing from the terminal; trying the run dialog")
             press(sender, ["esc"], 1)
-            press(sender, ["meta_l"], 3)
-            type_path(sender, "moalgebry")
-            time.sleep(5)
-            settings_shot("04-search")
+            press(sender, ["alt", "f2"], 2)
+            settings_shot("04-run-dialog")
+            type_path(sender, "moalgebry-settings")
             press(sender, ["ret"], 0)
             first = time_until(frame_to, stage / "05-probe", light_window, 60)
         if first is None:
