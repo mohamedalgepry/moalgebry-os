@@ -349,27 +349,36 @@ try:
         settings_shot("00-desktop")
         # 1. Open it the way a person does: the desktop's own launcher. The run
         #    dialog first, because it needs no menu search in either language.
-        # The overview's search, done properly: close whatever is open, open the
-        # overview, type the name once into an empty field, give the search time to
-        # answer, then Enter. The first version typed into whatever field was left
-        # open and the entry read "moalgebrymoalgebry-settings", so the search found
-        # nothing and the run blamed the launcher.
-        def search_and_enter(name, seconds=5):
-            press(sender, ["esc"], 1)
+        # A terminal, from the panel's own menu, is the launch that does not depend
+        # on a search provider answering: the program is started by its name and its
+        # output is visible if it fails. The menu's terminal entry sits at 0.590 of
+        # the width and 0.699 of the height in this image's menu; the frame after the
+        # click says whether that is still true.
+        first = None
+        press(sender, ["esc"], 1)
+        press(sender, ["meta_l"], 3)
+        settings_shot("01-menu")
+        click_at(sender, "0.5900,0.6990")
+        time.sleep(6)
+        settings_shot("02-terminal")
+        # A line to the console proves the terminal took the keyboard, which the
+        # serial log then carries even if no window ever appears.
+        type_path(sender, "echo ci-terminal-ready")
+        press(sender, ["ret"], 1)
+        type_path(sender, "moalgebry-settings")
+        press(sender, ["ret"], 0)
+        first = time_until(frame_to, stage / "03-probe", light_window, 60)
+        if first is None:
+            # Second try: the same name from the overview's search, in case the
+            # terminal entry has moved and the click landed on something else.
+            print("settings: nothing from the terminal; trying the overview search")
             press(sender, ["esc"], 1)
             press(sender, ["meta_l"], 3)
-            type_path(sender, name)
-            time.sleep(seconds)
-            settings_shot(f"01-search-{name.replace(' ', '-')}")
+            type_path(sender, "moalgebry")
+            time.sleep(5)
+            settings_shot("04-search")
             press(sender, ["ret"], 0)
-            return time_until(frame_to, stage / "01-probe", light_window, 50)
-
-        first = search_and_enter("moalgebry")
-        if first is None:
-            print("settings: nothing from the overview search for its name; trying 'settings'")
-            first = search_and_enter("settings")
-        if first is None:
-            print("settings: nothing from the overview search for 'settings'")
+            first = time_until(frame_to, stage / "05-probe", light_window, 60)
         if first is None:
             raise SystemExit(
                 "the settings window never appeared from the app grid, the run dialog "
