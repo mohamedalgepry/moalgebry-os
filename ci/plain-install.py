@@ -491,7 +491,7 @@ try:
                         # start the program with its output kept, give it half a minute,
                         # then print what it wrote and whether it owns a name on the
                         # session bus, which a GTK program only does once it is running.
-                        type_line(sender, "moalgebry-settings >/tmp/app.log 2>&1 & sleep 30; cat /tmp/app.log; busctl --user list | grep -i moalgebry")
+                        type_line(sender, "LANG=ar_SA.UTF-8 moalgebry-settings >/tmp/app.log 2>&1 & sleep 30; cat /tmp/app.log")
                         time.sleep(8)
                         typed = settings_shot(f"05-command-{attempt + 1}")
                         if pngcheck.changed_fraction_in(
@@ -537,11 +537,26 @@ try:
         # 3. Every tab in the strip, one frame each. The window has eight pages, so
         #    eight clicks spread across the header: each frame is one page, and
         #    together they say where each page sits.
-        for index in range(8):
-            fraction = 0.20 + index * 0.085
-            click_at(sender, f"{fraction:.3f},0.021")
-            time.sleep(3)
-            settings_shot(f"03-page-{index + 1}")
+        # The tabs, measured on the frame of the run that first opened this window:
+        # 0.275 of the width for Appearance, then about 0.08 apart along the strip at
+        # 0.021 of the height. The first version spread eight clicks from 0.20 in even
+        # steps and photographed the Appearance page eight times.
+        # There are seven: a machine with no battery has no battery page, and the
+        # program builds that page only when one is there.
+        tabs = [("appearance", 0.275), ("memory", 0.389), ("services", 0.480),
+                ("updates", 0.556), ("appimage", 0.633), ("disks", 0.702),
+                ("space", 0.773)]
+        for name, fraction in tabs:
+            before = settings_shot(f"03-before-{name}")
+            started_page = time.monotonic()
+            click_at(sender, f"{fraction:.3f},0.0210")
+            took = time_until(frame_to, stage / f"03-probe-{name}", changed(before), 25)
+            if took is None:
+                print(f"settings: the {name} page did not change from the one before it")
+            else:
+                timings[f"page {name}"] = took
+                print(f"settings: the {name} page drew in {took:.1f}s")
+            settings_shot(f"03-page-{name}")
 
         # 4. The AppImages page, through the window's own search: the page carries
         #    the word "AppImage" in both languages, so this needs no measured tab
@@ -628,15 +643,13 @@ try:
                 settings_shot("18-removed")
 
         # 8. A second sweep, after the work, with the time each page took to draw.
-        for index in range(8):
-            fraction = 0.20 + index * 0.085
-            before = settings_shot(f"19-before-page-{index + 1}")
-            started_page = time.monotonic()
-            click_at(sender, f"{fraction:.3f},0.021")
-            took = time_until(frame_to, stage / f"20-probe-{index + 1}", changed(before), 20)
+        for name, fraction in tabs:
+            before = settings_shot(f"19-before-page-{name}")
+            click_at(sender, f"{fraction:.3f},0.0210")
+            took = time_until(frame_to, stage / f"20-probe-{name}", changed(before), 20)
             if took is not None:
-                timings[f"page {index + 1} switch"] = took
-            settings_shot(f"20-page-{index + 1}")
+                timings[f"page {name} second pass"] = took
+            settings_shot(f"20-page-{name}")
 
         lines = [f"{name}: {value:.1f}s" for name, value in timings.items()]
         (stage / "timings.txt").write_text("\n".join(lines) + "\n")
