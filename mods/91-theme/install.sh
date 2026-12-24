@@ -743,3 +743,65 @@ if grep -qs '^MOALGEBRY_CI_SHOWCASE=1$' /root/moalgebry-ci.env; then
     install -m 0644 /dev/null /etc/moalgebry-showcase
 fi
 judge "Add the session report"
+
+# The settings run installs a real AppImage and takes it off again, and what
+# decides whether that happened is the installed disk, not a page that redrew
+# itself. This prints the disk's own answer whenever it changes, so the run's log
+# carries the before and the after. It is staged only when the builder asks for
+# the settings run, so a shipped image never carries it.
+if grep -qs '^MOALGEBRY_CI_SETTINGS=1$' /root/moalgebry-ci.env; then
+    cat > /usr/local/bin/moalgebry-ci-appimage-state <<'STATE'
+#!/bin/sh
+# What is installed as an AppImage, as the disk sees it. Printed on change only,
+# so the console reads as a history rather than as noise.
+snapshot() {
+    echo "dirs: $(ls -1 /opt/appimages 2>/dev/null | tr '\n' ' ')"
+    if [ -f /var/lib/moalgebry-settings/appimages.json ]; then
+        echo "registry: $(tr -d '\n' < /var/lib/moalgebry-settings/appimages.json)"
+    else
+        echo "registry: absent"
+    fi
+    echo "desktop entries: $(ls -1 /usr/share/applications 2>/dev/null | wc -l)"
+    echo "libfuse2: $(dpkg-query -W -f='${Status}' libfuse2 2>/dev/null || echo missing)"
+}
+last=""
+while :; do
+    current=$(snapshot)
+    if [ "$current" != "$last" ]; then
+        echo "=== ci-appimage-state $(date -u +%H:%M:%SZ) ==="
+        printf '%s\n' "$current"
+        echo "=== end ci-appimage-state ==="
+        last="$current"
+    fi
+    sleep 5
+done
+STATE
+    chmod 0755 /usr/local/bin/moalgebry-ci-appimage-state
+    cat > /etc/systemd/system/moalgebry-ci-appimage-state.service <<'UNIT'
+[Unit]
+Description=Moalgebry CI AppImage state
+After=multi-user.target
+Wants=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/moalgebry-ci-appimage-state
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+    install -d /etc/systemd/system/multi-user.target.wants
+    ln -sf /etc/systemd/system/moalgebry-ci-appimage-state.service \
+        /etc/systemd/system/multi-user.target.wants/moalgebry-ci-appimage-state.service
+    if [[ ! -L /etc/systemd/system/multi-user.target.wants/moalgebry-ci-appimage-state.service ]]; then
+        print_error "the CI AppImage state report is not enabled"
+        exit 1
+    fi
+    print_ok "enabled the CI AppImage state report for the installed system"
+else
+    rm -f /etc/systemd/system/moalgebry-ci-appimage-state.service \
+        /usr/local/bin/moalgebry-ci-appimage-state
+fi
+judge "Add the AppImage state report"
