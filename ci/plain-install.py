@@ -642,10 +642,14 @@ try:
 
         # 5. The suggested action on that page is the only accent-coloured thing
         #    in the window, which is how it is found without a measured coordinate.
+        # The accent colour is whatever the theme's accent is: teal under the default
+        # look, orange under the Windows-like one this image ships. A test for teal
+        # found nothing on a page that had the button, and the run reported "no
+        # accent-coloured button" over a frame showing one.
         button = None if pages_only else pngcheck.colour_centroid(
             page_frame,
-            lambda r, g, b: g > 140 and b > 150 and r < 130 and g - r > 60 and b - r > 60,
-            bounds=(0.0, 0.05, 1.0, 1.0), minimum=300)
+            lambda r, g, b: max(r, g, b) - min(r, g, b) > 70 and max(r, g, b) > 120,
+            bounds=(0.0, 0.12, 1.0, 0.60), minimum=300)
         if button is None:
             print("settings: no accent-coloured button on the AppImages page")
             facts["install_step"] = "no choose button"
