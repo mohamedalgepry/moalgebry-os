@@ -377,12 +377,28 @@ try:
             click_at(sender, "0.5000,0.3000")
             time.sleep(5)
         if overview:
-            settings_shot("03-overview")
-            press(sender, ["ctrl", "a"], 0.5)
-            press(sender, ["backspace"], 0.5)
-            type_path(sender, "moalgebry")
-            time.sleep(6)
-            settings_shot("04-typed")
+            empty = settings_shot("03-overview")
+            # No Ctrl+A here. The frame after a Ctrl+A and a Backspace showed the
+            # field empty and still empty after nine letters were typed: the Ctrl
+            # chord was left down, so every letter went out as Ctrl+letter and
+            # reached nothing. Plain Backspaces clear a leftover line just as well.
+            for attempt in range(2):
+                for _ in range(12):
+                    press(sender, ["backspace"], 0.05)
+                type_path(sender, "moalgebry")
+                time.sleep(8)
+                typed = settings_shot("04-typed")
+                # Only the search field is compared: nine letters are a fifth of
+                # that box and a hundredth of the frame, so the whole frame cannot
+                # tell text from no text.
+                if pngcheck.changed_fraction_in(
+                        str(empty), str(typed), (0.41, 0.012, 0.61, 0.042)) > 0.02:
+                    print(f"settings: the name is in the search field (attempt {attempt + 1})")
+                    break
+                print(f"settings: the search field is still empty after attempt {attempt + 1}")
+                press(sender, ["esc"], 3)
+                press(sender, ["meta_l"], 0)
+                time.sleep(8)
             press(sender, ["ret"], 0)
             first = time_until(frame_to, stage / "05-probe", light_window, 150)
         if first is None:
