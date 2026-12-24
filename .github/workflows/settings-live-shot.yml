@@ -33,7 +33,8 @@ jobs:
       MOALGEBRY_CI_SETTINGS_PHASE: pages
       MOALGEBRY_CI_LANGUAGE: ${{ inputs.language }}
       MOALGEBRY_CI_RESOLUTION: ${{ inputs.resolution }}
-      MOALGEBRY_CI_FIRMWARE: uefi
+      # BIOS: the live session boots the same way and needs no OVMF on the runner.
+      MOALGEBRY_CI_FIRMWARE: bios
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -60,7 +61,7 @@ jobs:
           set -uo pipefail
           python3 -m py_compile ci/*.py
           python3 ci/preflight.py
-          python3 ci/plain-install.py "$ISO_PATH" test-results/settings-live || echo "the capture exited $?"
+          python3 ci/plain-install.py "$ISO_PATH" test-results/settings-live
       - uses: actions/upload-artifact@v4
         if: always()
         with:
