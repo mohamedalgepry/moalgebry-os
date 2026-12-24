@@ -398,64 +398,44 @@ try:
             else:
                 print("settings: no window from the console; falling back to the desktop")
         if first is None:
+            # The launcher's own Terminal entry. The frame of the last run shows the
+            # launcher open with the name in its search field and the results sitting
+            # on "Searching", so the search never answers; the Terminal entry is a
+            # fixed row of that same menu and gives a real shell on the machine,
+            # which is what the serial console was meant to give and does not.
             click_at(sender, "0.5000,0.3000")
-            time.sleep(15)
+            time.sleep(12)
             baseline = settings_shot("01-desktop")
 
-            def in_overview(path):
+            def launcher_up(path):
                 return pngcheck.changed_fraction(str(baseline), str(path)) > 0.04
 
-            overview = None
+            up = None
             for attempt in range(3):
                 press(sender, ["meta_l"], 0)
                 time.sleep(20)
-                shot = settings_shot(f"02-overview-{attempt + 1}")
-                if in_overview(shot):
-                    overview = shot
-                    print(f"settings: the overview is up on attempt {attempt + 1}")
+                shot = settings_shot(f"02-launcher-{attempt + 1}")
+                if launcher_up(shot):
+                    up = shot
+                    print(f"settings: the launcher is up on attempt {attempt + 1}")
                     break
-                print(f"settings: the overview is not up on attempt {attempt + 1}")
-
-            if overview is not None:
-                time.sleep(10)
-                empty = settings_shot("03-overview")
-                typed = None
-                for attempt in range(2):
-                    # Plain Backspaces, no Ctrl chord: a Ctrl+A left the Ctrl key down
-                    # and every letter after it went out as Ctrl+letter.
-                    for _ in range(12):
-                        press(sender, ["backspace"], 0.05)
-                    time.sleep(4)
-                    type_path(sender, "moalgebry")
-                    time.sleep(15)
-                    typed = settings_shot("04-typed")
-                    # Nine letters are a fifth of the search box and a hundredth of the
-                    # frame, so the box is compared, and only while the launcher is still
-                    # the thing on screen. The box is the launcher's own field, which the
-                    # frame of the last run puts at 0.34 to 0.55 of the width and 0.39 to
-                    # 0.42 of the height; the first version of this check looked at the
-                    # top of the screen and called a field holding "moalgebry" empty.
-                    if in_overview(typed) and pngcheck.changed_fraction_in(
-                            str(empty), str(typed), (0.350, 0.385, 0.545, 0.422)) > 0.02:
-                        print(f"settings: the name is in the search field (attempt {attempt + 1})")
-                        break
-                    print(f"settings: the name did not reach the search field "
-                          f"(attempt {attempt + 1}, overview {'up' if in_overview(typed) else 'gone'})")
-                press(sender, ["ret"], 0)
-                first = time_until(frame_to, stage / "05-probe", light_window, 180)
-            if first is None:
-                # The run dialog is the other field the shell gives the keyboard without
-                # a search provider answering. It needs the same patience.
-                print("settings: nothing from the overview search; trying the run dialog")
-                press(sender, ["esc"], 6)
-                press(sender, ["alt", "f2"], 0)
-                time.sleep(20)
-                settings_shot("06-run-dialog")
+                print(f"settings: the launcher is not up on attempt {attempt + 1}")
+            if up is not None:
+                # The Terminal row of the launcher, measured on the frame of the last
+                # run: 0.591 of the width, 0.694 of the height.
+                click_at(sender, "0.5910,0.6940")
+                time.sleep(25)
+                term = settings_shot("03-terminal")
+                print(f"settings: the terminal {'opened' if pngcheck.changed_fraction(str(up), str(term)) > 0.05 else 'did not open'}")
                 type_path(sender, "moalgebry-settings")
-                time.sleep(15)
-                settings_shot("07-run-typed")
+                time.sleep(4)
+                settings_shot("04-command")
                 press(sender, ["ret"], 0)
-                first = time_until(frame_to, stage / "08-probe", light_window, 180)
+                first = time_until(frame_to, stage / "05-probe", light_window, 150)
+                if first is None:
+                    # Whatever the program printed is on that terminal, so it is
+                    # photographed rather than guessed at.
+                    settings_shot("06-terminal-output")
         if first is None:
             raise SystemExit(
                 "the settings window never appeared from the app grid, the run dialog "
@@ -745,7 +725,7 @@ try:
             print("console: " + (f"connected to {serial_socket}" if sock else
                                  f"no console socket at {serial_socket!r}"))
             if sock is not None:
-                console_wait(serial_text, "login:", 300)
+                console_wait(serial_text, "login:", 60)
                 console_write(sock, "live\n")
                 time.sleep(5)
                 console_write(sock, "\n")
