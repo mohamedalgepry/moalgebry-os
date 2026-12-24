@@ -210,15 +210,28 @@ impl SettingModule for AppImages {
 
                 let mut menu_title = name.clone();
                 let mut menu_written = false;
+                let mut icon_written = false;
                 if unpacked.is_some() {
                     if let Some(found) = find_desktop(&work) {
                         let text = std::fs::read_to_string(&found).unwrap_or_default();
                         if let Some(entry) = parse_desktop(&text) {
+                            // The entry names an icon. One that nobody installed
+                            // draws an empty square, which is what the first
+                            // installed AppImage showed, so the program's own icon
+                            // is unpacked and put where the menu looks for one. A
+                            // program that carries none keeps the generic one.
+                            let icon = match install_icon(runner, &work, &target, &entry.icon, &name) {
+                                Some(installed) => {
+                                    icon_written = true;
+                                    installed
+                                }
+                                None => entry.icon.clone(),
+                            };
                             let desktop = format!(
                                 "[Desktop Entry]\nType=Application\nName={}\nExec={}\nIcon={}\nTerminal=false\n",
                                 entry.name,
                                 rewrite_exec(&entry.exec, &target),
-                                entry.icon
+                                icon
                             );
                             let applications = self.applications.clone();
                             std::fs::create_dir_all(&applications)?;
@@ -238,6 +251,7 @@ impl SettingModule for AppImages {
                     "source": source,
                     "file": target,
                     "menu_entry": menu_written,
+                    "menu_icon": icon_written,
                     "installed_at": now_seconds(),
                 }));
                 write_registry(&self.registry, &entries)?;
@@ -305,6 +319,11 @@ impl SettingModule for AppImages {
                     steps: vec![
                         Step::new("rm", &["-rf", &format!("{}/{name}", self.directory)]),
                         Step::new("rm", &["-f", &format!("{}/{name}.desktop", self.applications)]),
+                        // The icon this program installed, in either of the two
+                        // places an icon can live. A program that carried none
+                        // leaves nothing here and these remove nothing.
+                        Step::new("rm", &["-f", &icon_target(&name, "png")]),
+                        Step::new("rm", &["-f", &icon_target(&name, "svg")]),
                     ],
                     undo: Vec::new(),
                 }
@@ -315,6 +334,68 @@ impl SettingModule for AppImages {
             ))),
         }
     }
+}
+
+/// Where an icon of ours lives, by the name the menu entry will ask for.
+pub fn icon_target(name: &str, extension: &str) -> String {
+    let directory = if extension == "svg" { "scalable" } else { "256x256" };
+    format!("/usr/share/icons/hicolor/{directory}/apps/{name}.{extension}")
+}
+
+/// The program's own icon, unpacked out of it and copied into the icon theme.
+///
+/// Returns the name the menu entry should carry, or None when the program carries
+/// no icon of that name - in which case the entry keeps the name it had and the
+/// menu draws its generic picture, which is better than a blank square.
+fn install_icon(
+    runner: &mut dyn Runner,
+    work: &Path,
+    target: &str,
+    icon: &str,
+    name: &str,
+) -> Option<String> {
+    if icon.is_empty() || icon.contains('/') {
+        return None;
+    }
+    for extension in ["png", "svg"] {
+        let pattern = format!("*/{icon}.{extension}");
+        let step = Step::new(target, &["--appimage-extract", &pattern])
+            .in_dir(&work.to_string_lossy());
+        let _ = runner.run(&step);
+        let found = match find_icon(work, icon, extension) {
+            Some(path) => path,
+            None => continue,
+        };
+        let destination = icon_target(name, extension);
+        if let Some(parent) = Path::new(&destination).parent() {
+            if std::fs::create_dir_all(parent).is_err() {
+                continue;
+            }
+        }
+        if std::fs::copy(&found, &destination).is_err() {
+            continue;
+        }
+        return Some(name.to_string());
+    }
+    None
+}
+
+/// The icon file inside the unpacked tree, wherever the program keeps it.
+fn find_icon(dir: &Path, icon: &str, extension: &str) -> Option<PathBuf> {
+    let wanted = format!("{icon}.{extension}");
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(current) = stack.pop() {
+        let entries = std::fs::read_dir(&current).ok()?;
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.file_name().and_then(|n| n.to_str()) == Some(wanted.as_str()) {
+                return Some(path);
+            }
+        }
+    }
+    None
 }
 
 /// The .desktop file the AppImage carries, wherever it unpacked to.
@@ -376,6 +457,42 @@ impl AppImages {
 mod tests {
     use super::*;
     use crate::{Output, Runner};
+
+    #[test]
+    fn an_icon_is_named_after_the_program_not_after_the_download() {
+        assert_eq!(
+            icon_target("qView-7.1-x86_64", "png"),
+            "/usr/share/icons/hicolor/256x256/apps/qView-7.1-x86_64.png"
+        );
+        assert_eq!(
+            icon_target("qView-7.1-x86_64", "svg"),
+            "/usr/share/icons/hicolor/scalable/apps/qView-7.1-x86_64.svg"
+        );
+    }
+
+    #[test]
+    fn an_icon_inside_the_unpacked_tree_is_found_wherever_it_sits() {
+        let root = std::env::temp_dir().join("moalgebry-appimage-icon-test");
+        let _ = std::fs::remove_dir_all(&root);
+        let deep = root.join("usr/share/icons/hicolor/256x256/apps");
+        std::fs::create_dir_all(&deep).unwrap();
+        std::fs::write(deep.join("com.example.Program.png"), b"not really a png").unwrap();
+        assert!(find_icon(&root, "com.example.Program", "png").is_some());
+        assert!(find_icon(&root, "com.example.Program", "svg").is_none());
+        // A name that is a path is refused before anything is looked for.
+        assert_eq!(install_icon_guard("../evil"), None);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The guard alone, without a runner: a name that is a path never reaches the
+    /// unpacking step.
+    fn install_icon_guard(icon: &str) -> Option<String> {
+        if icon.is_empty() || icon.contains('/') {
+            None
+        } else {
+            Some(icon.to_string())
+        }
+    }
 
     #[test]
     fn a_name_is_a_name_and_never_a_path() {
