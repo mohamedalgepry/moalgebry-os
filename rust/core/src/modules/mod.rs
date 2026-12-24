@@ -10,6 +10,7 @@
 //! always something that works.
 
 pub mod appimage;
+pub mod disks;
 pub mod services;
 pub mod updates;
 
@@ -21,6 +22,7 @@ pub fn registry() -> Vec<Box<dyn SettingModule>> {
         Box::new(services::Services),
         Box::new(updates::Updates),
         Box::new(appimage::AppImages::default()),
+        Box::new(disks::Disks),
     ]
 }
 

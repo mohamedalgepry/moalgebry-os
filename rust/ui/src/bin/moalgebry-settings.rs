@@ -1137,6 +1137,132 @@ fn appimage_page() -> adw::PreferencesPage {
     page
 }
 
+/// What the disks page shows, read from the daemon.
+fn disks_state() -> Result<Vec<serde_json::Value>, String> {
+    let text = daemon("Read", &["disks"])?;
+    let value: serde_json::Value =
+        serde_json::from_str(&text).map_err(|e| format!("unreadable disk state: {e}"))?;
+    Ok(value["devices"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|device| {
+            // A disk with no filesystem is a place to put one, not something to
+            // mount, and listing it next to the usable ones invites the wrong click.
+            let kind = device["kind"].as_str().unwrap_or("");
+            let filesystem = device["filesystem"].as_str().unwrap_or("");
+            (kind == "part" || kind == "disk") && !filesystem.is_empty()
+        })
+        .collect())
+}
+
+fn fill_disks_group(group: &adw::PreferencesGroup, page: &adw::PreferencesPage) {
+    while let Some(child) = group.first_child() {
+        group.remove(&child);
+    }
+    match disks_state() {
+        Ok(devices) if devices.is_empty() => {
+            group.add(
+                &adw::ActionRow::builder()
+                    .title(tr("Nothing to mount", "مفيش حاجة تتحمّل"))
+                    .subtitle(tr(
+                        "A disk with a filesystem on it appears here.",
+                        "أي قرص عليه نظام ملفات بيظهر هنا.",
+                    ))
+                    .build(),
+            );
+        }
+        Ok(devices) => {
+            for device in devices {
+                let path = device["device"].as_str().unwrap_or("").to_string();
+                let mounted = device["mounted"].as_bool().unwrap_or(false);
+                let mountpoint = device["mountpoint"].as_str().unwrap_or("").to_string();
+                let filesystem = device["filesystem"].as_str().unwrap_or("");
+                let label = device["label"].as_str().unwrap_or("");
+                let size = device["size"].as_u64().unwrap_or(0);
+
+                let title = if label.is_empty() {
+                    path.clone()
+                } else {
+                    format!("{label} — {path}")
+                };
+                let where_it_is = if mounted {
+                    match device["free"].as_u64() {
+                        Some(free) => format!(
+                            "{mountpoint} · {} {}",
+                            human_size(free),
+                            tr("free", "فاضية")
+                        ),
+                        None => mountpoint.clone(),
+                    }
+                } else {
+                    tr("not mounted", "مش محمّل").to_string()
+                };
+                let row = adw::ActionRow::builder()
+                    .title(title.as_str())
+                    .subtitle(format!("{} · {filesystem} · {where_it_is}", human_size(size)).as_str())
+                    .build();
+
+                let action = gtk::Button::with_label(if mounted {
+                    tr("Unmount", "افصل")
+                } else {
+                    tr("Mount", "حمّل")
+                });
+                action.set_valign(gtk::Align::Center);
+                let page_for_button = page.clone();
+                let group_for_button = group.clone();
+                let path_for_button = path.clone();
+                let verb = if mounted { "unmount" } else { "mount" };
+                action.connect_clicked(move |_| {
+                    let args = serde_json::json!({ "device": path_for_button }).to_string();
+                    let group_after = group_for_button.clone();
+                    let page_after = page_for_button.clone();
+                    confirm_and_apply(
+                        &page_for_button,
+                        if verb == "mount" {
+                            tr("Mount this disk?", "تحمّل القرص ده؟")
+                        } else {
+                            tr("Unmount this disk?", "تفصل القرص ده؟")
+                        },
+                        "disks",
+                        verb,
+                        &args,
+                        move || fill_disks_group(&group_after, &page_after),
+                    );
+                });
+                row.add_suffix(&action);
+                group.add(&row);
+            }
+        }
+        Err(reason) => {
+            group.add(
+                &adw::ActionRow::builder()
+                    .title(tr("Could not read the disks", "مش قادر يقرأ الأقراص"))
+                    .subtitle(reason.as_str())
+                    .build(),
+            );
+        }
+    }
+}
+
+fn disks_page() -> adw::PreferencesPage {
+    let page = adw::PreferencesPage::builder()
+        .title(tr("Disks", "الأقراص"))
+        .icon_name("drive-harddisk-symbolic")
+        .build();
+    let group = adw::PreferencesGroup::builder()
+        .title(tr("Connected", "المتوصّلة"))
+        .description(tr(
+            "Mounting a disk makes its files available. Unmounting is what makes it safe to unplug.",
+            "تحميل القرص بيخلي ملفاته متاحة. الفصل هو اللي بيخلي شيله آمن.",
+        ))
+        .build();
+    page.add(&group);
+    fill_disks_group(&group, &page);
+    page
+}
+
 fn build_window(app: &adw::Application) {
     let window = adw::PreferencesWindow::builder()
         .application(app)
@@ -1150,6 +1276,7 @@ fn build_window(app: &adw::Application) {
     window.add(&services_page());
     window.add(&updates_page());
     window.add(&appimage_page());
+    window.add(&disks_page());
     window.add(&space_page());
     if let Some(page) = battery_page() {
         window.add(&page);

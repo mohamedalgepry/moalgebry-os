@@ -90,4 +90,23 @@
       <allow_active>auth_admin_keep</allow_active>
     </defaults>
   </action>
+  <action id="org.moalgebry.settings.disks.mount">
+    <description>Mount a disk</description>
+    <message>Mounting a disk makes its files readable and writable</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.moalgebry.settings.disks.unmount">
+    <description>Unmount a disk</description>
+    <message>Unmounting a disk takes it out of the file system</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
 </policyconfig>
