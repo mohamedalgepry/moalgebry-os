@@ -659,6 +659,27 @@ try:
             # Say what the screen showed instead of guessing: the frame is uploaded.
             print("settings only: no session panel yet; trying the window anyway")
         print("settings only: the live desktop is up, opening the settings window")
+        # The desktop itself in Arabic, for the fonts and the right-to-left layout:
+        # the applications menu, the system menu and GNOME's own settings window,
+        # which is the other window a person opens on the first day.
+        desk = out / "settings"
+        desk.mkdir(parents=True, exist_ok=True)
+
+        def desk_shot(name):
+            frame_to(desk / f"{name}.png")
+            print(f"desktop: {name}.png")
+
+        press(send, ["meta_l"], 4)
+        desk_shot("desk-01-apps-menu")
+        click_at(send, "0.5900,0.6780")
+        time.sleep(10)
+        desk_shot("desk-02-gnome-settings")
+        press(send, ["alt", "f4"], 3)
+        click_at(send, "0.9200,0.9750")
+        time.sleep(4)
+        desk_shot("desk-03-system-menu")
+        press(send, ["esc"], 2)
+
         if pngcheck.has_welcome_button(live):
             send({"execute": "send-key", "arguments": {"keys": [
                 {"type": "qcode", "data": "alt"}, {"type": "qcode", "data": "f4"}]}})
