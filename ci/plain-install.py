@@ -431,15 +431,23 @@ try:
                 # shows the shell at its prompt and an empty line after nine letters
                 # were typed. A click inside the window gives it the keyboard, and
                 # the command line is checked in the frame before Enter is pressed.
+                # The terminal asks "Set GNOME Terminal as your default terminal?"
+                # across its own first line, and the frame shows that row taking the
+                # keystrokes: the letters never reached the prompt. "No" is clicked
+                # first, at the place the frame puts that button; with no banner there
+                # the same click only gives the window the keyboard.
+                click_at(sender, "0.6190,0.2950")
+                time.sleep(6)
+                settings_shot("03-banner-dismissed")
                 for attempt in range(2):
-                    click_at(sender, "0.4500,0.4000")
+                    click_at(sender, "0.4500,0.4200")
                     time.sleep(10)
                     before = settings_shot(f"04-prompt-{attempt + 1}")
                     type_path(sender, "moalgebry-settings")
                     time.sleep(8)
                     typed = settings_shot(f"05-command-{attempt + 1}")
                     if pngcheck.changed_fraction_in(
-                            str(before), str(typed), (0.340, 0.255, 0.640, 0.295)) > 0.01:
+                            str(before), str(typed), (0.330, 0.312, 0.650, 0.340)) > 0.01:
                         print(f"settings: the command is on the terminal's line (attempt {attempt + 1})")
                         break
                     print(f"settings: the terminal did not take the command (attempt {attempt + 1})")
