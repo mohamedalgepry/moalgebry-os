@@ -253,9 +253,13 @@ try:
         shifted keys a command line needs, so the program can be started in the
         background with its output kept in a file and read back afterwards.
         """
-        shifted = {">": "dot", "&": "7", "|": "backslash", ";": "semicolon",
-                   "=": "equal", "?": "slash", "$": "4"}
-        plain = {" ": "spc", "-": "minus", "/": "slash", ".": "dot"}
+        # "=" and ";" are on the keyboard's own row and take no Shift. Typing them
+        # with Shift is how a command line reached the terminal as
+        # "LANG+ar_SA.UTF-8 moalgebry-settings", which bash answered with
+        # "command not found" while the frame above it said the command was there.
+        shifted = {">": "dot", "&": "7", "|": "backslash", "?": "slash", "$": "4"}
+        plain = {" ": "spc", "-": "minus", "/": "slash", ".": "dot",
+                 "=": "equal", ";": "semicolon"}
         for char in text:
             if char in shifted:
                 press(sender, ["shift", shifted[char]], 0.15)
