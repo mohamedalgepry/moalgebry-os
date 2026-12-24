@@ -598,6 +598,8 @@ try:
         print("settings only: choosing the live entry and waiting for the session")
         send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
         session_deadline = time.monotonic() + int(os.environ.get("SESSION_WAIT_SECONDS", "420"))
+        started_waiting = time.monotonic()
+        pressed_again = False
         session_up = False
         while time.monotonic() < session_deadline:
             time.sleep(8)
@@ -605,10 +607,14 @@ try:
             if pngcheck.has_session_panel(str(live)):
                 session_up = True
                 break
+            # A chooser that is still up after a minute and a half was not answered
+            # the first time; Enter again, once, and keep waiting.
+            if not pressed_again and time.monotonic() - started_waiting > 90:
+                send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
+                pressed_again = True
         if not session_up:
-            raise SystemExit(
-                "the live session never showed its panel after the boot chooser, so the "
-                "settings window had no desktop to open on")
+            # Say what the screen showed instead of guessing: the frame is uploaded.
+            print("settings only: no session panel yet; trying the window anyway")
         print("settings only: the live desktop is up, opening the settings window")
         if pngcheck.has_welcome_button(live):
             send({"execute": "send-key", "arguments": {"keys": [

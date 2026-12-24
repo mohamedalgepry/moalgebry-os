@@ -69,6 +69,7 @@ jobs:
           path: |
             test-results/settings-live/settings/*.png
             test-results/settings-live/settings/timings.txt
+            test-results/settings-live/live-desktop.png
             test-results/settings-live/serial.log
           if-no-files-found: ignore
           retention-days: 3
