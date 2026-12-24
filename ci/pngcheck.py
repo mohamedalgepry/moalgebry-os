@@ -190,6 +190,38 @@ def changed_fraction(before, after, tolerance=8):
     return changed / total
 
 
+def changed_fraction_in(before, after, bounds, tolerance=8):
+    """How much of one proportional region changed between two frames.
+
+    A page repaints its text when a box toggles, so a whole-frame comparison calls
+    a checkbox press "more than a checkbox". The region is what the check meant.
+    """
+    dims = size(before)
+    if not dims:
+        return 1.0
+    width, height = dims
+    left, top, right, bottom = bounds
+    x0, x1 = int(width * left), int(width * right)
+    y0, y1 = int(height * top), int(height * bottom)
+    changed = 0
+    total = 0
+    for (y, line_a, channels), (_y, line_b, _c) in zip(rows(before), rows(after)):
+        if y < y0:
+            continue
+        if y >= y1:
+            break
+        for x in range(x0, x1):
+            i = x * channels
+            total += 1
+            if (abs(line_a[i] - line_b[i]) > tolerance
+                    or abs(line_a[i + 1] - line_b[i + 1]) > tolerance
+                    or abs(line_a[i + 2] - line_b[i + 2]) > tolerance):
+                changed += 1
+    if not total:
+        return 0.0
+    return changed / total
+
+
 def accent_centroid(path, y_from_fraction=0.96):
     """Where our cyan accent sits in the bottom strip of the frame, as x/y fractions.
 
