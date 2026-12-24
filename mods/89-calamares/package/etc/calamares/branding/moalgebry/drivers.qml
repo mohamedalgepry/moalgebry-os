@@ -68,8 +68,11 @@ Rectangle {
                 id: printerBox
                 objectName: "installPrinterDrivers"
                 width: parent.width
-                text: arabic ? "ثبّت تعريفات الطابعات (HP وBrother وCanon وEpson)"
-                             : qsTr("Install printer drivers (HP, Brother, Canon, Epson)")
+                // No brackets: in a right-to-left line a closing bracket after a
+                // Latin name is drawn where a letter would be, and the row read
+                // "Epsong" in the first frame this page was photographed in.
+                text: arabic ? "ثبّت تعريفات الطابعات: HP و Brother و Canon و Epson"
+                             : qsTr("Install printer drivers: HP, Brother, Canon, Epson")
                 checked: config.packageChoice.indexOf("printers") >= 0
                 palette.windowText: "#203946"
                 palette.buttonText: "#203946"
