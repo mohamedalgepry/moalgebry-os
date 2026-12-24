@@ -421,36 +421,45 @@ try:
                     break
                 print(f"settings: the launcher is not up on attempt {attempt + 1}")
             if up is not None:
-                # The Terminal row of the launcher, measured on the frame of the last
-                # run: 0.591 of the width, 0.694 of the height.
-                click_at(sender, "0.5910,0.6940")
-                time.sleep(25)
-                term = settings_shot("03-terminal")
-                print(f"settings: the terminal {'opened' if pngcheck.changed_fraction(str(up), str(term)) > 0.05 else 'did not open'}")
-                # The window opens without the keyboard: the frame of the last run
-                # shows the shell at its prompt and an empty line after nine letters
-                # were typed. A click inside the window gives it the keyboard, and
-                # the command line is checked in the frame before Enter is pressed.
-                # The terminal asks "Set GNOME Terminal as your default terminal?"
-                # across its own first line, and the frame shows that row taking the
-                # keystrokes: the letters never reached the prompt. "No" is clicked
-                # first, at the place the frame puts that button; with no banner there
-                # the same click only gives the window the keyboard.
-                click_at(sender, "0.6190,0.2950")
-                time.sleep(6)
-                settings_shot("03-banner-dismissed")
-                for attempt in range(2):
-                    click_at(sender, "0.4500,0.4200")
-                    time.sleep(10)
-                    before = settings_shot(f"04-prompt-{attempt + 1}")
-                    type_path(sender, "moalgebry-settings")
-                    time.sleep(8)
-                    typed = settings_shot(f"05-command-{attempt + 1}")
-                    if pngcheck.changed_fraction_in(
-                            str(before), str(typed), (0.330, 0.312, 0.650, 0.340)) > 0.01:
-                        print(f"settings: the command is on the terminal's line (attempt {attempt + 1})")
+                # The Terminal row of the launcher, measured on the frames: 0.591 of
+                # the width, 0.694 of the height. The launcher does not always open on
+                # the same page, and on its app grid that click opens the row's context
+                # menu instead, so a launcher still on screen after the click means the
+                # menu is open and its first entry, New Window, is clicked.
+                term = None
+                for step in range(2):
+                    click_at(sender, "0.5910,0.6940")
+                    time.sleep(20)
+                    frame = settings_shot(f"03-terminal-{step + 1}")
+                    if pngcheck.changed_fraction(str(up), str(frame)) > 0.15:
+                        term = frame
                         break
-                    print(f"settings: the terminal did not take the command (attempt {attempt + 1})")
+                    click_at(sender, "0.5980,0.3790")
+                    time.sleep(20)
+                    frame = settings_shot(f"03-newwindow-{step + 1}")
+                    if pngcheck.changed_fraction(str(up), str(frame)) > 0.15:
+                        term = frame
+                        break
+                print(f"settings: the terminal {'opened' if term else 'did not open'}")
+                if term is not None:
+                    # The terminal asks "Set GNOME Terminal as your default terminal?"
+                    # across its own first line and that row takes the keystrokes, so
+                    # No is clicked first, where the frame puts that button.
+                    click_at(sender, "0.6190,0.2950")
+                    time.sleep(6)
+                    settings_shot("03-banner-dismissed")
+                    for attempt in range(2):
+                        click_at(sender, "0.4500,0.4200")
+                        time.sleep(10)
+                        before = settings_shot(f"04-prompt-{attempt + 1}")
+                        type_path(sender, "moalgebry-settings")
+                        time.sleep(8)
+                        typed = settings_shot(f"05-command-{attempt + 1}")
+                        if pngcheck.changed_fraction_in(
+                                str(before), str(typed), (0.330, 0.312, 0.650, 0.340)) > 0.01:
+                            print(f"settings: the command is on the terminal's line (attempt {attempt + 1})")
+                            break
+                        print(f"settings: the terminal did not take the command (attempt {attempt + 1})")
                 press(sender, ["ret"], 0)
                 first = time_until(frame_to, stage / "05-probe", light_window, 150)
                 if first is None:
