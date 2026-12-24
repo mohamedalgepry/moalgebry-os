@@ -427,9 +427,22 @@ try:
                 time.sleep(25)
                 term = settings_shot("03-terminal")
                 print(f"settings: the terminal {'opened' if pngcheck.changed_fraction(str(up), str(term)) > 0.05 else 'did not open'}")
-                type_path(sender, "moalgebry-settings")
-                time.sleep(4)
-                settings_shot("04-command")
+                # The window opens without the keyboard: the frame of the last run
+                # shows the shell at its prompt and an empty line after nine letters
+                # were typed. A click inside the window gives it the keyboard, and
+                # the command line is checked in the frame before Enter is pressed.
+                for attempt in range(2):
+                    click_at(sender, "0.4500,0.4000")
+                    time.sleep(10)
+                    before = settings_shot(f"04-prompt-{attempt + 1}")
+                    type_path(sender, "moalgebry-settings")
+                    time.sleep(8)
+                    typed = settings_shot(f"05-command-{attempt + 1}")
+                    if pngcheck.changed_fraction_in(
+                            str(before), str(typed), (0.340, 0.255, 0.640, 0.295)) > 0.01:
+                        print(f"settings: the command is on the terminal's line (attempt {attempt + 1})")
+                        break
+                    print(f"settings: the terminal did not take the command (attempt {attempt + 1})")
                 press(sender, ["ret"], 0)
                 first = time_until(frame_to, stage / "05-probe", light_window, 150)
                 if first is None:
