@@ -15,6 +15,14 @@ Rectangle {
         proprietaryBox.forceActiveFocus(Qt.TabFocusReason)
     }
 
+    // One value carries both answers, because the page hands Calamares a single
+    // choice: "proprietary" or "open-source", with "-printers" appended when the
+    // vendor printer drivers were ticked as well.
+    function choice() {
+        var base = proprietaryBox.checked ? "proprietary" : "open-source"
+        return printerBox.checked ? base + "-printers" : base
+    }
+
     Rectangle {
         id: card
         anchors.left: parent.left
@@ -49,17 +57,39 @@ Rectangle {
                 objectName: "installProprietaryDrivers"
                 width: parent.width
                 text: arabic ? "ثبّت تعريفات الشركة المصنّعة للرسوميات والواي-فاي" : qsTr("Install proprietary drivers for graphics and Wi-Fi")
-                checked: config.packageChoice === "proprietary"
+                checked: config.packageChoice.indexOf("proprietary") === 0
                 palette.windowText: "#203946"
                 palette.buttonText: "#203946"
                 font.pixelSize: 15
-                onToggled: config.packageChoice = checked ? "proprietary" : "open-source"
+                onToggled: config.packageChoice = choice()
+            }
+
+            CheckBox {
+                id: printerBox
+                objectName: "installPrinterDrivers"
+                width: parent.width
+                text: arabic ? "ثبّت تعريفات الطابعات (HP وBrother وCanon وEpson)"
+                             : qsTr("Install printer drivers (HP, Brother, Canon, Epson)")
+                checked: config.packageChoice.indexOf("printers") >= 0
+                palette.windowText: "#203946"
+                palette.buttonText: "#203946"
+                font.pixelSize: 15
+                onToggled: config.packageChoice = choice()
             }
 
             Label {
                 width: parent.width
                 text: arabic ? "هذه التعريفات تأتي من الشركات المصنّعة للعتاد. شيفرتها المصدرية ليست مفتوحة للمراجعة العامة. أوبنتو تختار تعريفات هذا الحاسوب من أرشيفها الموقّع. وقد يلزم تنزيل."
                              : qsTr("These drivers come from the hardware makers. Their source code is not open for public review. Ubuntu selects drivers for this computer from its signed archive. A download may be needed.")
+                horizontalAlignment: arabic ? Text.AlignRight : Text.AlignLeft
+                color: "#284552"
+                font.pixelSize: 14
+                wrapMode: Text.WordWrap
+            }
+            Label {
+                width: parent.width
+                text: arabic ? "الطابعات الحديثة بتشتغل من غير تعريف. علّم على تعريفات الطابعات لو عندك طابعة قديمة من الشركات دي."
+                             : qsTr("A modern printer needs no driver. Tick the printer drivers if yours is an older one from those makers.")
                 horizontalAlignment: arabic ? Text.AlignRight : Text.AlignLeft
                 color: "#284552"
                 font.pixelSize: 14
