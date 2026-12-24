@@ -33,7 +33,12 @@ struct RootRunner;
 
 impl Runner for RootRunner {
     fn run(&mut self, step: &Step) -> Result<Output> {
-        let out = Command::new(&step.program).args(&step.args).output()?;
+        let mut command = Command::new(&step.program);
+        command.args(&step.args);
+        if let Some(dir) = &step.cwd {
+            command.current_dir(dir);
+        }
+        let out = command.output()?;
         Ok(Output {
             status: out.status.code().unwrap_or(-1),
             stdout: String::from_utf8_lossy(&out.stdout).to_string(),

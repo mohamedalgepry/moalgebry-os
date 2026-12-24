@@ -885,6 +885,252 @@ fn updates_page() -> adw::PreferencesPage {
     page
 }
 
+/// What the AppImage page shows, read from the daemon.
+fn appimage_state() -> Result<(Vec<(String, String, String)>, bool), String> {
+    let text = daemon("Read", &["appimage"])?;
+    let value: serde_json::Value =
+        serde_json::from_str(&text).map_err(|e| format!("unreadable AppImage state: {e}"))?;
+    let installed = value["installed"]
+        .as_array()
+        .map(|list| {
+            list.iter()
+                .filter_map(|entry| {
+                    let name = entry["name"].as_str()?.to_string();
+                    let title = entry["title"]
+                        .as_str()
+                        .map(|t| t.to_string())
+                        .unwrap_or_else(|| name.clone());
+                    let source = entry["source"].as_str().unwrap_or("").to_string();
+                    Some((name, title, source))
+                })
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    let fuse = value["libfuse2"].as_bool().unwrap_or(false);
+    Ok((installed, fuse))
+}
+
+/// Ask for a plan, show what it says it will do, and only then run it.
+///
+/// The warning is the point: an AppImage is a program from outside the archive, and
+/// the sentence that says so is shown before the button that copies it.
+fn confirm_and_apply(
+    page: &adw::PreferencesPage,
+    heading: &str,
+    module: &str,
+    action: &str,
+    args: &str,
+    afterwards: impl Fn() + 'static,
+) {
+    let plan = match daemon("Plan", &[module, action, args]) {
+        Ok(text) => text,
+        Err(reason) => {
+            eprintln!("moalgebry-settings: {reason}");
+            let failed = gtk::MessageDialog::builder()
+                .text(tr("That cannot be done", "ده مش ممكن"))
+                .secondary_text(&reason)
+                .modal(true)
+                .build();
+            failed.add_button(tr("OK", "حسنًا"), gtk::ResponseType::Ok);
+            failed.connect_response(|dialog, _| dialog.close());
+            if let Some(parent) = parent_window(page) {
+                failed.set_transient_for(Some(&parent));
+            }
+            failed.present();
+            return;
+        }
+    };
+    let parsed: serde_json::Value = serde_json::from_str(&plan).unwrap_or(serde_json::Value::Null);
+    let summary = parsed["summary"].as_str().unwrap_or("").to_string();
+    let warning = parsed["warning"].as_str().unwrap_or("").to_string();
+
+    let dialog = gtk::MessageDialog::builder()
+        .text(heading)
+        .secondary_text(format!("{summary}\n\n{warning}"))
+        .modal(true)
+        .build();
+    dialog.add_button(tr("Cancel", "إلغاء"), gtk::ResponseType::Cancel);
+    dialog.add_button(tr("Continue", "كمّل"), gtk::ResponseType::Accept);
+    dialog.set_default_response(gtk::ResponseType::Cancel);
+    let page_for_dialog = page.clone();
+    let args = args.to_string();
+    let module = module.to_string();
+    let action = action.to_string();
+    dialog.connect_response(move |dialog, response| {
+        dialog.close();
+        if response != gtk::ResponseType::Accept {
+            return;
+        }
+        match daemon("Apply", &[&module, &action, &args]) {
+            Ok(_) => afterwards(),
+            Err(reason) => {
+                let failed = gtk::MessageDialog::builder()
+                    .text(tr("It did not finish", "ما خلصش"))
+                    .secondary_text(&reason)
+                    .modal(true)
+                    .build();
+                failed.add_button(tr("OK", "حسنًا"), gtk::ResponseType::Ok);
+                failed.connect_response(|dialog, _| dialog.close());
+                if let Some(parent) = parent_window(&page_for_dialog) {
+                    failed.set_transient_for(Some(&parent));
+                }
+                failed.present();
+            }
+        }
+    });
+    if let Some(parent) = parent_window(page) {
+        dialog.set_transient_for(Some(&parent));
+    }
+    dialog.present();
+}
+
+/// Fill the list of installed AppImages, from what the daemon reports.
+///
+/// A function rather than a closure because the rows it adds have to be able to ask
+/// for it again: removing one leaves a row that no longer describes anything.
+fn fill_appimage_group(group: &adw::PreferencesGroup, page: &adw::PreferencesPage) {
+    while let Some(child) = group.first_child() {
+        group.remove(&child);
+    }
+    match appimage_state() {
+        Ok((list, fuse)) => {
+            if list.is_empty() {
+                group.add(
+                    &adw::ActionRow::builder()
+                        .title(tr("None installed", "مفيش حاجة مثبَّتة"))
+                        .subtitle(tr(
+                            "Programs you install appear here.",
+                            "البرامج اللي بتثبّتها بتظهر هنا.",
+                        ))
+                        .build(),
+                );
+            }
+            for (name, title, source) in list {
+                let subtitle = if source.is_empty() { name.clone() } else { source };
+                let row = adw::ActionRow::builder()
+                    .title(title.as_str())
+                    .subtitle(subtitle.as_str())
+                    .build();
+                let remove = gtk::Button::with_label(tr("Remove", "شيل"));
+                remove.add_css_class("destructive-action");
+                remove.set_valign(gtk::Align::Center);
+                let group_for_remove = group.clone();
+                let page_for_remove = page.clone();
+                remove.connect_clicked(move |_| {
+                    let args = serde_json::json!({ "name": name }).to_string();
+                    let group_after = group_for_remove.clone();
+                    let page_after = page_for_remove.clone();
+                    confirm_and_apply(
+                        &page_for_remove,
+                        tr("Remove this program?", "تشيل البرنامج ده؟"),
+                        "appimage",
+                        "remove",
+                        &args,
+                        move || fill_appimage_group(&group_after, &page_after),
+                    );
+                });
+                row.add_suffix(&remove);
+                group.add(&row);
+            }
+            if !fuse {
+                group.add(
+                    &adw::ActionRow::builder()
+                        .title(tr("libfuse2 is missing", "مكتبة libfuse2 مش موجودة"))
+                        .subtitle(tr(
+                            "It is installed with the first AppImage you add.",
+                            "بتتثبّت مع أول برنامج AppImage تضيفه.",
+                        ))
+                        .build(),
+                );
+            }
+        }
+        Err(reason) => {
+            group.add(
+                &adw::ActionRow::builder()
+                    .title(tr("Could not read the list", "مش قادر يقرأ القائمة"))
+                    .subtitle(reason.as_str())
+                    .build(),
+            );
+        }
+    }
+}
+
+fn appimage_page() -> adw::PreferencesPage {
+    let page = adw::PreferencesPage::builder()
+        .title(tr("AppImages", "برامج AppImage"))
+        .icon_name("application-x-executable-symbolic")
+        .build();
+
+    let installed = adw::PreferencesGroup::builder()
+        .title(tr("Installed", "المثبَّتة"))
+        .description(tr(
+            "A program that arrives as one file. It is copied somewhere that cleaning the download folder cannot reach, and given a menu entry of its own.",
+            "برنامج بييجي في ملف واحد. بيتنسخ في مكان ما بيتمسحش مع تنضيف مجلد التنزيل، وبيتعمله مدخل في القائمة.",
+        ))
+        .build();
+    page.add(&installed);
+
+    let add = adw::PreferencesGroup::builder()
+        .title(tr("Add one", "ضيف واحد"))
+        .build();
+    let choose_row = adw::ActionRow::builder()
+        .title(tr("Install an AppImage", "ثبّت برنامج AppImage"))
+        .subtitle(tr(
+            "Pick the file you downloaded. Only install one from the program's own site.",
+            "اختار الملف اللي نزّلته. ثبّت بس من موقع البرنامج نفسه.",
+        ))
+        .build();
+    let choose = gtk::Button::with_label(tr("Choose…", "اختار…"));
+    choose.add_css_class("suggested-action");
+    choose.set_valign(gtk::Align::Center);
+    choose_row.add_suffix(&choose);
+    add.add(&choose_row);
+    page.add(&add);
+
+    fill_appimage_group(&installed, &page);
+
+    {
+        let page_for_dialog = page.clone();
+        let group_for_dialog = installed.clone();
+        choose.connect_clicked(move |_| {
+            let dialog = gtk::FileDialog::builder()
+                .title(tr("Choose an AppImage", "اختار برنامج AppImage"))
+                .modal(true)
+                .build();
+            let page_for_file = page_for_dialog.clone();
+            let group_for_file = group_for_dialog.clone();
+            let window = parent_window(&page_for_dialog);
+            dialog.open(
+                window.as_ref(),
+                None::<&gtk::gio::Cancellable>,
+                move |result| {
+                    let file = match result {
+                        Ok(file) => file,
+                        Err(_) => return,
+                    };
+                    let path = match file.path() {
+                        Some(path) => path.to_string_lossy().to_string(),
+                        None => return,
+                    };
+                    let args = serde_json::json!({ "path": path }).to_string();
+                    let group_after = group_for_file.clone();
+                    let page_after = page_for_file.clone();
+                    confirm_and_apply(
+                        &page_for_file,
+                        tr("Install this program?", "تثبّت البرنامج ده؟"),
+                        "appimage",
+                        "install",
+                        &args,
+                        move || fill_appimage_group(&group_after, &page_after),
+                    );
+                },
+            );
+        });
+    }
+
+    page
+}
+
 fn build_window(app: &adw::Application) {
     let window = adw::PreferencesWindow::builder()
         .application(app)
@@ -897,6 +1143,7 @@ fn build_window(app: &adw::Application) {
     window.add(&memory_page());
     window.add(&services_page());
     window.add(&updates_page());
+    window.add(&appimage_page());
     window.add(&space_page());
     if let Some(page) = battery_page() {
         window.add(&page);

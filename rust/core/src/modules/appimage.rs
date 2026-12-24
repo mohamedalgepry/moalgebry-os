@@ -16,9 +16,27 @@
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
-use crate::{Error, Plan, Result, Risk, Runner, SettingModule, Step};
+use crate::{run_plan, Error, Plan, Result, Risk, Runner, SettingModule, Step};
 
-pub struct AppImages;
+pub struct AppImages {
+    /// Where an installed AppImage is put, one directory each.
+    pub directory: String,
+    /// Where the menu entries are written. A field rather than a constant so a test
+    /// can point it at a directory of its own; the default is the system's.
+    pub applications: String,
+    /// The record of what was installed.
+    pub registry: String,
+}
+
+impl Default for AppImages {
+    fn default() -> Self {
+        AppImages {
+            directory: DIR.to_string(),
+            applications: APPLICATIONS.to_string(),
+            registry: REGISTRY.to_string(),
+        }
+    }
+}
 
 /// Where an installed AppImage lives: one directory each, so removing one is
 /// removing one directory and nothing else.
@@ -143,8 +161,8 @@ pub fn rewrite_exec(exec: &str, installed: &str) -> String {
     }
 }
 
-fn registry_text(runner: &mut dyn Runner) -> Vec<Value> {
-    match runner.run(&Step::new("cat", &[REGISTRY])) {
+fn registry_text(runner: &mut dyn Runner, path: &str) -> Vec<Value> {
+    match runner.run(&Step::new("cat", &[path])) {
         Ok(out) if out.ok() => serde_json::from_str(&out.stdout).unwrap_or_else(|_| Vec::new()),
         _ => Vec::new(),
     }
@@ -160,13 +178,89 @@ impl SettingModule for AppImages {
     }
 
     fn read(&self, runner: &mut dyn Runner) -> Result<Value> {
-        let installed = registry_text(runner);
+        let installed = registry_text(runner, &self.registry);
         let fuse = runner.run(&Step::new("dpkg", &["-s", "libfuse2"]))?;
         Ok(json!({
             "installed": installed,
             "libfuse2": fuse.ok(),
-            "directory": DIR,
+            "directory": self.directory,
         }))
+    }
+
+    /// Installing an AppImage is two things: the file in a place that survives, and
+    /// the menu entry that lets a person find it again. The second half is read out
+    /// of the program itself, which is why it happens after the file is there and
+    /// not as one of the plan's shell steps.
+    fn apply(&self, plan: &Plan, runner: &mut dyn Runner) -> Result<Value> {
+        match plan.action.as_str() {
+            "install" => {
+                let (source, target) = AppImages::installed_pair(plan)
+                    .ok_or_else(|| Error("the install plan lost its own file names".into()))?;
+                run_plan(plan, runner)?;
+                let name = AppImages::name_from_target(&target);
+
+                // The program unpacks its own .desktop when asked; it will only do
+                // that in the directory it is started from, so it gets one.
+                let work = std::env::temp_dir().join(format!("moalgebry-appimage-{name}"));
+                let _ = std::fs::remove_dir_all(&work);
+                std::fs::create_dir_all(&work)?;
+                let unpack = Step::new(&target, &["--appimage-extract", "*.desktop"])
+                    .in_dir(&work.to_string_lossy());
+                let unpacked = runner.run(&unpack).ok().filter(|out| out.ok());
+
+                let mut menu_title = name.clone();
+                let mut menu_written = false;
+                if unpacked.is_some() {
+                    if let Some(found) = find_desktop(&work) {
+                        let text = std::fs::read_to_string(&found).unwrap_or_default();
+                        if let Some(entry) = parse_desktop(&text) {
+                            let desktop = format!(
+                                "[Desktop Entry]\nType=Application\nName={}\nExec={}\nIcon={}\nTerminal=false\n",
+                                entry.name,
+                                rewrite_exec(&entry.exec, &target),
+                                entry.icon
+                            );
+                            let applications = self.applications.clone();
+                            std::fs::create_dir_all(&applications)?;
+                            std::fs::write(format!("{applications}/{name}.desktop"), desktop)?;
+                            menu_title = entry.name;
+                            menu_written = true;
+                        }
+                    }
+                }
+                let _ = std::fs::remove_dir_all(&work);
+
+                let mut entries = registry_text(runner, &self.registry);
+                entries.retain(|e| e["name"].as_str() != Some(name.as_str()));
+                entries.push(json!({
+                    "name": name,
+                    "title": menu_title,
+                    "source": source,
+                    "file": target,
+                    "menu_entry": menu_written,
+                    "installed_at": now_seconds(),
+                }));
+                write_registry(&self.registry, &entries)?;
+                Ok(json!({ "installed": name, "menu_entry": menu_written }))
+            }
+            "remove" => {
+                let name = plan
+                    .steps
+                    .iter()
+                    .find(|s| s.program == "rm")
+                    .and_then(|s| s.args.last())
+                    .map(|path| AppImages::name_from_target(path))
+                    .unwrap_or_default();
+                run_plan(plan, runner)?;
+                let mut entries = registry_text(runner, &self.registry);
+                entries.retain(|e| e["name"].as_str() != Some(name.as_str()));
+                write_registry(&self.registry, &entries)?;
+                Ok(json!({ "removed": name }))
+            }
+            other => Err(Error(format!(
+                "'{other}' is not something this module applies"
+            ))),
+        }
     }
 
     fn plan(&self, action: &str, args: &Value) -> Result<Plan> {
@@ -176,7 +270,7 @@ impl SettingModule for AppImages {
                 looks_like_appimage(&source)?;
                 let file_name = source.file_name().and_then(|n| n.to_str()).unwrap_or("");
                 let name = sanitize_name(file_name)?;
-                let target = format!("{DIR}/{name}/{file_name}");
+                let target = format!("{}/{name}/{file_name}", self.directory);
                 Plan {
                     module: self.name().to_string(),
                     action: action.to_string(),
@@ -191,7 +285,7 @@ impl SettingModule for AppImages {
                         Step::new("apt-get", &["install", "-y", "--no-install-recommends", "libfuse2"]),
                         Step::new("install", &["-Dm755", &source.display().to_string(), &target]),
                     ],
-                    undo: vec![Step::new("rm", &["-rf", &format!("{DIR}/{name}")])],
+                    undo: vec![Step::new("rm", &["-rf", &format!("{}/{name}", self.directory)])],
                 }
                 .checked()
             }
@@ -209,8 +303,8 @@ impl SettingModule for AppImages {
                          downloaded is not touched; installing it again puts {name} back."
                     )),
                     steps: vec![
-                        Step::new("rm", &["-rf", &format!("{DIR}/{name}")]),
-                        Step::new("rm", &["-f", &format!("{APPLICATIONS}/{name}.desktop")]),
+                        Step::new("rm", &["-rf", &format!("{}/{name}", self.directory)]),
+                        Step::new("rm", &["-f", &format!("{}/{name}.desktop", self.applications)]),
                     ],
                     undo: Vec::new(),
                 }
@@ -223,9 +317,65 @@ impl SettingModule for AppImages {
     }
 }
 
+/// The .desktop file the AppImage carries, wherever it unpacked to.
+fn find_desktop(dir: &Path) -> Option<PathBuf> {
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(current) = stack.pop() {
+        let entries = std::fs::read_dir(&current).ok()?;
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.extension().and_then(|e| e.to_str()) == Some("desktop") {
+                return Some(path);
+            }
+        }
+    }
+    None
+}
+
+/// Seconds since the epoch: enough to say when something was installed, and it
+/// needs no dependency to produce.
+fn now_seconds() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn write_registry(path: &str, entries: &[Value]) -> Result<()> {
+    if let Some(dir) = Path::new(path).parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(path, serde_json::to_string_pretty(entries)?)?;
+    Ok(())
+}
+
+impl AppImages {
+    /// The plan's install step is `install -Dm755 <source> <target>`, so both the
+    /// file that was chosen and the place it landed are read back from it rather
+    /// than guessed a second time.
+    fn installed_pair(plan: &Plan) -> Option<(String, String)> {
+        let step = plan.steps.iter().find(|s| s.program == "install")?;
+        let source = step.args.get(step.args.len() - 2)?.clone();
+        let target = step.args.last()?.clone();
+        Some((source, target))
+    }
+
+    fn name_from_target(target: &str) -> String {
+        Path::new(target)
+            .parent()
+            .and_then(|p| p.file_name())
+            .and_then(|n| n.to_str())
+            .unwrap_or("")
+            .to_string()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{Output, Runner};
 
     #[test]
     fn a_name_is_a_name_and_never_a_path() {
@@ -296,7 +446,7 @@ Categories=Office;
         let file = dir.join("Thing.AppImage");
         std::fs::write(&file, b"\x7fELF\x02\x01\x01\x00AI\x02\x00\x00\x00\x00").unwrap();
 
-        let plan = AppImages
+        let plan = AppImages::default()
             .plan("install", &json!({"path": file.display().to_string()}))
             .unwrap();
         assert_eq!(plan.risk, Risk::Medium);
@@ -307,9 +457,73 @@ Categories=Office;
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    struct Recorder {
+        seen: Vec<Step>,
+    }
+
+    impl Runner for Recorder {
+        fn run(&mut self, step: &Step) -> Result<Output> {
+            self.seen.push(step.clone());
+            // The real AppImage unpacks its own .desktop into the directory it is
+            // started from; the recorder does the same thing so the code after it
+            // has a file to read.
+            if step.args.iter().any(|a| a == "--appimage-extract") {
+                if let Some(dir) = &step.cwd {
+                    let inside = Path::new(dir).join("squashfs-root/usr/share/applications");
+                    std::fs::create_dir_all(&inside)?;
+                    std::fs::write(
+                        inside.join("thing.desktop"),
+                        "[Desktop Entry]\nType=Application\nName=Thing\nExec=/tmp/.mount_thing/thing %U\nIcon=thing\n",
+                    )?;
+                }
+            }
+            Ok(Output { status: 0, stdout: String::new(), stderr: String::new() })
+        }
+    }
+
+    #[test]
+    fn installing_writes_the_menu_entry_and_the_record() {
+        let dir = std::env::temp_dir().join(format!("moalgebry-appimage-apply-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("apps")).unwrap();
+        let module = AppImages {
+            directory: dir.join("opt").to_string_lossy().to_string(),
+            applications: dir.join("apps").to_string_lossy().to_string(),
+            registry: dir.join("state/appimages.json").to_string_lossy().to_string(),
+        };
+
+        let file = dir.join("Thing.AppImage");
+        std::fs::write(&file, b"\x7fELF\x02\x01\x01\x00AI\x02\x00\x00\x00\x00").unwrap();
+        let plan = module
+            .plan("install", &json!({"path": file.display().to_string()}))
+            .unwrap();
+
+        // The copy step is the recorder's business; the file has to exist for the
+        // menu entry to be written against it.
+        let mut recorder = Recorder { seen: vec![] };
+        let target = plan.steps[1].args[2].clone();
+        std::fs::create_dir_all(Path::new(&target).parent().unwrap()).unwrap();
+        std::fs::copy(&file, &target).unwrap();
+
+        let result = module.apply(&plan, &mut recorder).unwrap();
+        assert_eq!(result["menu_entry"], json!(true), "{result}");
+
+        let menu = std::fs::read_to_string(dir.join("apps/Thing.desktop")).unwrap();
+        assert!(menu.contains("Name=Thing"), "{menu}");
+        assert!(menu.contains(&format!("Exec={target} %U")), "{menu}");
+
+        let registry = std::fs::read_to_string(dir.join("state/appimages.json")).unwrap();
+        assert!(registry.contains("\"name\": \"Thing\""), "{registry}");
+        assert!(registry.contains("\"source\""), "{registry}");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn removing_says_what_it_does_not_delete() {
-        let plan = AppImages.plan("remove", &json!({"name": "Thing"})).unwrap();
+        let plan = AppImages::default()
+            .plan("remove", &json!({"name": "Thing"}))
+            .unwrap();
         assert!(plan.warning.unwrap().contains("downloaded is not touched"));
         assert_eq!(plan.steps[1].args[1], "/usr/share/applications/Thing.desktop");
     }

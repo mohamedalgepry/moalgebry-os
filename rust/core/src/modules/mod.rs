@@ -20,7 +20,7 @@ pub fn registry() -> Vec<Box<dyn SettingModule>> {
     vec![
         Box::new(services::Services),
         Box::new(updates::Updates),
-        Box::new(appimage::AppImages),
+        Box::new(appimage::AppImages::default()),
     ]
 }
 

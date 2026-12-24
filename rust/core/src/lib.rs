@@ -66,6 +66,11 @@ pub enum Risk {
 pub struct Step {
     pub program: String,
     pub args: Vec<String>,
+    /// Where the program runs, when it matters. An AppImage only unpacks into the
+    /// directory it is started from, so that directory has to be part of the step
+    /// rather than a shell string wrapped around it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cwd: Option<String>,
 }
 
 impl Step {
@@ -73,6 +78,15 @@ impl Step {
         Step {
             program: program.to_string(),
             args: args.iter().map(|a| a.to_string()).collect(),
+            cwd: None,
+        }
+    }
+
+    /// The same step, run from `dir`.
+    pub fn in_dir(self, dir: &str) -> Self {
+        Step {
+            cwd: Some(dir.to_string()),
+            ..self
         }
     }
 
