@@ -21,6 +21,11 @@ on:
         description: Resolution the test machine boots at, as WxH
         type: string
         default: "1920x1080"
+      console:
+        description: Start the program from the machine's serial console instead of the desktop
+        type: choice
+        options: ["", yes]
+        default: ""
 permissions: {contents: read}
 jobs:
   shot:
@@ -35,6 +40,11 @@ jobs:
       MOALGEBRY_CI_RESOLUTION: ${{ inputs.resolution }}
       # BIOS: the live session boots the same way and needs no OVMF on the runner.
       MOALGEBRY_CI_FIRMWARE: bios
+      # The console is a socket, so a command can be typed on ttyS0; the program is
+      # started there and the pages are photographed from the host's screendump.
+      MOALGEBRY_CI_SERIAL_SOCKET: ${{ inputs.console == 'yes' && '/tmp/moalgebry-serial.sock' || '' }}
+      MOALGEBRY_CI_CONSOLE_ONLY: ${{ inputs.console == 'yes' && '1' || '' }}
+      MOALGEBRY_CI_WINDOW_ALREADY_OPEN: ${{ inputs.console == 'yes' && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
