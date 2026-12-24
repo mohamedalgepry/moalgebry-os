@@ -304,6 +304,11 @@ try:
         itself is not the same as a file on the disk.
         """
         phase = (os.environ.get("MOALGEBRY_CI_SETTINGS_PHASE", "flow") or "flow").strip()
+        # Pages only: photograph the window and time its pages, and leave the
+        # AppImage install alone. A live session has no account password, so the
+        # polkit prompt the install needs cannot be answered there; the install is
+        # proven on the installed system instead.
+        pages_only = os.environ.get("MOALGEBRY_CI_SETTINGS_PAGES_ONLY", "0") == "1"
         staged_name = os.environ.get("MOALGEBRY_CI_APPIMAGE_NAME", "qView-7.1-x86_64.AppImage")
         staged = f"/usr/share/moalgebry/ci/{staged_name}"
         stage = out / "settings"
@@ -370,7 +375,7 @@ try:
 
         # 5. The suggested action on that page is the only accent-coloured thing
         #    in the window, which is how it is found without a measured coordinate.
-        button = pngcheck.colour_centroid(
+        button = None if pages_only else pngcheck.colour_centroid(
             page_frame,
             lambda r, g, b: g > 140 and b > 150 and r < 130 and g - r > 60 and b - r > 60,
             bounds=(0.0, 0.05, 1.0, 1.0), minimum=300)
@@ -579,6 +584,26 @@ try:
     if not wait_for_desktop(live, int(os.environ.get("BOOT_WAIT_SECONDS", "900")), "live"):
         print(serial_text()[-7000:])
         raise SystemExit("the live image never reached a real desktop frame")
+
+    if os.environ.get("MOALGEBRY_CI_SETTINGS_ONLY", "0") == "1":
+        # The fast path: no installer, no installed disk. The live session carries
+        # the same settings package, so the window's pages and their times can be
+        # photographed in minutes instead of an hour. The AppImage install and the
+        # installed-system proof stay on the full run.
+        print("settings only: the live desktop is up, opening the settings window")
+        if pngcheck.has_welcome_button(live):
+            send({"execute": "send-key", "arguments": {"keys": [
+                {"type": "qcode", "data": "alt"}, {"type": "qcode", "data": "f4"}]}})
+            time.sleep(8)
+            frame_to(live)
+            if pngcheck.has_welcome_button(live):
+                click_at(send, "0.635,0.755")
+                time.sleep(6)
+                frame_to(live)
+        facts = capture_settings(send, frame_to, serial_text,
+                                 os.environ.get("INSTALL_PASSWORD", "moalgebry"))
+        print("settings only: done", facts)
+        raise SystemExit(0)
 
     def wait_for_window(page, seconds=900):
         """Wait until the installer window is on screen, so a click has a target.

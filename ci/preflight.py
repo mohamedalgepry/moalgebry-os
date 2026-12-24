@@ -75,10 +75,57 @@ def check_repo_default():
     return []
 
 
+def check_definition_order(path):
+    """A helper used before the line that defines it fails only when the run reaches it.
+
+    Run 51586828144 installed the whole system and then died on `NameError: name
+    'drivers_record' is not defined`, because that helper was defined further down
+    the file with the boot code. Compiling does not catch it, and a check that only
+    asks whether the name exists somewhere does not either: this asks whether the
+    definition comes before every place the name is used outside a function body.
+    """
+    problems = []
+    lines = path.read_text().splitlines()
+    defined = {}
+    for number, line in enumerate(lines, start=1):
+        stripped = line.strip()
+        if stripped.startswith("def ") and "(" in stripped:
+            name = stripped[4:].split("(")[0].strip()
+            if name:
+                defined.setdefault(name, (number, len(line) - len(line.lstrip())))
+    # Where the file is not inside a def body, a call runs in file order.
+    stack = []
+    outside = []
+    for number, line in enumerate(lines, start=1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip())
+        while stack and indent <= stack[-1][0]:
+            stack.pop()
+        if stripped.startswith("def ") and "(" in stripped:
+            stack.append((indent, True))
+            continue
+        if not any(is_def for _indent, is_def in stack):
+            outside.append((number, stripped))
+        if stripped.endswith(":"):
+            stack.append((indent, False))
+    for name, (definition, _indent) in defined.items():
+        for number, stripped in outside:
+            if number >= definition:
+                continue
+            if f"{name}(" in stripped and not stripped.startswith("def "):
+                problems.append(
+                    f"{path}:{number}: {name}() is called before its definition on line {definition}")
+                break
+    return problems
+
+
 def main():
     problems = []
     for path in sorted(Path("ci").glob("*.py")):
         problems.extend(check(path))
+        problems.extend(check_definition_order(path))
     problems.extend(check_repo_default())
     for line in problems:
         print(line, file=sys.stderr)

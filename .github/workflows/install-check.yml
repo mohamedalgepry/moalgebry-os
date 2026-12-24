@@ -29,6 +29,15 @@ on:
         type: choice
         options: ["", map, flow]
         default: ""
+      # The fast path: boot the live image, open the settings window and photograph
+      # its pages with their times, without installing anything. Minutes instead of
+      # an hour; the AppImage install and the installed-system proof stay on the
+      # full run.
+      settings_live:
+        description: Settings window on the live session, pages only
+        type: choice
+        options: ["", pages]
+        default: ""
 permissions: {contents: read}
 jobs:
   install:
@@ -54,8 +63,10 @@ jobs:
       # The size people actually use, so the installer is photographed the way it
       # will be seen rather than at a VGA default.
       MOALGEBRY_CI_RESOLUTION: ${{ inputs.resolution || '1920x1080' }}
-      MOALGEBRY_CI_SETTINGS: ${{ inputs.settings_capture != '' && '1' || '0' }}
-      MOALGEBRY_CI_SETTINGS_PHASE: ${{ inputs.settings_capture }}
+      MOALGEBRY_CI_SETTINGS: ${{ (inputs.settings_capture != '' || inputs.settings_live != '') && '1' || '0' }}
+      MOALGEBRY_CI_SETTINGS_PHASE: ${{ inputs.settings_capture || inputs.settings_live }}
+      MOALGEBRY_CI_SETTINGS_ONLY: ${{ inputs.settings_live != '' && '1' || '0' }}
+      MOALGEBRY_CI_SETTINGS_PAGES_ONLY: ${{ inputs.settings_live != '' && '1' || '0' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
@@ -63,7 +74,9 @@ jobs:
         if: matrix.firmware == 'uefi'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ovmf
       - name: Check the harness before spending two hours on it
-        run: python3 ci/preflight.py
+        run: |
+          python3 -m py_compile ci/*.py
+          python3 ci/preflight.py
       - name: Build the image
         run: bash ci/plain-build.sh --build-only
       - name: Install onto a disposable disk and boot it
