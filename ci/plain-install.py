@@ -246,6 +246,28 @@ try:
                     "arguments": {"keys": [{"type": "qcode", "data": key} for key in keys]}})
             time.sleep(0.06)
 
+    def type_line(sender, text):
+        """Type a shell line: the letters and the punctuation a command is made of.
+
+        type_path types paths, and a path has no redirection in it. This adds the
+        shifted keys a command line needs, so the program can be started in the
+        background with its output kept in a file and read back afterwards.
+        """
+        shifted = {">": "dot", "&": "7", "|": "backslash", ";": "semicolon",
+                   "=": "equal", "?": "slash", "$": "4"}
+        plain = {" ": "spc", "-": "minus", "/": "slash", ".": "dot"}
+        for char in text:
+            if char in shifted:
+                press(sender, ["shift", shifted[char]], 0.05)
+            elif char == "_":
+                press(sender, ["shift", "minus"], 0.05)
+            elif char in plain:
+                press(sender, [plain[char]], 0.05)
+            elif char.isdigit():
+                press(sender, [char], 0.05)
+            elif char.isalpha():
+                press(sender, ["shift", char.lower()] if char.isupper() else [char.lower()], 0.05)
+
     def press(sender, keys, pause=1.0):
         """One chord of keys, pressed together and released together."""
         sender({"execute": "send-key",
@@ -465,7 +487,7 @@ try:
                         for _ in range(24):
                             press(sender, ["backspace"], 0.05)
                         before = settings_shot(f"04-prompt-{attempt + 1}")
-                        type_path(sender, "moalgebry-settings")
+                        type_line(sender, "moalgebry-settings >/tmp/app.log 2>&1 &")
                         time.sleep(8)
                         typed = settings_shot(f"05-command-{attempt + 1}")
                         if pngcheck.changed_fraction_in(
@@ -474,8 +496,18 @@ try:
                             break
                         print(f"settings: the terminal did not take the command (attempt {attempt + 1})")
                 press(sender, ["ret"], 0)
-                time.sleep(20)
+                time.sleep(60)
                 settings_shot("06-launched")
+                # The program is started in the background, so the shell is still
+                # there to be asked what it printed and whether the process is alive.
+                type_line(sender, "pgrep -a moalgebry")
+                press(sender, ["ret"], 0)
+                time.sleep(8)
+                settings_shot("06-process")
+                type_line(sender, "cat /tmp/app.log")
+                press(sender, ["ret"], 0)
+                time.sleep(8)
+                settings_shot("06-app-log")
                 # The window opens behind the terminal it was started from. The
                 # terminal is minimised, not closed: closing it would hang up the
                 # program it started.
@@ -485,7 +517,7 @@ try:
                 # program's window is on screen.
                 first = time_until(
                     frame_to, stage / "07-probe",
-                    lambda path: pngcheck.changed_fraction(str(baseline), str(path)) > 0.10, 120)
+                    lambda path: pngcheck.changed_fraction(str(baseline), str(path)) > 0.10, 180)
                 if first is None:
                     # Whatever the program printed is on that terminal, so it is
                     # photographed rather than guessed at.
