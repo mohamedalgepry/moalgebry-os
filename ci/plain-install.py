@@ -223,6 +223,33 @@ try:
         if pause:
             time.sleep(pause)
 
+    def drivers_record(text):
+        """What the installer logged around its drivers step.
+
+        Calamares prints the command it runs and then its exit code, and the script
+        prints its own lines between them. Everything from the command line to the
+        last line the script printed is the record of that step.
+        """
+        lines = text.splitlines()
+        start = None
+        for index, line in enumerate(lines):
+            if "install-proprietary-drivers" in line:
+                start = max(0, index - 3)
+                break
+        if start is None:
+            return []
+        end = len(lines)
+        for index in range(start, len(lines)):
+            if "Finished, exit code" in lines[index]:
+                end = min(len(lines), index + 1)
+                break
+        record = []
+        for line in lines[start:end]:
+            stripped = line.strip()
+            if stripped:
+                record.append(stripped)
+        return record[-25:]
+
     def time_until(frame_to, probe, predicate, seconds=60):
         """Seconds until a frame satisfies a predicate, or None.
 
@@ -1045,33 +1072,6 @@ try:
     grub_menu_released = False
     boot_shots = []
     boot_capture_cap = int(os.environ.get("BOOT_CAPTURE_FRAMES", "140"))
-
-    def drivers_record(text):
-        """What the installer logged around its drivers step.
-
-        Calamares prints the command it runs and then its exit code, and the script
-        prints its own lines between them. Everything from the command line to the
-        last line the script printed is the record of that step.
-        """
-        lines = text.splitlines()
-        start = None
-        for index, line in enumerate(lines):
-            if "install-proprietary-drivers" in line:
-                start = max(0, index - 3)
-                break
-        if start is None:
-            return []
-        end = len(lines)
-        for index in range(start, len(lines)):
-            if "Finished, exit code" in lines[index]:
-                end = min(len(lines), index + 1)
-                break
-        record = []
-        for line in lines[start:end]:
-            stripped = line.strip()
-            if stripped:
-                record.append(stripped)
-        return record[-25:]
 
     def write_boot_frames():
         lines = ["index\tseconds\tcolours\tchanged_from_previous\tfile"]
