@@ -530,39 +530,77 @@ try:
         settings_shot("01-window")
 
         # 2. Maximised, so every page's tab is in the header at once instead of
-        #    behind the switcher's scroll arrows.
+        #    behind the switcher's scroll arrows. The frame is measured only once
+        #    the window has actually grown: the frame this run maximised was still
+        #    the small window, and tab positions measured on it put every click one
+        #    tab to the right, so five of the seven pages were photographed under
+        #    the wrong name.
         press(sender, ["meta_l", "up"], 2.5)
-        settings_shot("02-maximised")
 
-        # 3. Every tab in the strip, one frame each. The window has eight pages, so
-        #    eight clicks spread across the header: each frame is one page, and
-        #    together they say where each page sits.
-        # The tabs, measured on the frame of the run that first opened this window:
-        # 0.275 of the width for Appearance, then about 0.08 apart along the strip at
-        # 0.021 of the height. The first version spread eight clicks from 0.20 in even
-        # steps and photographed the Appearance page eight times.
-        # There are seven: a machine with no battery has no battery page, and the
-        # program builds that page only when one is there.
-        tabs = [("appearance", 0.275), ("memory", 0.389), ("services", 0.480),
-                ("updates", 0.556), ("appimage", 0.633), ("disks", 0.702),
-                ("space", 0.773)]
-        for name, fraction in tabs:
-            before = settings_shot(f"03-before-{name}")
-            started_page = time.monotonic()
-            click_at(sender, f"{fraction:.3f},0.0210")
-            # The content of a page is one card on a dark field, a few percent of the
-            # frame; the whole-frame comparison called five of the seven pages
-            # unchanged. The band the cards sit in is what is compared now.
+        def maximised(path):
+            dimensions = pngcheck.size(path)
+            if not dimensions:
+                return False
+            width, height = dimensions
+            for y, line, channels in pngcheck.rows(path):
+                if y / height > 0.02:
+                    break
+                values = [line[x * channels] for x in range(0, width, 8)]
+                if sum(values) / len(values) > 20:
+                    return True
+            return False
+
+        strip = stage / "02-maximised.png"
+        for _ in range(10):
+            frame_to(strip)
+            if maximised(strip):
+                break
+            time.sleep(1)
+        print("settings: 02-maximised.png")
+
+        # 3. Every tab in the strip, one frame each. Where the tabs are is read off
+        #    the frame that is about to be clicked, and which tab a frame shows is
+        #    read off the lit tab in that frame: the file is named after the tab that
+        #    is showing, never after the one the click aimed at. A machine with no
+        #    battery has no battery page, so the strip carries seven.
+        tab_names = ["appearance", "memory", "services", "updates",
+                     "appimage", "disks", "space"]
+        centres = pngcheck.tab_centres(strip)
+        if len(centres) != len(tab_names):
+            raise SystemExit(
+                f"the tab strip of the maximised window has {len(centres)} labels, "
+                f"not {len(tab_names)}: {[round(c, 3) for c in centres]}")
+        print("settings: the tabs sit at " + " ".join(f"{c:.3f}" for c in centres))
+
+        def show_tab(index, name, attempt=1):
+            before = settings_shot(f"03-before-{index + 1}")
+            click_at(sender, f"{centres[index]:.4f},0.0210")
             took = time_until(
-                frame_to, stage / f"03-probe-{name}",
+                frame_to, stage / f"03-probe-{index + 1}",
                 lambda path: pngcheck.changed_fraction_in(
                     str(before), str(path), (0.33, 0.03, 0.70, 0.45)) > 0.004, 25)
+            drawn = stage / f"03-probe-{index + 1}.png"
+            lit = pngcheck.lit_tab(drawn) if drawn.exists() else None
+            shown = None if lit is None else min(
+                range(len(centres)), key=lambda i: abs(centres[i] - lit))
+            if shown != index:
+                print(f"settings: the click for {name} lit "
+                      f"{'no tab' if shown is None else tab_names[shown]} instead")
+                if attempt < 3:
+                    return show_tab(index, name, attempt + 1)
             if took is None:
                 print(f"settings: the {name} page did not change from the one before it")
             else:
                 timings[f"page {name}"] = took
                 print(f"settings: the {name} page drew in {took:.1f}s")
-            settings_shot(f"03-page-{name}")
+            named = name if shown in (index, None) else tab_names[shown]
+            final = stage / f"03-page-{index + 1}-{named}.png"
+            if drawn.exists():
+                drawn.rename(final)
+            print(f"settings: {final.name}, the lit tab is {named}")
+
+        for index, name in enumerate(tab_names):
+            show_tab(index, name)
 
         # 4. The AppImages page, through the window's own search: the page carries
         #    the word "AppImage" in both languages, so this needs no measured tab
@@ -649,7 +687,8 @@ try:
                 settings_shot("18-removed")
 
         # 8. A second sweep, after the work, with the time each page took to draw.
-        for name, fraction in tabs:
+        for index, name in enumerate(tab_names):
+            fraction = centres[index]
             before = settings_shot(f"19-before-page-{name}")
             click_at(sender, f"{fraction:.3f},0.0210")
             took = time_until(

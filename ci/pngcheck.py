@@ -488,3 +488,71 @@ def has_welcome_button(path):
     # The first-run Welcome's filled cyan Finish setup button is in this band.
     return interface_pixels(path, (0.58, 0.66, 0.77, 0.80),
                             lambda r, g, b: r < 60 and g > 175 and b > 175, 650)
+
+
+def tab_centres(path, band=(0.010, 0.032), brightness=150, gap=12, min_width=6):
+    """Where the labels along the top strip sit, as fractions of the width.
+
+    The strip is the only place the page names are drawn, so measuring it in the
+    frame that is about to be clicked says where the tabs are on this window, at
+    this size, in this language. The positions differ between a window that has
+    just opened and one that has been maximised, and a set of constants measured
+    on the wrong one put every click one tab to the right.
+    """
+    dimensions = size(path)
+    if not dimensions:
+        return []
+    width, height = dimensions
+    columns = {}
+    for y, line, channels in rows(path):
+        if not (band[0] <= y / height <= band[1]):
+            continue
+        for x in range(width):
+            r = line[x * channels]
+            g = line[x * channels + 1]
+            b = line[x * channels + 2]
+            if r > brightness and g > brightness and b > brightness:
+                columns[x] = columns.get(x, 0) + 1
+    marked = sorted(x for x, count in columns.items() if count >= 2)
+    runs = []
+    for x in marked:
+        if runs and x - runs[-1][-1] <= gap:
+            runs[-1].append(x)
+        else:
+            runs.append([x])
+    centres = [(run[0] + run[-1]) / 2 / width for run in runs if len(run) >= min_width]
+    # The search button and the close button sit at the ends of the same strip.
+    return [centre for centre in centres if 0.05 < centre < 0.95]
+
+
+def lit_tab(path, band=(0.024, 0.036), brightness=40, gap=8, min_width=30):
+    """Centre of the tab that is lit up, as a fraction of the width, or None.
+
+    The tab a window is showing carries a lighter background than the header
+    around it. Finding it in the frame is how a captured page is named after the
+    tab that is actually showing rather than after the one the click aimed at.
+    """
+    dimensions = size(path)
+    if not dimensions:
+        return None
+    width, height = dimensions
+    columns = {}
+    for y, line, channels in rows(path):
+        if not (band[0] <= y / height <= band[1]):
+            continue
+        for x in range(width):
+            columns.setdefault(x, []).append(
+                (line[x * channels] + line[x * channels + 1] + line[x * channels + 2]) / 3)
+    means = {x: sum(values) / len(values) for x, values in columns.items()}
+    lit = sorted(x for x, mean in means.items() if mean > brightness)
+    runs = []
+    for x in lit:
+        if runs and x - runs[-1][-1] <= gap:
+            runs[-1].append(x)
+        else:
+            runs.append([x])
+    runs = [run for run in runs if len(run) >= min_width]
+    if not runs:
+        return None
+    widest = max(runs, key=len)
+    return (widest[0] + widest[-1]) / 2 / width
