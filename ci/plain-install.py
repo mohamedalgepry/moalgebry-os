@@ -515,6 +515,12 @@ try:
                             print(f"settings: {name} did not reach the terminal")
                         return False
 
+                    # What the session thinks its accent colour is, read on the
+                    # machine and photographed: the frames of one run carried a teal
+                    # accent and another's carried Ubuntu's orange, and the answer
+                    # belongs to the session, not to the stylesheet.
+                    run_line("dconf read /org/gnome/desktop/interface/accent-color", "accent")
+                    settings_shot("05-accent")
                     run_line("LANG=ar_SA.UTF-8 moalgebry-settings", "command")
                 time.sleep(60)
                 settings_shot("06-launched")
