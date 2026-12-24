@@ -355,27 +355,39 @@ try:
         # the width and 0.699 of the height in this image's menu; the frame after the
         # click says whether that is still true.
         first = None
-        # The one route that has been seen to work: the overview's own search field.
-        # It opened on a Super press and took every keystroke; the run that failed
-        # last typed into a field that still held an earlier attempt's line, so the
-        # name it searched for was "cho ci-terminal-ready moalgebry-settings" and the
-        # only answer was a web search. Empty the field first, then type once.
-        def search_for(name):
-            press(sender, ["esc"], 1)
-            press(sender, ["esc"], 1)
-            press(sender, ["meta_l"], 3)
-            press(sender, ["ctrl", "a"], 0.5)
-            press(sender, ["backspace"], 1)
-            type_path(sender, name)
-            time.sleep(1.5)
-            settings_shot("01-search")
-            press(sender, ["ret"], 0)
+        # The one route that has been seen to take the keyboard: the overview's own
+        # search field. The run before this one typed into it while the calendar
+        # panel was still open, so the name never reached the field. Clear the screen,
+        # wait for the frame that shows the overview, empty the field, type once.
+        click_at(sender, "0.5000,0.3000")
+        time.sleep(6)
+        baseline = settings_shot("01-desktop")
 
-        search_for("moalgebry")
-        first = time_until(frame_to, stage / "02-probe", light_window, 75)
+        def overview_open(path):
+            return pngcheck.changed_fraction(str(baseline), str(path)) > 0.04
+
+        overview = False
+        for attempt in range(3):
+            press(sender, ["meta_l"], 0)
+            if time_until(frame_to, stage / f"02-overview-{attempt + 1}", overview_open, 30) is not None:
+                overview = True
+                print(f"settings: the overview opened on attempt {attempt + 1}")
+                break
+            print(f"settings: the overview did not open on attempt {attempt + 1}")
+            click_at(sender, "0.5000,0.3000")
+            time.sleep(5)
+        if overview:
+            settings_shot("03-overview")
+            press(sender, ["ctrl", "a"], 0.5)
+            press(sender, ["backspace"], 0.5)
+            type_path(sender, "moalgebry")
+            time.sleep(6)
+            settings_shot("04-typed")
+            press(sender, ["ret"], 0)
+            first = time_until(frame_to, stage / "05-probe", light_window, 150)
         if first is None:
             print("settings: nothing from the overview search; photographing it")
-            settings_shot("02-no-window")
+            settings_shot("06-no-window")
         if first is None:
             raise SystemExit(
                 "the settings window never appeared from the app grid, the run dialog "
@@ -656,37 +668,6 @@ try:
             # Say what the screen showed instead of guessing: the frame is uploaded.
             print("settings only: no session panel yet; trying the window anyway")
         print("settings only: the live desktop is up, opening the settings window")
-        # The desktop itself in Arabic, for the fonts and the right-to-left layout:
-        # the applications menu, the overview's app grid, GNOME's own settings window
-        # and the system menu. Each one is clicked where this image puts it, and the
-        # frame after each step says whether it opened.
-        desk = out / "settings"
-        desk.mkdir(parents=True, exist_ok=True)
-
-        def desk_shot(name):
-            frame_to(desk / f"{name}.png")
-            print(f"desktop: {name}.png")
-
-        # The panel is the thin strip at the bottom: the launcher emblem sits in the
-        # middle of it, the clock at 0.908 of the width.
-        click_at(send, "0.5040,0.9900")
-        time.sleep(4)
-        desk_shot("desk-01-apps-menu")
-        press(send, ["esc"], 2)
-        press(send, ["meta_l"], 4)
-        desk_shot("desk-02-app-grid")
-        press(send, ["esc"], 2)
-        click_at(send, "0.5040,0.9900")
-        time.sleep(4)
-        click_at(send, "0.5900,0.6780")
-        time.sleep(10)
-        desk_shot("desk-03-gnome-settings")
-        press(send, ["alt", "f4"], 3)
-        click_at(send, "0.9080,0.9900")
-        time.sleep(4)
-        desk_shot("desk-04-system-menu")
-        press(send, ["esc"], 2)
-
         if pngcheck.has_welcome_button(live):
             send({"execute": "send-key", "arguments": {"keys": [
                 {"type": "qcode", "data": "alt"}, {"type": "qcode", "data": "f4"}]}})
@@ -699,6 +680,63 @@ try:
         facts = capture_settings(send, frame_to, serial_text,
                                  os.environ.get("INSTALL_PASSWORD", "moalgebry"))
         print("settings only: done", facts)
+
+        # The desktop itself in Arabic, for the fonts and the right-to-left layout:
+        # the launcher menu, the overview's app grid, GNOME's own settings window and
+        # the system menu. Taken last, so a step that does not open cannot cost the
+        # pages, and each one waits on the frame rather than on a fixed sleep: this
+        # session draws slowly, and a panel that opened twenty seconds after a click
+        # was photographed as closed.
+        desk = out / "settings"
+        desk.mkdir(parents=True, exist_ok=True)
+
+        def desk_shot(name, seconds=10):
+            time.sleep(seconds)
+            path = desk / f"{name}.png"
+            frame_to(path)
+            print(f"desktop: {name}.png")
+            return path
+
+        def desk_waits(name, predicate, seconds=40):
+            if time_until(frame_to, desk / f"{name}.png", predicate, seconds) is None:
+                print(f"desktop: {name} did not appear within {seconds}s")
+                frame_to(desk / f"{name}.png")
+                return False
+            print(f"desktop: {name}.png")
+            return True
+
+        def differs(before):
+            return lambda path: pngcheck.changed_fraction(str(before), str(path)) > 0.03
+
+        click_at(send, "0.5000,0.3000")
+        base = desk_shot("desk-00-desktop", 8)
+
+        # The applications menu: the launcher emblem in the middle of the panel.
+        click_at(send, "0.5040,0.9900")
+        desk_waits("desk-01-apps-menu", differs(base), 40)
+        press(send, ["esc"], 6)
+
+        # The overview's own app grid, which is the applications menu a GNOME
+        # desktop opens on a Super press.
+        grid = desk_shot("desk-02-before-grid", 6)
+        press(send, ["meta_l"], 0)
+        desk_waits("desk-03-app-grid", differs(grid), 40)
+        press(send, ["esc"], 6)
+
+        # GNOME's own settings window, the other window a person opens first.
+        click_at(send, "0.5040,0.9900")
+        time.sleep(12)
+        before_settings = desk_shot("desk-04-launcher", 2)
+        click_at(send, "0.5900,0.6780")
+        if desk_waits("desk-05-gnome-settings", differs(before_settings), 45):
+            press(send, ["alt", "f4"], 6)
+
+        # The system menu, on the clock at the right end of the panel.
+        before_menu = desk_shot("desk-06-before-system-menu", 4)
+        click_at(send, "0.9080,0.9900")
+        desk_waits("desk-07-system-menu", differs(before_menu), 40)
+        press(send, ["esc"], 4)
+
         raise SystemExit(0)
 
     def wait_for_window(page, seconds=900):
