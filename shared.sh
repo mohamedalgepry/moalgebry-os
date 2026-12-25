@@ -56,3 +56,54 @@ function wait_network() {
 }
 
 export -f print_ok print_error print_warn judge wait_network print_info
+
+#==========================
+# Our own packages
+#==========================
+# A package this project builds is installed from the tree the image is built from.
+# The archive is a copy of those packages for machines that are already installed;
+# asking apt for them made every build depend on raw.githubusercontent.com, which
+# rate-limits a runner, and a build on 25 December died on exactly that
+# ("TooManyRequests 503 Backend.max_conn reached"). Ubuntu's own packages still come
+# from apt, through the same sources as before: only our packages change route.
+#
+# Names with no .deb in /root/packages fall through to the archive when one is
+# configured, so a build without the packages still works.
+function install_our_packages() {
+    local names=("$@") name file found
+    local debs=()
+    local missing=()
+    for name in "${names[@]}"; do
+        found=0
+        for file in /root/packages/"${name}"_*.deb; do
+            if [[ -e "$file" ]]; then
+                debs+=("$file")
+                found=1
+            fi
+        done
+        if [[ $found -eq 0 ]]; then
+            missing+=("$name")
+        fi
+    done
+    if [[ ${#debs[@]} -gt 0 ]]; then
+        print_ok "Installing ${#debs[@]} package(s) from the tree: ${names[*]}"
+        # Unpack everything first, then configure, so a package that names another
+        # in Depends is satisfied whatever order the file names come in.
+        dpkg --unpack "${debs[@]}"
+        dpkg --configure -a
+    fi
+    if [[ ${#missing[@]} -gt 0 ]]; then
+        if [[ -n "${MOALGEBRY_REPO_URL:-}" ]]; then
+            print_ok "Not in the tree, installing from our archive: ${missing[*]}"
+            apt install -y "${missing[@]}"
+        else
+            print_error "no package in the tree for: ${missing[*]}"
+            return 1
+        fi
+    fi
+    return 0
+}
+
+function install_our_package() {
+    install_our_packages "$1"
+}

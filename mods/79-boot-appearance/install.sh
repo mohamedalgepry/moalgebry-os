@@ -51,18 +51,8 @@ grub_theme_package=moalgebry-grub-theme
 # 88-moalgebry-repo, which is what adds our archive to apt, so an install from the
 # archive here cannot find the package and the whole image build stops. The files are
 # the same ones; the archive route is tried after, for a build that carries no copy.
-if compgen -G "/root/packages/${grub_theme_package}_*.deb" >/dev/null; then
-    print_ok "Installing $grub_theme_package from the copy in the tree..."
-    dpkg -i /root/packages/${grub_theme_package}_*.deb
-    judge "Install the boot menu theme from the tree"
-elif [ -n "${MOALGEBRY_REPO_URL:-}" ]; then
-    print_ok "Installing $grub_theme_package from our own archive..."
-    apt install -y "$grub_theme_package"
-    judge "Install the boot menu theme from the archive"
-else
-    print_error "no $grub_theme_package package available"
-    exit 1
-fi
+install_our_package "$grub_theme_package"
+judge "Install the boot menu theme"
 
 # The boot menu's settings live in a drop-in rather than in the packaged
 # /etc/default/grub, so the distribution's own file stays as it shipped.

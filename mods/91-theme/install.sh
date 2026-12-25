@@ -74,24 +74,17 @@ if ! command -v dconf >/dev/null 2>&1; then
     apt install -y dconf-cli
 fi
 
-if [[ -n "${MOALGEBRY_REPO_URL:-}" ]]; then
-    print_ok "Installing the theme packages from our own archive..."
-    apt update
-    apt install -y "${theme_packages[@]}"
-    judge "Install the theme packages from the moalgebry archive"
-    # Say where they came from, so the build log answers the question later.
+# From the tree, always, through the same helper every mod uses: the copies in
+# /root/packages are the ones this build was made from, and asking apt for them made
+# the build depend on our archive being reachable. The archive stays as the fallback
+# for a tree without them, and for the machines that install the image later.
+if compgen -G "/root/packages/moalgebry-*.deb" >/dev/null; then
+    install_our_packages "${theme_packages[@]}"
+    judge "Install the theme packages from the tree"
+    # Say which file each one came from, so the build log answers the question later.
     for pkg in "${theme_packages[@]}"; do
-        origin=$(apt-cache policy "$pkg" | awk '/Installed:/{print $2}')
-        printf '  %s %s\n' "$pkg" "$origin"
+        printf '  %s %s\n' "$pkg" "$(ls /root/packages/"${pkg}"_*.deb 2>/dev/null | head -1)"
     done
-elif [[ ${#vendored[@]} -gt 0 ]]; then
-    print_warn "FALLING BACK TO THE COPIES IN THE TREE: the theme is NOT being installed from our archive in this build."
-    # Dependency order is handled by dpkg's own unpack/configure pass: unpack
-    # everything, then configure, so a package that names another in Depends is
-    # satisfied regardless of filename order.
-    dpkg --unpack "${vendored[@]}"
-    dpkg --configure -a
-    judge "Install the vendored theme packages"
 elif [[ -n "${MOALGEBRY_THEME_PACKAGE:-}" ]]; then
     print_ok "Installing the theme package from the configured repository..."
     apt update
@@ -109,22 +102,8 @@ fi
 # the image installs it the same way a user's machine would; the copy in
 # /root/packages is the fallback for a build with no archive configured.
 dtp_package=gnome-shell-extension-dashtopanel
-if [[ -n "${MOALGEBRY_REPO_URL:-}" ]]; then
-    print_ok "Installing $dtp_package from our own archive..."
-    apt install -y "$dtp_package"
-    judge "Install Dash to Panel from the moalgebry archive"
-else
-    shopt -s nullglob
-    dtp_debs=(/root/packages/"${dtp_package}"_*.deb)
-    if [[ ${#dtp_debs[@]} -gt 0 ]]; then
-        print_ok "Installing $dtp_package from the packages in the tree..."
-        dpkg -i "${dtp_debs[@]}"
-        judge "Install Dash to Panel"
-    else
-        echo "FATAL: no $dtp_package package available" >&2
-        exit 1
-    fi
-fi
+install_our_package "$dtp_package"
+judge "Install Dash to Panel"
 
 # The accent override is a gschema override, and it only takes effect once it is
 # compiled. The package's postinst does that, and this repeats it here because a
