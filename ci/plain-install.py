@@ -708,6 +708,11 @@ try:
                         str(before), str(path), (0.30, 0.075, 0.72, 0.55)) > 0.004, 25)
                 if not probe.exists():
                     frame_to(probe)
+                # The page cross-fades in: the first frame that differs can still be
+                # the page that was showing. The frame that is filed is taken again
+                # once the fade is over.
+                time.sleep(0.8)
+                frame_to(probe)
                 lit = pngcheck.lit_tab(probe)
                 if lit is None or lit_before is None:
                     break
