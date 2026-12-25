@@ -534,7 +534,7 @@ cat > /usr/local/bin/moalgebry-ci-bootreport <<'REPORT'
         echo "extensions in the image: $(ls -1 /usr/share/gnome-shell/extensions 2>/dev/null | tr '\n' ' ')"
         echo "enabled-extensions: $(timeout 20 runuser -u "$account" -- dbus-run-session -- gsettings get org.gnome.shell enabled-extensions 2>&1 | head -3 | tr '\n' ' ')"
         echo "disable-user-extensions: $(timeout 20 runuser -u "$account" -- dbus-run-session -- gsettings get org.gnome.shell disable-user-extensions 2>&1 | head -3 | tr '\n' ' ')"
-        echo "arcmenu owns its bus name: $(timeout 20 runuser -u "$account" -- env DBUS_SESSION_BUS_ADDRESS=$bus busctl --user list 2>/dev/null | grep -c ArcMenu)"
+        echo "arcmenu owns its bus name: $(timeout 20 runuser -u "$account" -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=$bus busctl --user list 2>/dev/null | grep -c ArcMenu)"
         echo "toggle by bus: $(timeout 20 runuser -u "$account" -- env DBUS_SESSION_BUS_ADDRESS=$bus gdbus call --session --dest com.Extensions.ArcMenu --object-path /com/Extensions/ArcMenu --method com.Extensions.ArcMenu.ToggleArcMenu 2>&1 | head -2 | tr '\n' ' ')"
         timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'arcmenu|gnome-shell.*extension|extension.*(error|fail)' | tail -15
         # The lines above say ArcMenu is enabled and that nothing answers to its
@@ -558,6 +558,17 @@ cat > /usr/local/bin/moalgebry-ci-bootreport <<'REPORT'
         timeout 25 journalctl -b -u gnome-shell -o cat --no-pager 2>&1 | head -40
         echo "=== end ci-shell ==="
     } | tee /var/log/moalgebry-ci-shell.txt
+    # The harness opens the menu after this block, and an error raised by that
+    # click is what tells ArcMenu's own failure apart from a key that never
+    # reached the session. Read the shell's log again once the run has clicked.
+    sleep 300
+    {
+        echo "=== ci-shell-late ==="
+        echo "overlay-key: $(timeout 20 runuser -u "$account" -- dbus-run-session -- gsettings get org.gnome.mutter overlay-key 2>&1 | tr '\n' ' ')"
+        echo "arcmenu owns its bus name: $(timeout 20 runuser -u "$account" -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=$bus busctl --user list 2>/dev/null | grep -c ArcMenu)"
+        timeout 25 journalctl -b -u gnome-shell -o cat --no-pager 2>&1 | tail -60
+        echo "=== end ci-shell-late ==="
+    } | tee /var/log/moalgebry-ci-shell-late.txt
 ) &
 
 # Test-only. Reports two separate things on the serial console, because they
