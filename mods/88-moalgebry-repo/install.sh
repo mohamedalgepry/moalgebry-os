@@ -84,7 +84,48 @@ printf 'unattended origins now: %s\n' \
 # Prove the archive works from inside the image before anything relies on it:
 # apt must reach the signed index and accept the signature. A failure here fails
 # the build, because a source line that cannot be used is worse than none.
-apt update
+#
+# Two different failures wear the same face, and they are not the same problem. A
+# rate limit or a dropped connection is the network's fault and is worth retrying;
+# an index apt refuses to accept is our fault and must stop the build at once. The
+# runner that hit "TooManyRequests 503 Backend.max_conn reached" on 25 December is
+# the first kind, so the update is tried three times with a growing pause, and only
+# a network-shaped failure is retried.
+function archive_update() {
+    local output
+    if output=$(apt update 2>&1); then
+        printf '%s\n' "$output"
+        return 0
+    fi
+    printf '%s\n' "$output"
+    if printf '%s' "$output" | grep -qiE 'too many requests|503|connection failed|could not resolve|temporary failure|network is unreachable|timed out|connection reset'; then
+        return 2
+    fi
+    return 1
+}
+
+archive_updated=0
+pause=5
+for attempt in 1 2 3; do
+    if archive_update; then
+        archive_updated=1
+        break
+    fi
+    archive_status=$?
+    if [[ $archive_status -eq 1 ]]; then
+        print_error "apt refused the moalgebry archive for a reason that is not the network: the source line, the keyring or the index is wrong. Stopping here rather than retrying."
+        exit 1
+    fi
+    if [[ $attempt -lt 3 ]]; then
+        print_warn "the archive did not answer (attempt ${attempt} of 3, a network failure); trying again in ${pause}s"
+        sleep "$pause"
+        pause=$((pause * 3))
+    fi
+done
+if [[ $archive_updated -ne 1 ]]; then
+    print_error "the moalgebry archive could not be reached after three attempts. This is a network failure reaching ${MOALGEBRY_REPO_URL:-the archive}, not a fault in the image's apt configuration: nothing about the source line was proven or disproven by this run."
+    exit 1
+fi
 judge "apt update against the moalgebry archive"
 # The proof that matters is where apt would fetch the package from, not that a
 # name appears in a policy listing: --print-uris names the archive it would use.
