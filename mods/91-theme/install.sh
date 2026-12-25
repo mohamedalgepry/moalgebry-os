@@ -517,6 +517,30 @@ fi
 # on CI builds only, and writes the numbers to the serial console.
 cat > /usr/local/bin/moalgebry-ci-bootreport <<'REPORT'
 #!/bin/sh
+
+# The console is read from the top, and a block at the end of this report never
+# reaches the harness: the shell's own answer about our Start menu is printed here,
+# as soon as the session is up and before the long diagnostics, and kept in a file.
+(
+    for _ in $(seq 1 150); do
+        pgrep -u 1000 -x gnome-shell >/dev/null 2>&1 && break
+        sleep 2
+    done
+    sleep 8
+    account=$(id -nu 1000 2>/dev/null || echo live)
+    bus="unix:path=/run/user/1000/bus"
+    {
+        echo "=== ci-shell ==="
+        echo "extensions in the image: $(ls -1 /usr/share/gnome-shell/extensions 2>/dev/null | tr '\n' ' ')"
+        echo "enabled-extensions: $(timeout 20 runuser -u "$account" -- dbus-run-session -- gsettings get org.gnome.shell enabled-extensions 2>&1 | head -3 | tr '\n' ' ')"
+        echo "disable-user-extensions: $(timeout 20 runuser -u "$account" -- dbus-run-session -- gsettings get org.gnome.shell disable-user-extensions 2>&1 | head -3 | tr '\n' ' ')"
+        echo "arcmenu owns its bus name: $(timeout 20 runuser -u "$account" -- env DBUS_SESSION_BUS_ADDRESS=$bus busctl --user list 2>/dev/null | grep -c ArcMenu)"
+        echo "toggle by bus: $(timeout 20 runuser -u "$account" -- env DBUS_SESSION_BUS_ADDRESS=$bus gdbus call --session --dest com.Extensions.ArcMenu --object-path /com/Extensions/ArcMenu --method com.Extensions.ArcMenu.ToggleArcMenu 2>&1 | head -2 | tr '\n' ' ')"
+        timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'arcmenu|gnome-shell.*extension|extension.*(error|fail)' | tail -15
+        echo "=== end ci-shell ==="
+    } | tee /var/log/moalgebry-ci-shell.txt
+) &
+
 # Test-only. Reports two separate things on the serial console, because they
 # answer two different questions and only one of them is about the boot.
 #
