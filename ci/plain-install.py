@@ -309,9 +309,14 @@ try:
                 break
         if start is None:
             return []
+        # Calamares writes ".. Finished. Exit code: 0 output:" after a command, so the
+        # end of the record is matched on those two words rather than on the comma
+        # form, which it never prints. The command line itself is kept: reading only
+        # the tail dropped it, and the check that the script ran then failed on a log
+        # that had run it - which is what happened to the UEFI run of 25 December.
         end = len(lines)
         for index in range(start, len(lines)):
-            if "Finished, exit code" in lines[index]:
+            if "Finished" in lines[index] and "Exit code:" in lines[index]:
                 end = min(len(lines), index + 1)
                 break
         record = []
@@ -319,7 +324,9 @@ try:
             stripped = line.strip()
             if stripped:
                 record.append(stripped)
-        return record[-25:]
+        if len(record) > 30:
+            record = record[:5] + ["..."] + record[-25:]
+        return record
 
     def time_until(frame_to, probe, predicate, seconds=60):
         """Seconds until a frame satisfies a predicate, or None.
@@ -1510,7 +1517,7 @@ try:
                     print(line)
                 if not any("install-proprietary-drivers" in line for line in record):
                     raise SystemExit("the installer's log has no record of running the drivers script")
-                if not any("exit code: 0" in line for line in record):
+                if not any("exit code: 0" in line.lower() for line in record):
                     raise SystemExit(
                         "the drivers script did not finish with exit code 0: "
                         + " | ".join(record[-4:]))
