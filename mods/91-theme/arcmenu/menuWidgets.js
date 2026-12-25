@@ -1172,21 +1172,8 @@ export class NavigationButton extends ArcMenuButtonItem {
         const iconSizeSetting = ArcMenuManager.settings.get_int('icon-size-misc');
         const iconSize = Utils.getIconSize(iconSizeSetting, Constants.IconSizes.SMALL);
 
-        // go-next-symbolic and go-previous-symbolic are mirrored by the icon theme in
-        // a right-to-left session, so the row that opens All Apps drew its arrow
-        // pointing left and Back drew its arrow pointing right. The arrow says which
-        // way the content goes, which is the same in both languages, so the two names
-        // are swapped in Arabic to undo the mirroring: next points right, back left.
-        let iconName = this.iconName;
-        if (St.Widget.get_default_direction() === St.TextDirection.RTL) {
-            if (iconName === 'go-next-symbolic')
-                iconName = 'go-previous-symbolic';
-            else if (iconName === 'go-previous-symbolic')
-                iconName = 'go-next-symbolic';
-        }
-
         return new St.Icon({
-            gicon: this.gicon ? this.gicon : Gio.Icon.new_for_string(iconName),
+            gicon: this.gicon ? this.gicon : Gio.Icon.new_for_string(this.iconName),
             icon_size: iconSize,
             x_expand: true,
             x_align: Clutter.ActorAlign.CENTER,
