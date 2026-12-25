@@ -729,6 +729,19 @@ while [ "$tries" -lt 180 ]; do
             fi
             echo "desktop: yes"
             echo "=== end ci-session ==="
+            # What the shell did with our extensions, and what it said while doing
+            # it. A run on the live image pressed Super and got GNOME's overview
+            # instead of our Start menu, on an image whose packages were identical
+            # to one where the menu opened: either arcmenu lost the race to load or
+            # the shell refused it, and the journal is where that is written down.
+            # Staged only for CI runs, so a shipped image never carries it.
+            echo "=== ci-shell ==="
+            echo "extensions in the image: $(ls -1 /usr/share/gnome-shell/extensions 2>/dev/null | tr '\n' ' ')"
+            echo "enabled-extensions: $(timeout 20 runuser -u "$name" -- dbus-run-session -- gsettings get org.gnome.shell enabled-extensions 2>&1 | head -3 | tr '\n' ' ')"
+            echo "disable-user-extensions: $(timeout 20 runuser -u "$name" -- dbus-run-session -- gsettings get org.gnome.shell disable-user-extensions 2>&1 | head -3 | tr '\n' ' ')"
+            timeout 20 journalctl -b --no-pager 2>/dev/null \
+                | grep -iE 'arcmenu|dash-to-panel|extension' | tail -20
+            echo "=== end ci-shell ==="
             session_seen=yes
             break
         done
