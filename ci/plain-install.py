@@ -531,9 +531,17 @@ try:
                 # open: the labels there are the rest of the Arabic wording, and a
                 # catalogue entry is not a photograph. The menu is closed afterwards and
                 # opened again, because the steps below need it on screen.
-                click_at(sender, "0.3740,0.9330")
+                power_before = settings_shot("02-power-before")
+                # Measured on the frame: the footer's first icon, the power control, sits
+                # at 0.367 of the width and 0.926 of the height. The first attempt used a
+                # point eight pixels low and between two icons, and opened nothing.
+                click_at(sender, "0.3670,0.9260")
                 time.sleep(10)
-                settings_shot("02-power-menu")
+                power_after = settings_shot("02-power-menu")
+                if pngcheck.changed_fraction(str(power_before), str(power_after)) <= 0.005:
+                    click_at(sender, "0.3685,0.9285")
+                    time.sleep(10)
+                    settings_shot("02-power-menu-2")
                 press(sender, ["esc"], 0)
                 time.sleep(4)
                 press(sender, ["esc"], 0)
