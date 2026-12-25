@@ -700,8 +700,12 @@ try:
                 click_at(sender, f"{x:.4f},0.0210")
                 took = time_until(
                     frame_to, probe,
+                    # The page's own body, below the tab strip: a band that included
+                    # the strip counted the tab lighting up as the page drawing, and
+                    # the frame was taken before the page had changed - it was filed
+                    # under "space" and showed the appearance page.
                     lambda path: pngcheck.changed_fraction_in(
-                        str(before), str(path), (0.30, 0.03, 0.72, 0.45)) > 0.004, 25)
+                        str(before), str(path), (0.30, 0.075, 0.72, 0.55)) > 0.004, 25)
                 if not probe.exists():
                     frame_to(probe)
                 lit = pngcheck.lit_tab(probe)
