@@ -511,8 +511,12 @@ try:
                             # line lower, and a one-line band called a correctly typed
                             # command "did not reach the terminal" and never pressed
                             # Enter.
+                            # A typed line covers about a tenth of a percent of the
+                            # terminal's area, so one percent of that area is a
+                            # threshold no command can pass: the frame showed the line
+                            # and the run said it never arrived.
                             if pngcheck.changed_fraction_in(
-                                    str(before), str(typed), (0.330, 0.220, 0.760, 0.660)) > 0.01:
+                                    str(before), str(typed), (0.330, 0.220, 0.760, 0.660)) > 0.0015:
                                 print(f"settings: {name} is on the terminal's line")
                                 press(sender, ["ret"], 0)
                                 time.sleep(3)
