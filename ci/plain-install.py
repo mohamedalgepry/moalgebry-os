@@ -500,6 +500,22 @@ try:
                     print("settings: the name did not reach the run dialog")
 
             if up is not None:
+                # The power control in the menu's own footer, clicked while the menu is
+                # open: the labels there are the rest of the Arabic wording, and a
+                # catalogue entry is not a photograph. The menu is closed afterwards and
+                # opened again, because the steps below need it on screen.
+                click_at(sender, "0.3740,0.9330")
+                time.sleep(10)
+                settings_shot("02-power-menu")
+                press(sender, ["esc"], 0)
+                time.sleep(4)
+                press(sender, ["esc"], 0)
+                time.sleep(6)
+                settings_shot("02-power-menu-closed")
+                press(sender, ["meta_l"], 0)
+                time.sleep(20)
+                settings_shot("02-launcher-reopened")
+
                 # The Terminal row of the launcher, measured on the frames: 0.591 of
                 # the width, 0.694 of the height. The launcher does not always open on
                 # the same page, and on its app grid that click opens the row's context
