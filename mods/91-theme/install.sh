@@ -788,6 +788,30 @@ while [ "$tries" -lt 180 ]; do
             done
             echo "welcome journal:"
             timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'welcome|autostart' | tail -20 | sed 's/^/  /'
+            # The journal above says the session started the program and that the
+            # crash reporter saw its name. A crash report keeps the traceback, which
+            # is the difference between a program that died and one that is running
+            # with nothing drawn.
+            echo "crash files:"
+            ls -l /var/crash 2>&1 | sed 's/^/  /'
+            for crash in /var/crash/moalgebry-welcome*.crash; do
+                [ -e "$crash" ] || continue
+                echo "--- ${crash##*/} ---"
+                grep -aE '^(ProblemType|Signal|ExecutablePath|ProcCmdline|Date|Traceback)' "$crash" 2>/dev/null                     | cut -c1-600 | head -20 | sed 's/^/  /'
+            done
+            # What the running program is waiting on: the environment says which
+            # display the session gave it, and wchan says whether it is blocked in
+            # the kernel or spinning in its own code.
+            for pid in $(pgrep -f 'moalgebry-welcome' 2>/dev/null); do
+                echo "--- pid $pid ---"
+                echo "  cmdline: $(tr '\0' ' ' < /proc/$pid/cmdline 2>/dev/null)"
+                echo "  display env: $(tr '\0' '\n' < /proc/$pid/environ 2>/dev/null | grep -E '^(DISPLAY|WAYLAND_DISPLAY|XDG_SESSION_TYPE|XDG_RUNTIME_DIR|GDK_BACKEND|HOME)=' | tr '\n' ' ')"
+                echo "  state: $(awk '/^State:/{print $2, $3}' /proc/$pid/status 2>/dev/null) wchan: $(cat /proc/$pid/wchan 2>/dev/null)"
+                echo "  threads: $(ls /proc/$pid/task 2>/dev/null | wc -l) fds: $(ls /proc/$pid/fd 2>/dev/null | wc -l)"
+                echo "  fds by kind: $(ls -l /proc/$pid/fd 2>/dev/null | awk '{print $NF}' | grep -oE 'socket|pipe|/run/user/[^ ]*wayland[^ ]*|/dev/dri/[^ ]*' | sort | uniq -c | tr '\n' ' ')"
+            done
+            echo "welcome app journal:"
+            timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'moalgebry-welcome|Traceback|Gtk-WARNING|Gtk-CRITICAL|^.*python3' | tail -30 | sed 's/^/  /'
             echo "=== end ci-welcome ==="
             # What the shell did with our extensions, and what it said while doing
             # it. A run on the live image pressed Super and got GNOME's overview

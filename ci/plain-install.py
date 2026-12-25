@@ -1835,8 +1835,19 @@ try:
     welcome = out / "installed-welcome.png"
     welcome_seen = False
     last_welcome_note = 0.0
+    # The first frame after the login is kept on its own. The frame at the end of
+    # the wait is the desktop with the screen blanked, which shows nothing about
+    # whether a window was there at the start, and the run of 25 December could
+    # not tell a missing window from a window nobody photographed.
+    early = out / "installed-early.png"
+    first_pass = True
     while logged_in and time.monotonic() < welcome_deadline:
         frame_to(installed)
+        if first_pass:
+            first_pass = False
+            early.write_bytes(installed.read_bytes())
+            print("welcome: kept the first post-login frame as installed-early.png",
+                  flush=True)
         if not welcome_seen and time.monotonic() - last_welcome_note >= 30:
             last_welcome_note = time.monotonic()
             print(f"welcome: not on screen yet, {int(welcome_deadline - time.monotonic())}s of waiting left",
@@ -1888,6 +1899,14 @@ try:
     end = block.find("=== end ci-session ===")
     session_block = block[:end + 20] if end > 0 else block[:2000]
     print(session_block)
+    # Why the first-run window is or is not on the screen: the guest reads it, and
+    # the job log carries it so the answer is in the run itself and not only in an
+    # artifact.
+    if "=== ci-welcome ===" in text:
+        start = text.rindex("=== ci-welcome ===")
+        tail = text[start:]
+        stop = tail.find("=== end ci-welcome ===")
+        print(tail[:stop + 24] if stop > 0 else tail[:6000])
     if "desktop: yes" not in session_block:
         raise SystemExit(
             "the installed system never reported a desktop session for the account "
