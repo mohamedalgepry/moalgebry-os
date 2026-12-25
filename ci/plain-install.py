@@ -606,7 +606,15 @@ try:
         #    the small window, and tab positions measured on it put every click one
         #    tab to the right, so five of the seven pages were photographed under
         #    the wrong name.
-        press(sender, ["meta_l", "up"], 2.5)
+        # The window opens with no keyboard focus, and a maximising keystroke sent to
+        # a window that does not have it goes nowhere: a run photographed the small
+        # window three times and reported "the header carries 1 labels, not 7". The
+        # click lands in the page body, not on a tab, so it focuses the window without
+        # changing which page is showing.
+        def maximise(sender):
+            click_at(sender, "0.5000,0.4500")
+            time.sleep(2)
+            press(sender, ["meta_l", "up"], 3)
 
         def maximised(path):
             dimensions = pngcheck.size(path)
@@ -622,11 +630,16 @@ try:
             return False
 
         strip = stage / "02-maximised.png"
-        for _ in range(10):
-            frame_to(strip)
+        for attempt in range(4):
+            maximise(sender)
+            for _ in range(6):
+                frame_to(strip)
+                if maximised(strip):
+                    break
+                time.sleep(1)
             if maximised(strip):
                 break
-            time.sleep(1)
+            print(f"settings: the window is not maximised after attempt {attempt + 1}")
         print("settings: 02-maximised.png")
 
         def strip_labels(path):
