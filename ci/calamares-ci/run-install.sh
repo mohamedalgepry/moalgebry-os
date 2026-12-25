@@ -41,7 +41,29 @@ export DISPLAY="${DISPLAY:-:0}"
 if [ -S /run/user/1000/wayland-0 ]; then
     export WAYLAND_DISPLAY=wayland-0
 fi
-/usr/libexec/moalgebry-calamares -d -c /etc/calamares-ci
+# The icon is clicked by the session user, so the installer it starts belongs to
+# that session. This script runs as root, and a root process holding the bus
+# address is still not the session: the UEFI run photographed a window that never
+# appeared, 37 times. So the installer is started the way the icon starts it - as
+# the session user, with sudo -E carrying that user's environment.
+account=$(id -nu 1000 2>/dev/null || true)
+if [ -n "$account" ]; then
+    echo "installer: as ${account}, the way the icon starts it"
+    env_args=(
+        XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR"
+        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
+        DISPLAY="$DISPLAY"
+    )
+    [ -n "${WAYLAND_DISPLAY:-}" ] && env_args+=(WAYLAND_DISPLAY="$WAYLAND_DISPLAY")
+    [ -n "${LANG:-}" ] && env_args+=(LANG="$LANG")
+    [ -n "${LANGUAGE:-}" ] && env_args+=(LANGUAGE="$LANGUAGE")
+    [ -n "${LC_ALL:-}" ] && env_args+=(LC_ALL="$LC_ALL")
+    sudo -u "$account" env "${env_args[@]}" \
+        sudo -n -E /usr/libexec/moalgebry-calamares -d -c /etc/calamares-ci
+else
+    echo "installer: no session user, as $(id -un)"
+    /usr/libexec/moalgebry-calamares -d -c /etc/calamares-ci
+fi
 rc=$?
 echo "=== ci-install rc=$rc ==="
 exit "$rc"
