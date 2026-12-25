@@ -1,0 +1,91 @@
+# Arabic translation of ArcMenu, for the strings the Start menu shows.
+# Compiled into arcmenu.mo by the package build; edit this file, not the .mo.
+msgid ""
+msgstr ""
+"Project-Id-Version: Arc Menu\n"
+"Report-Msgid-Bugs-To: \n"
+"PO-Revision-Date: 2026-12-25 13:35+0200\n"
+"Last-Translator: Moalgebry OS maintainers\n"
+"Language-Team: Arabic\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "About"
+msgstr "حول"
+
+msgid "Activities Overview"
+msgstr "النوافذ النشطة"
+
+msgid "All Apps"
+msgstr "كل التطبيقات"
+
+msgid "Appearance"
+msgstr "المظهر"
+
+msgid "Applications"
+msgstr "البرامج"
+
+msgid "Back"
+msgstr "رجوع"
+
+msgid "Center"
+msgstr "وسط"
+
+msgid "Favorites"
+msgstr "المفضّلة"
+
+msgid "Home"
+msgstr "المنزل"
+
+msgid "Icon"
+msgstr "الأيقونة"
+
+msgid "Icon and Text"
+msgstr "أيقونة ثم كتابة"
+
+msgid "Left"
+msgstr "يسار"
+
+msgid "Lock"
+msgstr "قفل الشاشة"
+
+msgid "Log Out..."
+msgstr "تسجيل الخروج..."
+
+msgid "Pinned"
+msgstr "المثبّتة"
+
+msgid "Power Off"
+msgstr "إيقاف التشغيل"
+
+msgid "Power Off..."
+msgstr "إيقاف التشغيل..."
+
+msgid "Restart..."
+msgstr "إعادة التشغيل..."
+
+msgid "Right"
+msgstr "يمين"
+
+msgid "Search…"
+msgstr "ابحث…"
+
+msgid "Settings"
+msgstr "الإعدادات"
+
+msgid "Software"
+msgstr "برامج"
+
+msgid "Suspend"
+msgstr "تعليق"
+
+msgid "Switch User"
+msgstr "تبديل المستخدم"
+
+msgid "Text"
+msgstr "كتابة"
+
+msgid "Text and Icon"
+msgstr "كتابة ثم أيقونة"
