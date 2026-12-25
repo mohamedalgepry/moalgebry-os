@@ -10,6 +10,10 @@ on:
         description: Release tag to attach the ISO to
         required: true
         default: iso-latest
+      language:
+        description: Language the image starts in; empty keeps English, the default
+        type: string
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -18,6 +22,9 @@ jobs:
     timeout-minutes: 180
     env:
       MOALGEBRY_REPO_URL: https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo
+      # A release build asks for no language and ships English. A build asked for in
+      # Arabic is how the Arabic session is photographed from a real image.
+      MOALGEBRY_CI_LANGUAGE: ${{ inputs.language }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
