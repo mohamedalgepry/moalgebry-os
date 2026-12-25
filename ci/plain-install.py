@@ -506,8 +506,13 @@ try:
                             type_line(sender, text)
                             time.sleep(8)
                             typed = settings_shot(f"05-{name}-{attempt + 1}")
+                            # The band is the terminal's text area, not one line of it:
+                            # a command typed after another command's output sits one
+                            # line lower, and a one-line band called a correctly typed
+                            # command "did not reach the terminal" and never pressed
+                            # Enter.
                             if pngcheck.changed_fraction_in(
-                                    str(before), str(typed), (0.330, 0.262, 0.760, 0.300)) > 0.01:
+                                    str(before), str(typed), (0.330, 0.220, 0.760, 0.660)) > 0.01:
                                 print(f"settings: {name} is on the terminal's line")
                                 press(sender, ["ret"], 0)
                                 time.sleep(3)
