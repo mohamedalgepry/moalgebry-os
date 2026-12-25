@@ -11,7 +11,7 @@ on:
       language:
         description: Language the image and the installer run in
         type: choice
-        options: ["", ar_SA.UTF-8, en_US.UTF-8]
+        options: ["", ar_EG.UTF-8, ar_SA.UTF-8, en_US.UTF-8]
         default: ""
       # The screen the test machine reports, which is what the boot menu and the
       # splash are drawn into. A frame taken at 1024x768 and a frame taken at
