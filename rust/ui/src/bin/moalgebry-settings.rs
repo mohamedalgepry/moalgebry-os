@@ -33,6 +33,31 @@ fn tr<'a>(english: &'a str, arabic_text: &'a str) -> &'a str {
     }
 }
 
+/// A run of Latin text, or a number with a Latin unit, kept together so the
+/// Arabic around it cannot push it out of place. Arabic reads right to left, and
+/// a bare "1.0 GB" in the middle of a sentence is exactly what the bidi
+/// algorithm reorders; the isolate marks say "this piece reads left to right".
+fn ltr(text: &str) -> String {
+    format!("\u{2066}{text}\u{2069}")
+}
+
+/// "3 updates waiting" in English, and the number a person would say in Arabic.
+/// Arabic counts do not take one suffix for every number: one is singular, two
+/// has its own word, three to ten take the plural, and eleven and up go back to
+/// the singular.
+fn updates_waiting(count: usize) -> String {
+    if arabic() {
+        match count {
+            1 => "تحديث واحد مستني".to_string(),
+            2 => "تحديثين مستنيين".to_string(),
+            3..=10 => format!("{count} تحديثات مستنية"),
+            _ => format!("{count} تحديث مستني"),
+        }
+    } else {
+        format!("{count} update{} waiting", if count == 1 { "" } else { "s" })
+    }
+}
+
 fn look_name(look: &look::Look) -> &'static str {
     if arabic() {
         look.name_ar
@@ -51,7 +76,7 @@ fn appearance_page() -> adw::PreferencesPage {
         .title(tr("Desktop", "سطح المكتب"))
         .description(tr(
             "The whole desktop changes together: icons, panel and colour scheme.",
-            "سطح المكتب بيتغير كله مع بعضه: الأيقونات والبار ونظام الألوان.",
+            "سطح المكتب كله بيتغيّر مع بعض: الأيقونات والبار ونظام الألوان.",
         ))
         .build();
 
@@ -219,7 +244,7 @@ fn memory_page() -> adw::PreferencesPage {
         .title(tr("Compressed swap in memory", "ذاكرة مضغوطة في الرام"))
         .description(tr(
             "Part of memory is kept compressed and used as swap, which keeps the machine out of the disk when it runs short.",
-            "جزء من الرام بيتخزن مضغوط ويستخدم كذاكرة تبديل، ف الجهاز مايلجأش للقرص لما الرام تقل.",
+            "جزء من الرام بيتخزّن مضغوط وبيتستخدم كذاكرة إضافية، فالجهاز مابيلجأش للقرص لما الرام تقل.",
         ))
         .build();
 
@@ -356,7 +381,7 @@ fn battery_page() -> Option<adw::PreferencesPage> {
 
     let charge = match battery.percent {
         Some(percent) => format!("{percent}%"),
-        None => tr("not reported", "مش مذكورة").to_string(),
+        None => tr("not reported", "مش معروفة").to_string(),
     };
     let charge_text = format!("{charge} · {}", battery_status_word(&battery.status));
     let charge_row = adw::ActionRow::builder()
@@ -378,7 +403,11 @@ fn battery_page() -> Option<adw::PreferencesPage> {
             // Built as a plain string first: a value that is read twice is worth
             // naming once.
             let wear_text = if arabic() {
-                format!("{wear}% ضاعت · {left}% من السعة الأصلية فاضلة")
+                format!(
+                    "ضاع {} من السعة · فاضل {} من الأصل",
+                    ltr(&format!("{wear}%")),
+                    ltr(&format!("{left}%"))
+                )
             } else {
                 format!("{wear}% lost · {left}% of the original capacity left")
             };
@@ -393,7 +422,7 @@ fn battery_page() -> Option<adw::PreferencesPage> {
 
     let cycles_text = match battery.cycles {
         Some(count) => count.to_string(),
-        None => tr("not reported", "مش مذكورة").to_string(),
+        None => tr("not reported", "مش معروفة").to_string(),
     };
     let cycles_row = adw::ActionRow::builder()
         .title(tr("Charge cycles", "دورات الشحن"))
@@ -405,7 +434,7 @@ fn battery_page() -> Option<adw::PreferencesPage> {
         .title(tr("Where this comes from", "الأرقام دي منين"))
         .subtitle(tr(
             "Read from the battery itself, through the kernel, every time this page opens.",
-            "مقروءة من البطارية نفسها عن طريق الكيرنل، كل مرة الصفحة دي تفتح.",
+            "بتتقري من البطارية نفسها عن طريق الكيرنل، كل مرة الصفحة دي تتفتح.",
         ))
         .build();
     note.set_activatable(false);
@@ -445,7 +474,7 @@ const SERVICES: &[(&str, &str, &str, &str, &str)] = &[
         "Remote login",
         "الدخول من جهاز تاني",
         "Lets another computer open a terminal on this one. Off unless you asked for it.",
-        "بتخلي جهاز تاني يفتح تيرمنال على الجهاز ده. مقفولة إلا لو إنت طلبتها.",
+        "بتخلي جهاز تاني يفتح تيرمنال على الجهاز ده. مقفولة إلا لو إنت اللي شغّلتها.",
     ),
     (
         "unattended-upgrades.service",
@@ -475,7 +504,7 @@ fn services_page() -> adw::PreferencesPage {
         .title(tr("Running in the background", "شغالة في الخلفية"))
         .description(tr(
             "Turning one of these off frees the memory and the time it takes at start-up. Each one is off until you turn it on, or on until you turn it off: nothing here is decided for you after this.",
-            "قفل أي واحدة من دول بيوفّر الرام والوقت اللي بتاخده في الإقلاع. كل واحدة بتفضل على الحالة اللي تسيبها عليها.",
+            "قفل أي واحدة من دول بيوفّر الرام والوقت اللي بتاخده وقت الإقلاع. وكل واحدة بتفضل زي ما تسيبها: قفلتها تفضل مقفولة، وشغّلتها تفضل شغالة.",
         ))
         .build();
 
@@ -569,7 +598,7 @@ const CLEANABLE: &[(&str, &str, &str, &str)] = &[
     (
         "apt",
         "Downloaded packages",
-        "حزم اتنزّلت",
+        "حزم اتنزلت",
         "/var/cache/apt/archives",
     ),
     (
@@ -596,19 +625,24 @@ fn space_page() -> adw::PreferencesPage {
         .title(tr("This disk", "القرص ده"))
         .build();
     let disk_row = adw::ActionRow::builder()
-        .title(tr("Space left", "المساحة الفاضلة"))
+        .title(tr("Space left", "المساحة الحرة"))
         .build();
     match disk_space() {
         Some((free, total)) if total > 0 => {
             let used = total.saturating_sub(free);
             let percent = used.saturating_mul(100) / total;
-            disk_row.set_subtitle(&format!(
-                "{} {} · {} {} ({percent}%)",
-                human_size(free),
-                tr("free of", "فاضلة من"),
-                human_size(total),
-                tr("in use", "مستخدم"),
-            ));
+            // The Arabic sentence is built word first, then number, so it reads
+            // the way a person says it and there is nothing for bidi to reorder.
+            disk_row.set_subtitle(&if arabic() {
+                format!(
+                    "فاضل {} من {} · مستخدم {}",
+                    ltr(&human_size(free)),
+                    ltr(&human_size(total)),
+                    ltr(&format!("{percent}%"))
+                )
+            } else {
+                format!("{} free of {} · {percent}% in use", human_size(free), human_size(total))
+            });
         }
         _ => disk_row.set_subtitle(tr("not readable", "مش مقروء")),
     }
@@ -616,10 +650,10 @@ fn space_page() -> adw::PreferencesPage {
     page.add(&disk_group);
 
     let group = adw::PreferencesGroup::builder()
-        .title(tr("Can be cleared", "ممكن يتفرّغ"))
+        .title(tr("Can be cleared", "ممكن يتفضّى"))
         .description(tr(
             "Clearing these frees space and removes nothing you can open. The next update downloads what it needs again.",
-            "تفريغ دول بيوفّر مساحة ومش بيشيل أي حاجة تقدر تفتحها. التحديث الجاي بينزّل اللي محتاجه تاني.",
+            "تفضية دول بتوفّر مساحة ومابتشيلش أي حاجة تقدر تفتحها. التحديث الجاي بينزّل اللي محتاجه تاني.",
         ))
         .build();
 
@@ -629,12 +663,12 @@ fn space_page() -> adw::PreferencesPage {
             .build();
         let size_text = match path_size(path) {
             Some(bytes) => human_size(bytes),
-            None => tr("needs permission to measure", "محتاج صلاحية عشان يتقاس").to_string(),
+            None => tr("needs permission to measure", "محتاج صلاحية عشان نقيسه").to_string(),
         };
         row.set_subtitle(&size_text);
 
         let button = gtk::Button::builder()
-            .label(tr("Clear", "فرّغ"))
+            .label(tr("Clear", "فضّى"))
             .valign(gtk::Align::Center)
             .build();
         button.add_css_class("flat");
@@ -649,11 +683,11 @@ fn space_page() -> adw::PreferencesPage {
                     // Say what is there now, not what was there before the click.
                     let after = match path_size(path) {
                         Some(bytes) => human_size(bytes),
-                        None => tr("needs permission to measure", "محتاج صلاحية عشان يتقاس").to_string(),
+                        None => tr("needs permission to measure", "محتاج صلاحية عشان نقيسه").to_string(),
                     };
                     row_for_signal.set_subtitle(&after);
                     button_for_signal.set_sensitive(false);
-                    button_for_signal.set_label(tr("Cleared", "اتفرّغ"));
+                    button_for_signal.set_label(tr("Cleared", "اتفضّت"));
                 }
                 Err(reason) => {
                     eprintln!("moalgebry-settings: {reason}");
@@ -744,20 +778,20 @@ fn updates_page() -> adw::PreferencesPage {
         .icon_name("software-update-available-symbolic")
         .build();
     let group = adw::PreferencesGroup::builder()
-        .title(tr("Waiting to be installed", "مستنية التثبيت"))
+        .title(tr("Waiting to be installed", "مستنية تتثبّت"))
         .build();
     page.add(&group);
 
     let status = adw::ActionRow::builder()
-        .title(tr("Checking…", "بيتحقق…"))
+        .title(tr("Checking…", "بيتأكد…"))
         .subtitle(tr(
             "Reading the list of updates needs a moment.",
-            "قراءة قائمة التحديثات محتاجة لحظة.",
+            "قراءة قايمة التحديثات محتاجة لحظة.",
         ))
         .build();
     group.add(&status);
 
-    let refresh = gtk::Button::with_label(tr("Check again", "اتحقق تاني"));
+    let refresh = gtk::Button::with_label(tr("Check again", "اتأكد تاني"));
     refresh.add_css_class("flat");
     refresh.set_valign(gtk::Align::Center);
     status.add_suffix(&refresh);
@@ -778,18 +812,11 @@ fn updates_page() -> adw::PreferencesPage {
                     status.set_title(tr("Everything is up to date", "كله محدَّث"));
                     status.set_subtitle(tr(
                         "There is nothing waiting to be installed.",
-                        "مفيش حاجة مستنية التثبيت.",
+                        "مفيش حاجة مستنية تتثبّت.",
                     ));
                     install.set_sensitive(false);
                 } else {
-                    status.set_title(&format!(
-                        "{}",
-                        if arabic() {
-                            format!("{count} تحديث مستني")
-                        } else {
-                            format!("{count} update{} waiting", if count == 1 { "" } else { "s" })
-                        }
-                    ));
+                    status.set_title(&updates_waiting(count));
                     let preview = packages.iter().take(4).cloned().collect::<Vec<_>>().join("\n");
                     let more = if count > 4 {
                         format!("\n+{}", count - 4)
@@ -806,7 +833,10 @@ fn updates_page() -> adw::PreferencesPage {
                         "{}\n{}",
                         status.subtitle().unwrap_or_default(),
                         if arabic() {
-                            format!("الرجوع مش مضمون: نظام الملفات {filesystem} مش btrfs")
+                            format!(
+                                "الرجوع للتحديث القديم مش متاح، لأن نظام الملفات بتاعك مش btrfs ({})",
+                                ltr(&filesystem)
+                            )
                         } else {
                             format!("Rollback is not available: {filesystem} is not btrfs")
                         }
@@ -814,7 +844,7 @@ fn updates_page() -> adw::PreferencesPage {
                 }
             }
             Err(reason) => {
-                status.set_title(tr("Could not read the updates", "مش قادر يقرأ التحديثات"));
+                status.set_title(tr("Could not read the updates", "معرفناش نقرأ التحديثات"));
                 status.set_subtitle(&reason);
                 // Nothing can be installed from a list that was never read. A dimmed
                 // button still reads as a button to press, so it is not on the page
@@ -848,7 +878,7 @@ fn updates_page() -> adw::PreferencesPage {
             let summary = parsed["summary"].as_str().unwrap_or("").to_string();
             let warning = parsed["warning"].as_str().unwrap_or("").to_string();
             let dialog = gtk::MessageDialog::builder()
-                .text(tr("Install the updates?", "تثبيت التحديثات؟"))
+                .text(tr("Install the updates?", "نثبّت التحديثات؟"))
                 .secondary_text(format!("{summary}\n\n{warning}"))
                 .modal(true)
                 .build();
@@ -871,7 +901,7 @@ fn updates_page() -> adw::PreferencesPage {
                             .secondary_text(&reason)
                             .modal(true)
                             .build();
-                        failed.add_button(tr("OK", "حسنًا"), gtk::ResponseType::Ok);
+                        failed.add_button(tr("OK", "تمام"), gtk::ResponseType::Ok);
                         failed.connect_response(|dialog, _| dialog.close());
                         if let Some(parent) = parent_window(&page_in_dialog) {
                             failed.set_transient_for(Some(&parent));
@@ -936,7 +966,7 @@ fn confirm_and_apply(
                 .secondary_text(&reason)
                 .modal(true)
                 .build();
-            failed.add_button(tr("OK", "حسنًا"), gtk::ResponseType::Ok);
+            failed.add_button(tr("OK", "تمام"), gtk::ResponseType::Ok);
             failed.connect_response(|dialog, _| dialog.close());
             if let Some(parent) = parent_window(page) {
                 failed.set_transient_for(Some(&parent));
@@ -974,7 +1004,7 @@ fn confirm_and_apply(
                     .secondary_text(&reason)
                     .modal(true)
                     .build();
-                failed.add_button(tr("OK", "حسنًا"), gtk::ResponseType::Ok);
+                failed.add_button(tr("OK", "تمام"), gtk::ResponseType::Ok);
                 failed.connect_response(|dialog, _| dialog.close());
                 if let Some(parent) = parent_window(&page_for_dialog) {
                     failed.set_transient_for(Some(&parent));
@@ -1068,7 +1098,7 @@ fn fill_appimage_group(group: &adw::PreferencesGroup, page: &adw::PreferencesPag
         Err(reason) => {
             group.add(
                 &adw::ActionRow::builder()
-                    .title(tr("Could not read the list", "مش قادر يقرأ القائمة"))
+                    .title(tr("Could not read the list", "معرفناش نقرأ القايمة"))
                     .subtitle(reason.as_str())
                     .build(),
             );
@@ -1086,13 +1116,13 @@ fn appimage_page() -> adw::PreferencesPage {
         .title(tr("Installed", "المثبَّتة"))
         .description(tr(
             "A program that arrives as one file. It is copied somewhere that cleaning the download folder cannot reach, and given a menu entry of its own.",
-            "برنامج بييجي في ملف واحد. بيتنسخ في مكان ما بيتمسحش مع تنضيف مجلد التنزيل، وبيتعمله مدخل في القائمة.",
+            "البرنامج ده بييجي في ملف واحد. بيتحفظ في مكان مابيتمسحش لما تنضّف مجلد التنزيلات، وبيظهر في القائمة زي أي برنامج تاني.",
         ))
         .build();
     page.add(&installed);
 
     let add = adw::PreferencesGroup::builder()
-        .title(tr("Add one", "ضيف واحد"))
+        .title(tr("Add one", "ضيف برنامج"))
         .build();
     let choose_row = adw::ActionRow::builder()
         .title(tr("Install an AppImage", "ثبّت برنامج AppImage"))
@@ -1234,19 +1264,28 @@ fn fill_disks_group(
                 }
                 let where_it_is = if mounted {
                     match device["free"].as_u64() {
-                        Some(free) => format!(
-                            "{mountpoint} · {} {}",
-                            human_size(free),
-                            tr("free", "فاضية")
-                        ),
+                        Some(free) => {
+                            if arabic() {
+                                format!("فاضي {} في {}", ltr(&human_size(free)), ltr(&mountpoint))
+                            } else {
+                                format!("{} free on {mountpoint}", human_size(free))
+                            }
+                        }
                         None => mountpoint.clone(),
                     }
                 } else {
                     tr("not mounted", "مش محمّل").to_string()
                 };
+                // Each number is isolated and each Arabic word sits between two
+                // of them, so nothing on this line can be reordered.
+                let subtitle = if arabic() {
+                    format!("{} · {} · {where_it_is}", ltr(&human_size(size)), ltr(filesystem))
+                } else {
+                    format!("{} · {filesystem} · {where_it_is}", human_size(size))
+                };
                 let row = adw::ActionRow::builder()
                     .title(title.as_str())
-                    .subtitle(format!("{} · {filesystem} · {where_it_is}", human_size(size)).as_str())
+                    .subtitle(subtitle.as_str())
                     .build();
 
                 let action = gtk::Button::with_label(if mounted {
@@ -1268,9 +1307,9 @@ fn fill_disks_group(
                     confirm_and_apply(
                         &page_for_button,
                         if verb == "mount" {
-                            tr("Mount this disk?", "تحمّل القرص ده؟")
+                            tr("Mount this disk?", "نحمّل القرص ده؟")
                         } else {
-                            tr("Unmount this disk?", "تفصل القرص ده؟")
+                            tr("Unmount this disk?", "نفصل القرص ده؟")
                         },
                         "disks",
                         verb,
@@ -1287,7 +1326,7 @@ fn fill_disks_group(
             spare.set_visible(false);
             group.add(
                 &adw::ActionRow::builder()
-                    .title(tr("Could not read the disks", "مش قادر يقرأ الأقراص"))
+                    .title(tr("Could not read the disks", "معرفناش نقرأ الأقراص"))
                     .subtitle(reason.as_str())
                     .build(),
             );
@@ -1304,7 +1343,7 @@ fn disks_page() -> adw::PreferencesPage {
         .title(tr("Connected", "المتوصّلة"))
         .description(tr(
             "Mounting a disk makes its files available. Unmounting is what makes it safe to unplug.",
-            "تحميل القرص بيخلي ملفاته متاحة. الفصل هو اللي بيخلي شيله آمن.",
+            "لما تحمّل القرص بتقدر تفتح ملفاته. وافصله قبل ما تشيله.",
         ))
         .build();
     page.add(&group);
@@ -1314,7 +1353,7 @@ fn disks_page() -> adw::PreferencesPage {
         .title(tr("No filesystem yet", "مفيش نظام ملفات"))
         .description(tr(
             "These are on the machine and hold nothing yet, so there is nothing to mount.",
-            "الأقراص دي موجودة على الجهاز ومفيهاش حاجة لسه، فمفيش حاجة تتحمّل.",
+            "الأقراص دي موجودة على الجهاز بس لسه من غير نظام ملفات، فمفيش حاجة تتحمّل.",
         ))
         .build();
     page.add(&spare);
