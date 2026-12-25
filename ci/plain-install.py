@@ -997,6 +997,26 @@ try:
                                  os.environ.get("INSTALL_PASSWORD", "moalgebry"))
         print("settings only: done", facts)
 
+        if os.environ.get("MOALGEBRY_CI_CONSOLE_ONLY") == "1" and sock is not None:
+            # The Start menu belongs to the shell, and on some boots no keystroke
+            # reaches the session at all, so pressing Super proves nothing. ArcMenu
+            # answers on the session bus, so the menu is opened there instead: no
+            # input needed, and the reply also says whether the extension is running.
+            console_write(sock, "busctl --user list 2>/dev/null | grep -i arcmenu; "
+                                "echo arcmenu-bus=$?\n")
+            time.sleep(4)
+            console_write(sock, "gdbus call --session --dest com.Extensions.ArcMenu "
+                                "--object-path /com/Extensions/ArcMenu "
+                                "--method com.Extensions.ArcMenu.ToggleArcMenu; "
+                                "echo toggle=$?\n")
+            time.sleep(8)
+            frame_to(stage / "08-startmenu.png")
+            print("settings: 08-startmenu.png")
+            console_write(sock, "gdbus call --session --dest com.Extensions.ArcMenu "
+                                "--object-path /com/Extensions/ArcMenu "
+                                "--method com.Extensions.ArcMenu.ToggleArcMenu\n")
+            time.sleep(4)
+
         # The desktop itself in Arabic, for the fonts and the right-to-left layout:
         # the launcher menu, the overview's app grid, GNOME's own settings window and
         # the system menu. Taken last, so a step that does not open cannot cost the
