@@ -185,10 +185,13 @@ function mount_folders() {
     sudo cp /tmp/moalgebry-repo.env new_building_os/root/moalgebry-repo.env
     # The install test needs an installer that asks nothing. It is staged only
     # when the builder asks for it, so a shipped image never carries it.
-    printf 'MOALGEBRY_CI_INSTALL=%s\nMOALGEBRY_CI_SHOWCASE=%s\nMOALGEBRY_CI_GREETER=%s\nMOALGEBRY_STARTMENU=%s\nMOALGEBRY_CI_KEEP_KDUMP=%s\nMOALGEBRY_CI_SETTINGS=%s\n' \
+    # The session language travels too: the locale mod writes /etc/default/locale
+    # from it, and without it here a build asked for in Arabic shipped an English
+    # desktop while its own program was in Arabic.
+    printf 'MOALGEBRY_CI_INSTALL=%s\nMOALGEBRY_CI_SHOWCASE=%s\nMOALGEBRY_CI_GREETER=%s\nMOALGEBRY_STARTMENU=%s\nMOALGEBRY_CI_KEEP_KDUMP=%s\nMOALGEBRY_CI_SETTINGS=%s\nMOALGEBRY_CI_LANGUAGE=%s\n' \
         "${MOALGEBRY_CI_INSTALL:-0}" "${MOALGEBRY_CI_SHOWCASE:-0}" \
         "${MOALGEBRY_CI_GREETER:-0}" "${MOALGEBRY_STARTMENU:-1}" "${MOALGEBRY_CI_KEEP_KDUMP:-0}" \
-        "${MOALGEBRY_CI_SETTINGS:-0}" \
+        "${MOALGEBRY_CI_SETTINGS:-0}" "${MOALGEBRY_CI_LANGUAGE:-}" \
         > /tmp/moalgebry-ci.env
     sudo cp /tmp/moalgebry-ci.env new_building_os/root/moalgebry-ci.env
     # The settings run installs a real AppImage, and the installed machine has no
