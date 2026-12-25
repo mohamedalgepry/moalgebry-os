@@ -124,7 +124,7 @@ export TARGET_NAME="moalgebry"
 export TARGET_BUSINESS_NAME="Moalgebry"
 
 # Version number. Must be in the format of x.y.z
-export TARGET_BUILD_VERSION="0.6"
+export TARGET_BUILD_VERSION="0.7"
 
 # Target CPU architecture.
 #   amd64 — Intel / AMD 64-bit. The only one this project supports today: an
