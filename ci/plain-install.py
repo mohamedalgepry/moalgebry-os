@@ -499,8 +499,17 @@ try:
                 # menu instead, so a launcher still on screen after the click means the
                 # menu is open and its first entry, New Window, is clicked.
                 term = None
-                for step in range(2):
-                    click_at(sender, "0.5910,0.6940")
+                # The menu's sidebar is on the right in an English session and on the
+                # left in an Arabic one, and the Terminal row is at the same height in
+                # both. A run that only clicked the English place photographed the row
+                # on the other side of the screen and reported "the terminal did not
+                # open" while the menu was open in front of it.
+                places = (
+                    ("0.5910,0.6940", "0.5980,0.3790"),
+                    ("0.4090,0.6940", "0.4020,0.3790"),
+                )
+                for step, (terminal_place, new_window_place) in enumerate(places):
+                    click_at(sender, terminal_place)
                     time.sleep(20)
                     frame = settings_shot(f"03-terminal-{step + 1}")
                     # Against the bare desktop, not against the launcher: a click
@@ -510,7 +519,7 @@ try:
                     if pngcheck.changed_fraction(str(baseline), str(frame)) > 0.15:
                         term = frame
                         break
-                    click_at(sender, "0.5980,0.3790")
+                    click_at(sender, new_window_place)
                     time.sleep(20)
                     frame = settings_shot(f"03-newwindow-{step + 1}")
                     if pngcheck.changed_fraction(str(baseline), str(frame)) > 0.15:
