@@ -6,13 +6,40 @@ Nothing here is allowed to pass on a frame that is really a boot console, and th
 installed boot is only accepted when the serial console shows the installed
 system's own hostname, which the live image never uses.
 """
+import atexit
 import json
 import os
+import signal
 import socket
 import subprocess
 import sys
 import time
+import traceback
 from pathlib import Path
+
+# A run that ends without a message is a run nobody can explain, and this script's
+# last install ended with exit code 1 after printing its verification line and
+# nothing else. These three hooks make the next ending say what it was: an uncaught
+# exception, a signal, or the module reaching its own last line.
+def _uncaught(exc_type, exc, tb):
+    print(f"UNCAUGHT: {exc_type.__name__}: {exc}", flush=True)
+    traceback.print_exception(exc_type, exc, tb)
+    sys.stdout.flush()
+
+
+sys.excepthook = _uncaught
+
+
+def _signalled(number, frame):
+    print(f"SIGNALLED: {signal.Signals(number).name}", flush=True)
+    sys.stdout.flush()
+    raise SystemExit(128 + number)
+
+
+for _signal in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+    signal.signal(_signal, _signalled)
+
+atexit.register(lambda: print("END: plain-install reached its last line", flush=True))
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pngcheck
@@ -1834,7 +1861,8 @@ try:
     else:
         print("no boot report on the installed system: its unit did not run")
 
-    print("Verified installation, disk boot and password login from guest reports")
+    print("Verified installation, disk boot and password login from guest reports", flush=True)
+    print("REACHED: verified the installed system", flush=True)
 
     # 5. The settings window on the system the installer wrote. This is the half a
     #    live session cannot show: the program, its pages, and a real AppImage
@@ -1897,7 +1925,7 @@ try:
                 process.wait(timeout=30)
     if not booted:
         raise SystemExit("a logged-in session was proven but the required post-login frames are incomplete")
-    print("PASS: installed, booted, logged in and captured first-run Welcome plus the desktop")
+    print("PASS: installed, booted, logged in and captured first-run Welcome plus the desktop", flush=True)
 finally:
     process.terminate()
     try:
