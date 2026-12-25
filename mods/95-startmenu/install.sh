@@ -32,21 +32,25 @@ if [[ -f /root/moalgebry-repo.env ]]; then
 fi
 
 arcmenu_package=gnome-shell-extension-arcmenu
-if [[ -n "${MOALGEBRY_REPO_URL:-}" ]]; then
-    print_ok "Installing $arcmenu_package from our own archive..."
+# The package in the tree is the one this build was made from, so it is the one that
+# goes in. The archive is a copy of it for people who install the image and then
+# update; asking apt for the package instead installed whatever the archive last
+# held, which is not the same file, and the archive has not published since 22
+# December because the signing key is not available to that workflow. Falling back to
+# apt keeps a tree without the package buildable.
+shopt -s nullglob
+arc_debs=(/root/packages/"${arcmenu_package}"_*.deb)
+if [[ ${#arc_debs[@]} -gt 0 ]]; then
+    print_ok "Installing $arcmenu_package from the packages in the tree..."
+    dpkg -i "${arc_debs[@]}"
+    judge "Install ArcMenu"
+elif [[ -n "${MOALGEBRY_REPO_URL:-}" ]]; then
+    print_ok "No $arcmenu_package in the tree; installing it from our own archive..."
     apt install -y "$arcmenu_package"
     judge "Install ArcMenu from the moalgebry archive"
 else
-    shopt -s nullglob
-    arc_debs=(/root/packages/"${arcmenu_package}"_*.deb)
-    if [[ ${#arc_debs[@]} -gt 0 ]]; then
-        print_ok "Installing $arcmenu_package from the packages in the tree..."
-        dpkg -i "${arc_debs[@]}"
-        judge "Install ArcMenu"
-    else
-        echo "FATAL: no $arcmenu_package package available" >&2
-        exit 1
-    fi
+    echo "FATAL: no $arcmenu_package package available" >&2
+    exit 1
 fi
 
 print_ok "Installing the panel extension that keeps power out of the panel..."
