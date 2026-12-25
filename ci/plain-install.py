@@ -585,6 +585,24 @@ try:
             time.sleep(1)
         print("settings: 02-maximised.png")
 
+        def strip_labels(path):
+            return pngcheck.tab_centres(path)
+
+        # The window sometimes draws its switcher along the bottom instead of the
+        # header, and there the labels sit under the desktop's own dock where they
+        # cannot be told apart. Restoring and maximising again puts it back, so the
+        # measurement is retried rather than guessed at.
+        labels = strip_labels(strip)
+        for attempt in range(3):
+            if len(labels) == 7:
+                break
+            print(f"settings: the header carries {len(labels)} labels, not 7; "
+                  f"maximising again (attempt {attempt + 1})")
+            press(sender, ["meta_l", "up"], 3)
+            press(sender, ["meta_l", "up"], 3)
+            frame_to(strip)
+            labels = strip_labels(strip)
+
         # 3. Every tab in the strip, one frame each. Where the tabs are is read off
         #    the frame that is about to be clicked, and which tab a frame shows is
         #    read off the lit tab in that frame: the file is named after the tab that
@@ -592,7 +610,7 @@ try:
         #    battery has no battery page, so the strip carries seven.
         tab_names = ["appearance", "memory", "services", "updates",
                      "appimage", "disks", "space"]
-        centres = pngcheck.tab_centres(strip)
+        centres = labels
         if len(centres) != len(tab_names):
             raise SystemExit(
                 f"the tab strip of the maximised window has {len(centres)} labels, "
