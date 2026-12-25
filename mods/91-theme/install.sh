@@ -762,6 +762,33 @@ while [ "$tries" -lt 180 ]; do
             fi
             echo "desktop: yes"
             echo "=== end ci-session ==="
+            # Why the first-run window is, or is not, on the screen. The run of
+            # 25 December proved the login and waited fifteen minutes on a desktop
+            # with no window on it, and a frame alone cannot say whether the entry
+            # was missing, the program declined to start, or it started and never
+            # drew: three different defects. Each is read here and printed only -
+            # nothing is launched into the session, so this cannot put a window on
+            # the screen the harness is watching.
+            echo "=== ci-welcome ==="
+            echo "autostart entry: $(ls -l /etc/xdg/autostart/moalgebry-welcome.desktop 2>&1)"
+            echo "autostart content: $(tr '\n' '|' < /etc/xdg/autostart/moalgebry-welcome.desktop 2>/dev/null)"
+            echo "user autostart dir: $(ls -1 "/home/$name/.config/autostart" 2>&1 | tr '\n' ' ')"
+            echo "binary: $(ls -l /usr/local/bin/moalgebry-welcome /usr/libexec/moalgebry-welcome 2>&1 | tr '\n' ' ')"
+            echo "done flag: $(ls -l "/home/$name/.config/moalgebry/welcome-done" 2>&1)"
+            echo "live marker in cmdline: $(tr ' ' '\n' < /proc/cmdline | grep -c '^rd.moalgebry.live=1$')"
+            echo "gtk modules: $(runuser -u "$name" -- python3 -c 'import gi; gi.require_version("Gtk","4.0"); gi.require_version("Adw","1"); from gi.repository import Gtk, Adw; print("gtk4+adw ok")' 2>&1 | tail -3 | tr '\n' ' ')"
+            echo "startup without a display: $(runuser -u "$name" -- env -u WAYLAND_DISPLAY -u DISPLAY timeout 25 /usr/libexec/moalgebry-welcome --autostart 2>&1 | tail -6 | tr '\n' ' ')"
+            # The window is drawn by the program the session started, so a process
+            # that is alive with no window is a different answer from one that is
+            # gone. Sampled for a minute, because it arrives a little after the
+            # desktop does.
+            for pass_no in 1 2 3 4 5 6 7 8 9 10 11 12; do
+                echo "process pass $pass_no: $(pgrep -af 'moalgebry-welcome' | tr '\n' '|')"
+                sleep 5
+            done
+            echo "welcome journal:"
+            timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'welcome|autostart' | tail -20 | sed 's/^/  /'
+            echo "=== end ci-welcome ==="
             # What the shell did with our extensions, and what it said while doing
             # it. A run on the live image pressed Super and got GNOME's overview
             # instead of our Start menu, on an image whose packages were identical
