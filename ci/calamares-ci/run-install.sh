@@ -29,6 +29,18 @@ if [ -r /etc/default/locale ]; then
     export LC_ALL="${LANG}"
     echo "installer language: ${LANG:-unset}"
 fi
+# The installer is started with the live session's own environment, the way the
+# desktop icon starts it ("sudo -E /usr/libexec/moalgebry-calamares"): with no session
+# bus and no display it could open, Calamares started, could not connect, and its
+# window never appeared - which is what the UEFI run photographed 37 times. The bus
+# address and the runtime directory belong to the session user, so they are named
+# here rather than inherited from a root shell that has neither.
+export XDG_RUNTIME_DIR=/run/user/1000
+export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/1000/bus"
+export DISPLAY="${DISPLAY:-:0}"
+if [ -S /run/user/1000/wayland-0 ]; then
+    export WAYLAND_DISPLAY=wayland-0
+fi
 /usr/libexec/moalgebry-calamares -d -c /etc/calamares-ci
 rc=$?
 echo "=== ci-install rc=$rc ==="
