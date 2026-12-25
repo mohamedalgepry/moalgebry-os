@@ -461,6 +461,37 @@ try:
                     print(f"settings: the launcher is up on attempt {attempt + 1}")
                     break
                 print(f"settings: the launcher is not up on attempt {attempt + 1}")
+
+            if up is None:
+                # Our own menu is drawn by a shell extension, and on a boot whose
+                # extensions come up late the Super key opens GNOME's overview
+                # instead: workspace thumbnails and a search field, and no Terminal
+                # row anywhere. The click that follows then closes the overview and
+                # photographs a bare desktop, which the change test reads as "the
+                # terminal opened". The run dialog belongs to the shell itself - no
+                # extension, no search provider - and starts the program by the name
+                # it is installed under.
+                press(sender, ["esc"], 0)
+                time.sleep(4)
+                press(sender, ["alt_l", "f2"], 0)
+                time.sleep(10)
+                dialog = settings_shot("02-run-dialog")
+                type_line(sender, "moalgebry-settings")
+                time.sleep(8)
+                typed = settings_shot("02-run-typed")
+                if pngcheck.changed_fraction(str(dialog), str(typed)) > 0.001:
+                    print("settings: the name is in the run dialog")
+                    press(sender, ["ret"], 0)
+                    time.sleep(10)
+                    first = time_until(
+                        frame_to, stage / "07-probe",
+                        lambda path: pngcheck.changed_fraction(str(baseline), str(path)) > 0.10,
+                        180)
+                    if first is None:
+                        settings_shot("02-run-output")
+                else:
+                    print("settings: the name did not reach the run dialog")
+
             if up is not None:
                 # The Terminal row of the launcher, measured on the frames: 0.591 of
                 # the width, 0.694 of the height. The launcher does not always open on
@@ -472,13 +503,17 @@ try:
                     click_at(sender, "0.5910,0.6940")
                     time.sleep(20)
                     frame = settings_shot(f"03-terminal-{step + 1}")
-                    if pngcheck.changed_fraction(str(up), str(frame)) > 0.15:
+                    # Against the bare desktop, not against the launcher: a click
+                    # that only closes the launcher changes the frame a lot and was
+                    # read as "the terminal opened", so the run typed a command into
+                    # nothing and photographed an empty desktop.
+                    if pngcheck.changed_fraction(str(baseline), str(frame)) > 0.15:
                         term = frame
                         break
                     click_at(sender, "0.5980,0.3790")
                     time.sleep(20)
                     frame = settings_shot(f"03-newwindow-{step + 1}")
-                    if pngcheck.changed_fraction(str(up), str(frame)) > 0.15:
+                    if pngcheck.changed_fraction(str(baseline), str(frame)) > 0.15:
                         term = frame
                         break
                 print(f"settings: the terminal {'opened' if term else 'did not open'}")
