@@ -532,16 +532,20 @@ try:
                 # catalogue entry is not a photograph. The menu is closed afterwards and
                 # opened again, because the steps below need it on screen.
                 power_before = settings_shot("02-power-before")
-                # Measured on the frame: the footer's first icon, the power control, sits
-                # at 0.367 of the width and 0.926 of the height. The first attempt used a
-                # point eight pixels low and between two icons, and opened nothing.
-                click_at(sender, "0.3670,0.9260")
+                # Clicking the footer's power icon opens nothing in this VM, and the point
+                # was measured on the frame itself: the three icons sit at 0.3672, 0.3883
+                # and 0.4091 of the width, with their glyphs between y 992 and 1003 of
+                # 1080. One attempt by keyboard instead, since the pointer reaches the icon
+                # and the menu still does not open: Tab walks the menu's controls, a frame
+                # is kept at each stop so the focus ring is on the record, and Enter is
+                # pressed at the end.
+                for step in range(8):
+                    press(sender, ["tab"], 0)
+                    time.sleep(1)
+                    settings_shot(f"02-focus-{step + 1}")
+                press(sender, ["ret"], 0)
                 time.sleep(10)
-                power_after = settings_shot("02-power-menu")
-                if pngcheck.changed_fraction(str(power_before), str(power_after)) <= 0.005:
-                    click_at(sender, "0.3685,0.9285")
-                    time.sleep(10)
-                    settings_shot("02-power-menu-2")
+                power_after = settings_shot("02-power-enter")
                 press(sender, ["esc"], 0)
                 time.sleep(4)
                 press(sender, ["esc"], 0)
