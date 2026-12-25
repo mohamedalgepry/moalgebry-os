@@ -831,6 +831,18 @@ while [ "$tries" -lt 180 ]; do
             echo "portal service: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 20 systemctl --user is-active xdg-desktop-portal.service 2>&1)"
             echo "portal gnome service: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 20 systemctl --user is-active xdg-desktop-portal-gnome.service 2>&1)"
             echo "portal names on the session bus: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 20 busctl --user list 2>&1 | grep -i portal | awk '{print $1}' | tr '\n' ' ')"
+            # Which desktop the session says it is, because the portal picks its
+            # backend from it, and what the backend package ships. A session that
+            # calls itself something the portal does not know falls back to the gtk
+            # backend, which has no Settings implementation at all.
+            for shellpid in $(pgrep -x gnome-shell 2>/dev/null | head -1); do
+                echo "gnome-shell desktop env: $(tr '\0' '\n' < /proc/$shellpid/environ 2>/dev/null | grep -E '^(XDG_CURRENT_DESKTOP|XDG_SESSION_DESKTOP|DESKTOP_SESSION)=' | tr '\n' ' ')"
+            done
+            echo "session files: $(ls -1 /usr/share/wayland-sessions/ /usr/share/xsessions/ 2>&1 | tr '\n' ' ')"
+            echo "session DesktopNames: $(grep -h '^DesktopNames=' /usr/share/wayland-sessions/*.desktop /usr/share/xsessions/*.desktop 2>/dev/null | tr '\n' ' ')"
+            echo "portal definitions: $(ls -1 /usr/share/xdg-desktop-portal/portals/ 2>&1 | tr '\n' ' ')"
+            echo "gnome.portal: $(tr '\n' '|' < /usr/share/xdg-desktop-portal/portals/gnome.portal 2>&1)"
+            echo "versions: shell=$(dpkg-query -W -f='${Version}' gnome-shell 2>&1) backend=$(dpkg-query -W -f='${Version}' xdg-desktop-portal-gnome 2>&1) frontend=$(dpkg-query -W -f='${Version}' xdg-desktop-portal 2>&1)"
             echo "portal journal:"
             timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'portal' | tail -40 | sed 's/^/  /'
             echo "=== end ci-portal ==="
