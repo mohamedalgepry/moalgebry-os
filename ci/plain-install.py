@@ -685,17 +685,37 @@ try:
                 return tab_names[len(tab_names) - 1 - position]
             return tab_names[position]
 
-        def show_tab(position):
+        def show_tab(position, lit_before=None):
             probe = stage / f"03-probe-{position + 1}.png"
             before = settings_shot(f"03-before-{position + 1}")
-            click_at(sender, f"{centres[position]:.4f},0.0210")
-            took = time_until(
-                frame_to, probe,
-                lambda path: pngcheck.changed_fraction_in(
-                    str(before), str(path), (0.30, 0.03, 0.72, 0.45)) > 0.004, 25)
+            # The first and last tabs sit at the ends of the strip, and a click on the
+            # end of the strip can land on the window's own edge instead of the tab:
+            # the run that clicked the leftmost label photographed the rightmost page
+            # twice and never showed the last one. A click that lights the tab that
+            # was already lit is tried again, nudged into the strip.
+            attempts = [0.0, 0.010, 0.020, -0.010, -0.020]
+            lit = None
+            for nudge in attempts:
+                x = min(max(centres[position] + nudge, 0.0), 1.0)
+                click_at(sender, f"{x:.4f},0.0210")
+                took = time_until(
+                    frame_to, probe,
+                    lambda path: pngcheck.changed_fraction_in(
+                        str(before), str(path), (0.30, 0.03, 0.72, 0.45)) > 0.004, 25)
+                if not probe.exists():
+                    frame_to(probe)
+                lit = pngcheck.lit_tab(probe)
+                if lit is None or lit_before is None:
+                    break
+                same = min(range(len(centres)), key=lambda i: abs(centres[i] - lit))
+                if same != lit_before:
+                    break
+                print(f"settings: the click at {position + 1} lit the tab that was "
+                      f"already lit; nudging by {nudge:+.3f}")
+                probe.unlink(missing_ok=True)
+                took = None
             if not probe.exists():
                 frame_to(probe)
-            lit = pngcheck.lit_tab(probe)
             shown = None if lit is None else min(
                 range(len(centres)), key=lambda i: abs(centres[i] - lit))
             if shown is None:
@@ -711,9 +731,11 @@ try:
             final = stage / f"03-page-{position + 1}-{name}.png"
             probe.rename(final)
             print(f"settings: {final.name}")
+            return shown
 
+        shown_before = None
         for position in range(len(centres)):
-            show_tab(position)
+            shown_before = show_tab(position, shown_before)
 
         # 4. The AppImages page, through the window's own search: the page carries
         #    the word "AppImage" in both languages, so this needs no measured tab
