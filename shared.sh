@@ -107,3 +107,9 @@ function install_our_packages() {
 function install_our_package() {
     install_our_packages "$1"
 }
+
+# A mod is run as its own bash process, not sourced into this one, so the functions
+# have to be exported or a mod calling them gets "command not found" - which is how
+# the build of 25 December died at mod 79.
+export -f install_our_packages
+export -f install_our_package
