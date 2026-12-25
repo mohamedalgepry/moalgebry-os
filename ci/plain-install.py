@@ -306,6 +306,25 @@ try:
         if pause:
             time.sleep(pause)
 
+    def settle(frame_to, probe, seconds=30):
+        """Wait until two frames taken a few seconds apart are the same picture.
+
+        Input sent while a page is still painting is input sent to nothing, and the
+        failures of 25 December were all of that shape: the Install press that never
+        took, the letters that never reached the terminal, the click that opened
+        nothing. A page that has stopped changing is a page ready to be pressed.
+        """
+        deadline = time.monotonic() + seconds
+        frame_to(probe)
+        while time.monotonic() < deadline:
+            time.sleep(3)
+            second = probe.with_name(probe.stem + "-settle.png")
+            frame_to(second)
+            if pngcheck.changed_fraction(str(probe), str(second)) < 0.001:
+                return True
+            probe = second
+        return False
+
     def live_desktop(frame_path):
         """Is the live session's own panel on screen?
 
@@ -1228,6 +1247,9 @@ try:
 
     def advance(page):
         """Press the page's forward button, then prove the page moved. Stop if it did not."""
+        # The page is given a moment to finish painting before anything is pressed:
+        # a key sent into a page that is still drawing is a key sent to nothing.
+        settle(frame_to, out / f"step-{page}-settle.png", 30)
         before = shot(f"step-{page}-before.png")
 
         def moved(seconds):
@@ -1462,9 +1484,16 @@ try:
         if 'Starting job "' in serial_text():
             install_began = True
             break
+        # The page is allowed to stop painting before the button is pressed, and the
+        # pause grows with each attempt: on 25 December four presses went into a page
+        # that was still settling and the install never started.
+        settle(frame_to, progress, 20)
         if attempt == 1 and form_drawn(str(progress)):
             fill_field(724, 296)
             fill_field(519, 296)
+            settle(frame_to, progress, 20)
+        if attempt > 1:
+            time.sleep(5 * attempt)
         press_alt(send, "i", "Install")
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
