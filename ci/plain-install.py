@@ -1796,11 +1796,22 @@ try:
             break
     installed = out / "installed-desktop.png"
     booted = False
+    # The first-run Welcome window arrives after the desktop does, and how long after
+    # is not fixed: the run of 25 December waited four minutes on both firmwares and
+    # photographed a desktop with no window, then failed on the frames it did not
+    # have. It gets its own deadline, fifteen minutes by default, and the wait says
+    # how long it has been waiting instead of giving up quietly.
     desktop_deadline = time.monotonic() + 240
+    welcome_deadline = time.monotonic() + int(os.environ.get("WELCOME_WAIT_SECONDS", "900"))
     welcome = out / "installed-welcome.png"
     welcome_seen = False
-    while logged_in and time.monotonic() < desktop_deadline:
+    last_welcome_note = 0.0
+    while logged_in and time.monotonic() < welcome_deadline:
         frame_to(installed)
+        if not welcome_seen and time.monotonic() - last_welcome_note >= 30:
+            last_welcome_note = time.monotonic()
+            print(f"welcome: not on screen yet, {int(welcome_deadline - time.monotonic())}s of waiting left",
+                  flush=True)
         if not welcome_seen and pngcheck.has_welcome_button(installed):
             welcome.write_bytes(installed.read_bytes())
             welcome_seen = True
@@ -1827,6 +1838,11 @@ try:
             booted = True
             break
         time.sleep(8)
+    if not welcome_seen:
+        # Kept whatever it shows: a desktop with no Welcome window is the fact, and the
+        # frame of it is how the next person sees what the run saw.
+        frame_to(out / "installed-welcome-missing.png")
+        print("welcome: the first-run window never appeared on the installed system", flush=True)
     text = serial_text()
     if not logged_in:
         print(text[-6000:])
@@ -1936,7 +1952,10 @@ try:
                 process.terminate()
                 process.wait(timeout=30)
     if not booted:
-        raise SystemExit("a logged-in session was proven but the required post-login frames are incomplete")
+        raise SystemExit(
+            "a logged-in session was proven but the required post-login frames are incomplete: "
+            f"welcome window seen={welcome_seen}. The frames are installed-desktop.png, "
+            "installed-welcome.png and installed-welcome-missing.png in the artifact")
     print("PASS: installed, booted, logged in and captured first-run Welcome plus the desktop", flush=True)
 finally:
     process.terminate()
