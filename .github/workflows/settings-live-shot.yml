@@ -15,8 +15,8 @@ on:
       language:
         description: Language the live session starts in
         type: choice
-        options: ["ar_SA.UTF-8", "en_US.UTF-8"]
-        default: ar_SA.UTF-8
+        options: ["ar_EG.UTF-8", "ar_SA.UTF-8", "en_US.UTF-8"]
+        default: ar_EG.UTF-8
       resolution:
         description: Resolution the test machine boots at, as WxH
         type: string
