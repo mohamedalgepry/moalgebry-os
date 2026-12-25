@@ -36,6 +36,10 @@ jobs:
       MOALGEBRY_CI_SETTINGS_ONLY: "1"
       MOALGEBRY_CI_SETTINGS_PAGES_ONLY: "1"
       MOALGEBRY_CI_SETTINGS_PHASE: pages
+      # The image opens the window at login on a CI build, so the run looks for it
+      # first and only falls back to starting it by hand. Two runs in a row reached
+      # the desktop and found that no keystroke arrived at all.
+      MOALGEBRY_CI_WINDOW_ALREADY_OPEN: "1"
       MOALGEBRY_CI_LANGUAGE: ${{ inputs.language }}
       MOALGEBRY_CI_RESOLUTION: ${{ inputs.resolution }}
       # BIOS: the live session boots the same way and needs no OVMF on the runner.
@@ -44,7 +48,6 @@ jobs:
       # started there and the pages are photographed from the host's screendump.
       MOALGEBRY_CI_SERIAL_SOCKET: ${{ inputs.console == 'yes' && '/tmp/moalgebry-serial.sock' || '' }}
       MOALGEBRY_CI_CONSOLE_ONLY: ${{ inputs.console == 'yes' && '1' || '' }}
-      MOALGEBRY_CI_WINDOW_ALREADY_OPEN: ${{ inputs.console == 'yes' && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}

@@ -802,6 +802,26 @@ else
     rm -f /etc/systemd/system/moalgebry-ci-bootreport.service /usr/local/bin/moalgebry-ci-bootreport
 fi
 
+# A run that photographs the settings window cannot rely on a keystroke reaching
+# the session: on some boots no key arrives at all, and the shipped image has no
+# console to type on either. For a CI build the window opens by itself at login, so
+# the run waits for it instead of trying to start it. Staged only for CI runs.
+if grep -qs '^MOALGEBRY_CI_SETTINGS=1$' /root/moalgebry-ci.env; then
+    install -d -m 0755 /etc/xdg/autostart
+    cat > /etc/xdg/autostart/moalgebry-ci-settings.desktop <<'AUTOSTART'
+[Desktop Entry]
+Type=Application
+Name=Moalgebry settings (CI capture)
+Comment=Opens the settings window at login so a run can photograph it without input
+Exec=moalgebry-settings
+Terminal=false
+X-GNOME-Autostart-enabled=true
+NoDisplay=true
+AUTOSTART
+    chmod 0644 /etc/xdg/autostart/moalgebry-ci-settings.desktop
+    print_ok "enabled the settings window at login for the CI capture"
+fi
+
 if grep -qs '^MOALGEBRY_CI_SHOWCASE=1$' /root/moalgebry-ci.env; then
     install -m 0644 /dev/null /etc/moalgebry-showcase
 fi
