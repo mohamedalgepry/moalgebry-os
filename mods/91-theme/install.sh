@@ -794,7 +794,10 @@ while [ "$tries" -lt 180 ]; do
             # with nothing drawn.
             echo "crash files:"
             ls -l /var/crash 2>&1 | sed 's/^/  /'
-            for crash in /var/crash/moalgebry-welcome*.crash; do
+            # apport names the file after the executable path, with the slashes turned
+            # into underscores: _usr_libexec_moalgebry-welcome.1001.crash. A glob on
+            # the program name alone matched nothing and printed no traceback.
+            for crash in /var/crash/*moalgebry-welcome*.crash; do
                 [ -e "$crash" ] || continue
                 echo "--- ${crash##*/} ---"
                 grep -aE '^(ProblemType|Signal|ExecutablePath|ProcCmdline|Date|Traceback)' "$crash" 2>/dev/null                     | cut -c1-600 | head -20 | sed 's/^/  /'
@@ -813,6 +816,24 @@ while [ "$tries" -lt 180 ]; do
             echo "welcome app journal:"
             timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'moalgebry-welcome|Traceback|Gtk-WARNING|Gtk-CRITICAL|^.*python3' | tail -30 | sed 's/^/  /'
             echo "=== end ci-welcome ==="
+            # The desktop portal is what the session's own programs ask for settings,
+            # the camera, the microphone and file access. On the installed system of
+            # 25 December it did not answer at all - both of our window's calls to it
+            # timed out - and a session whose portal is dead is broken well beyond one
+            # window. Read whether it is installed, enabled, running, and what it said.
+            echo "=== ci-portal ==="
+            uid=$(id -u "$name" 2>/dev/null)
+            echo "packages: $(dpkg-query -W -f='${Package} ${Version}\n' xdg-desktop-portal xdg-desktop-portal-gnome xdg-desktop-portal-gtk 2>&1 | tr '\n' ' ')"
+            echo "user units shipped: $(ls -1 /usr/lib/systemd/user/ 2>/dev/null | grep -i portal | tr '\n' ' ')"
+            echo "user units enabled: $(ls -1 "/home/$name/.config/systemd/user" 2>/dev/null | grep -i portal | tr '\n' ' ')"
+            echo "runtime dir: $(ls -ld "/run/user/$uid" 2>&1 | tr -s ' ')"
+            echo "bus socket: $(ls -l "/run/user/$uid/bus" 2>&1)"
+            echo "portal service: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 20 systemctl --user is-active xdg-desktop-portal.service 2>&1)"
+            echo "portal gnome service: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 20 systemctl --user is-active xdg-desktop-portal-gnome.service 2>&1)"
+            echo "portal names on the session bus: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 20 busctl --user list 2>&1 | grep -i portal | awk '{print $1}' | tr '\n' ' ')"
+            echo "portal journal:"
+            timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'portal' | tail -40 | sed 's/^/  /'
+            echo "=== end ci-portal ==="
             # What the shell did with our extensions, and what it said while doing
             # it. A run on the live image pressed Super and got GNOME's overview
             # instead of our Start menu, on an image whose packages were identical

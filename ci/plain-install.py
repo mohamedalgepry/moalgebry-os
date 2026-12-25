@@ -1840,13 +1840,17 @@ try:
     # whether a window was there at the start, and the run of 25 December could
     # not tell a missing window from a window nobody photographed.
     early = out / "installed-early.png"
-    first_pass = True
+    early_saved = False
     while logged_in and time.monotonic() < welcome_deadline:
         frame_to(installed)
-        if first_pass:
-            first_pass = False
+        # The first frame after the session marker is still the login screen: the
+        # marker comes from the guest as soon as the session exists, and the greeter
+        # takes a moment to leave the screen. The desktop is kept only once a session
+        # panel is on it, which is what the frame is for.
+        if not early_saved and pngcheck.has_session_panel(installed):
+            early_saved = True
             early.write_bytes(installed.read_bytes())
-            print("welcome: kept the first post-login frame as installed-early.png",
+            print("welcome: kept the first frame with a session panel as installed-early.png",
                   flush=True)
         if not welcome_seen and time.monotonic() - last_welcome_note >= 30:
             last_welcome_note = time.monotonic()
@@ -1885,6 +1889,10 @@ try:
             booted = True
             break
         time.sleep(8)
+    if not early_saved:
+        early.write_bytes(installed.read_bytes())
+        print("welcome: no frame showed a session panel; installed-early.png is the last frame",
+              flush=True)
     if not welcome_seen:
         # Kept whatever it shows: a desktop with no Welcome window is the fact, and the
         # frame of it is how the next person sees what the run saw.
