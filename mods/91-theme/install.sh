@@ -537,6 +537,25 @@ cat > /usr/local/bin/moalgebry-ci-bootreport <<'REPORT'
         echo "arcmenu owns its bus name: $(timeout 20 runuser -u "$account" -- env DBUS_SESSION_BUS_ADDRESS=$bus busctl --user list 2>/dev/null | grep -c ArcMenu)"
         echo "toggle by bus: $(timeout 20 runuser -u "$account" -- env DBUS_SESSION_BUS_ADDRESS=$bus gdbus call --session --dest com.Extensions.ArcMenu --object-path /com/Extensions/ArcMenu --method com.Extensions.ArcMenu.ToggleArcMenu 2>&1 | head -2 | tr '\n' ' ')"
         timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'arcmenu|gnome-shell.*extension|extension.*(error|fail)' | tail -15
+        # The lines above say ArcMenu is enabled and that nothing answers to its
+        # bus name, which is not yet a reason. These ask the shell itself what it
+        # holds: the package that put the files there, the metadata on disk, the
+        # extension list the shell reports, and the state it gives each uuid.
+        echo "arcmenu package: $(dpkg-query -W -f='${Status} ${Version}' gnome-shell-extension-arcmenu 2>&1)"
+        echo "arcmenu metadata: $(tr -d '\n' < /usr/share/gnome-shell/extensions/arcmenu@arcmenu.com/metadata.json 2>&1 | head -c 500)"
+        echo "arcmenu files: $(ls -1 /usr/share/gnome-shell/extensions/arcmenu@arcmenu.com 2>&1 | tr '\n' ' ')"
+        echo "panel metadata: $(tr -d '\n' < /usr/share/gnome-shell/extensions/moalgebry-panel@moalgebry/metadata.json 2>&1 | head -c 500)"
+        echo "dtp metadata: $(tr -d '\n' < /usr/share/gnome-shell/extensions/dash-to-panel@jderose9.github.com/metadata.json 2>&1 | head -c 300)"
+        echo "--- extensions the shell lists ---"
+        timeout 25 runuser -u "$account" -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=$bus \
+            gnome-extensions list 2>&1 | tr '\n' ' '
+        echo "--- what the shell holds, one extension per line ---"
+        timeout 25 runuser -u "$account" -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=$bus \
+            gdbus call --session --dest org.gnome.Shell.Extensions --object-path /org/gnome/Shell/Extensions \
+            --method org.gnome.Shell.Extensions.ListExtensions 2>&1 \
+            | sed "s/}, '/}\n'/g" | grep -iE 'arcmenu|moalgebry-panel|dash-to-panel' | cut -c1-320
+        echo "--- shell log from this boot, first 40 lines ---"
+        timeout 25 journalctl -b -u gnome-shell -o cat --no-pager 2>&1 | head -40
         echo "=== end ci-shell ==="
     } | tee /var/log/moalgebry-ci-shell.txt
 ) &
