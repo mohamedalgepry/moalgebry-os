@@ -811,7 +811,7 @@ dependencies = [
 
 [[package]]
 name = "moalgebry-core"
-version = "0.4.6"
+version = "0.4.7"
 dependencies = [
  "serde",
  "serde_json",
@@ -819,7 +819,7 @@ dependencies = [
 
 [[package]]
 name = "moalgebry-settings"
-version = "0.4.6"
+version = "0.4.7"
 dependencies = [
  "gtk4",
  "libadwaita",
@@ -828,7 +828,7 @@ dependencies = [
 
 [[package]]
 name = "moalgebry-settingsd"
-version = "0.4.6"
+version = "0.4.7"
 dependencies = [
  "moalgebry-core",
  "serde",

@@ -58,6 +58,38 @@ fn updates_waiting(count: usize) -> String {
     }
 }
 
+/// What a person reads when something fails.
+///
+/// The reason a page receives comes from the layer under it - the daemon, the
+/// privileged helper, the bus - and those speak in the words of the system:
+/// "Call failed: Connection timed out" is a sentence for a log, not for a window
+/// in Arabic. The raw reason still goes to the log by the caller; what the page
+/// shows is the plain sentence below.
+fn said_plainly(reason: &str) -> String {
+    if !arabic() {
+        return reason.to_string();
+    }
+    let lower = reason.to_lowercase();
+    if lower.contains("timed out") || lower.contains("timeout") || lower.contains("no route") {
+        return "معرفناش نتصل بسيرفر التحديثات. اتأكد من النت وجرّب تاني.".to_string();
+    }
+    if lower.contains("connection") || lower.contains("network") || lower.contains("resolve") {
+        return "الجهاز مش قادر يوصل بالسيرفر. اتأكد من النت وجرّب تاني.".to_string();
+    }
+    if lower.contains("not authorized") || lower.contains("permission") || lower.contains("polkit")
+        || lower.contains("access denied")
+    {
+        return "محتاج صلاحية عشان يعمل ده.".to_string();
+    }
+    if lower.contains("not found") || lower.contains("no such") {
+        return "الحاجة اللي بيدوّر عليها مش موجودة على الجهاز ده.".to_string();
+    }
+    if lower.contains("busy") || lower.contains("in use") {
+        return "الحاجة مشغولة دلوقتي. جرّب تاني بعد شوية.".to_string();
+    }
+    "حصلت مشكلة ومقدرناش نكمّل. جرّب تاني.".to_string()
+}
+
 fn look_name(look: &look::Look) -> &'static str {
     if arabic() {
         look.name_ar
@@ -101,7 +133,7 @@ fn appearance_page() -> adw::PreferencesPage {
                 // A look that could not be set says so, instead of leaving the
                 // window showing a choice the desktop did not take.
                 eprintln!("moalgebry-settings: {reason}");
-                row_for_signal.set_subtitle(&reason);
+                row_for_signal.set_subtitle(&said_plainly(&reason));
             }
         }
     });
@@ -129,7 +161,7 @@ fn appearance_page() -> adw::PreferencesPage {
         if let Some(scheme) = schemes.get(index) {
             if let Err(reason) = look::set_scheme(scheme) {
                 eprintln!("moalgebry-settings: {reason}");
-                scheme_row_for_signal.set_subtitle(&reason);
+                scheme_row_for_signal.set_subtitle(&said_plainly(&reason));
             }
         }
     });
@@ -152,7 +184,7 @@ fn appearance_page() -> adw::PreferencesPage {
         if let Some(name) = icon_ids.get(index) {
             if let Err(reason) = look::set_icons(name) {
                 eprintln!("moalgebry-settings: {reason}");
-                icons_row_for_signal.set_subtitle(&reason);
+                icons_row_for_signal.set_subtitle(&said_plainly(&reason));
             } else {
                 icons_row_for_signal.set_subtitle("");
             }
@@ -185,7 +217,7 @@ fn appearance_page() -> adw::PreferencesPage {
         if let Some(position) = positions.get(index) {
             if let Err(reason) = look::set_panel_position(position) {
                 eprintln!("moalgebry-settings: {reason}");
-                position_row_for_signal.set_subtitle(&reason);
+                position_row_for_signal.set_subtitle(&said_plainly(&reason));
             } else {
                 position_row_for_signal.set_subtitle("");
             }
@@ -270,7 +302,7 @@ fn memory_page() -> adw::PreferencesPage {
         let mode = if switch.is_active() { "on" } else { "off" };
         if let Err(reason) = run_helper(&["zram", mode, &size]) {
             eprintln!("moalgebry-settings: {reason}");
-            row_for_signal.set_subtitle(&reason);
+            row_for_signal.set_subtitle(&said_plainly(&reason));
             // The switch goes back to what the machine is actually doing, so the
             // window never shows a state the machine is not in.
             let (running, _) = zram_state();
@@ -308,7 +340,7 @@ fn memory_page() -> adw::PreferencesPage {
             if zram_state().0 {
                 if let Err(reason) = run_helper(&["zram", "on", &value.to_string()]) {
                     eprintln!("moalgebry-settings: {reason}");
-                    size_row_for_signal.set_subtitle(&reason);
+                    size_row_for_signal.set_subtitle(&said_plainly(&reason));
                 } else {
                     size_row_for_signal.set_subtitle("");
                 }
@@ -525,7 +557,7 @@ fn services_page() -> adw::PreferencesPage {
             let mode = if switch.is_active() { "on" } else { "off" };
             if let Err(reason) = run_helper(&["service", unit, mode]) {
                 eprintln!("moalgebry-settings: {reason}");
-                row_for_signal.set_subtitle(&reason);
+                row_for_signal.set_subtitle(&said_plainly(&reason));
                 // The switch goes back to what the machine is doing, so the window
                 // never shows a state the machine is not in.
                 switch_for_signal.set_active(service_enabled(unit));
@@ -691,7 +723,7 @@ fn space_page() -> adw::PreferencesPage {
                 }
                 Err(reason) => {
                     eprintln!("moalgebry-settings: {reason}");
-                    row_for_signal.set_subtitle(&reason);
+                    row_for_signal.set_subtitle(&said_plainly(&reason));
                 }
             }
         });
@@ -845,7 +877,7 @@ fn updates_page() -> adw::PreferencesPage {
             }
             Err(reason) => {
                 status.set_title(tr("Could not read the updates", "معرفناش نقرأ التحديثات"));
-                status.set_subtitle(&reason);
+                status.set_subtitle(&said_plainly(&reason));
                 // Nothing can be installed from a list that was never read. A dimmed
                 // button still reads as a button to press, so it is not on the page
                 // at all until the list has been read.
@@ -1099,7 +1131,7 @@ fn fill_appimage_group(group: &adw::PreferencesGroup, page: &adw::PreferencesPag
             group.add(
                 &adw::ActionRow::builder()
                     .title(tr("Could not read the list", "معرفناش نقرأ القايمة"))
-                    .subtitle(reason.as_str())
+                    .subtitle(said_plainly(reason.as_str()).as_str())
                     .build(),
             );
         }
@@ -1327,7 +1359,7 @@ fn fill_disks_group(
             group.add(
                 &adw::ActionRow::builder()
                     .title(tr("Could not read the disks", "معرفناش نقرأ الأقراص"))
-                    .subtitle(reason.as_str())
+                    .subtitle(said_plainly(reason.as_str()).as_str())
                     .build(),
             );
         }
