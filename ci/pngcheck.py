@@ -417,6 +417,36 @@ def interface_pixels(path, bounds, match, minimum):
     return False
 
 
+def count_colour(path, match, bounds=(0.0, 0.0, 1.0, 1.0), step=2, limit=400000):
+    """How many pixels of the frame match, sampled every `step` pixels.
+
+    has_welcome_button answers yes or no inside one fixed band, and a band measured
+    on one window size answers "not there" about a window that is on the screen at
+    another size or in the other colour scheme: the Welcome's primary button is
+    #12D8EE in the dark scheme and #0096B4 in the light one, and only the first
+    passes that test. This counts over the whole frame instead, so a run can say how
+    much of the window's own accent colour is on the screen without deciding
+    anything by itself.
+    """
+    width, height = size(path) or (0, 0)
+    if width < 64 or height < 64:
+        return 0
+    left, top, right, bottom = bounds
+    count = 0
+    for y, line, channels in rows(path):
+        if y >= int(height * bottom):
+            break
+        if y < int(height * top) or y % step:
+            continue
+        for x in range(int(width * left), int(width * right), step):
+            i = x * channels
+            if match(line[i], line[i + 1], line[i + 2]):
+                count += 1
+                if count >= limit:
+                    return count
+    return count
+
+
 def colour_centroid(path, match, bounds=(0.0, 0.0, 1.0, 1.0), minimum=200):
     """Centre of the biggest cluster of matching pixels, as x/y fractions.
 

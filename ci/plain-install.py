@@ -1850,8 +1850,15 @@ try:
                   flush=True)
         if not welcome_seen and time.monotonic() - last_welcome_note >= 30:
             last_welcome_note = time.monotonic()
-            print(f"welcome: not on screen yet, {int(welcome_deadline - time.monotonic())}s of waiting left",
-                  flush=True)
+            # The band test above answers one question about one place on the screen.
+            # These counts say how much of the window's own accent colour is anywhere
+            # in the frame: #12D8EE is the dark scheme's primary button and the
+            # progress bar, #0096B4 is the same button in the light scheme, which the
+            # band's test cannot match at all. Printed, not decided.
+            dark = pngcheck.count_colour(installed, lambda r, g, b: r < 60 and g > 175 and b > 175)
+            light = pngcheck.count_colour(installed, lambda r, g, b: r < 40 and 120 < g < 175 and 150 < b < 210)
+            print(f"welcome: not on screen yet, {int(welcome_deadline - time.monotonic())}s of waiting left; "
+                  f"accent pixels dark={dark} light={light}", flush=True)
         if not welcome_seen and pngcheck.has_welcome_button(installed):
             welcome.write_bytes(installed.read_bytes())
             welcome_seen = True
