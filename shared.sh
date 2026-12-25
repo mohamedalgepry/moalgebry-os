@@ -90,7 +90,18 @@ function install_our_packages() {
         # Unpack everything first, then configure, so a package that names another
         # in Depends is satisfied whatever order the file names come in.
         dpkg --unpack "${debs[@]}"
-        dpkg --configure -a
+        # A Depends that names an Ubuntu package is not in the tree, and dpkg cannot
+        # configure ours until apt brings it: moalgebry-shell-theme needs
+        # gnome-shell-extension-user-theme, and the build of 25 December stopped there
+        # with "dpkg: dependency problems prevent configuration". apt fetches only the
+        # Ubuntu side - ours are already unpacked from the tree - and --no-remove means
+        # apt aborts rather than remove anything to make the problem go away. If apt
+        # still cannot satisfy it, the configure below fails and the build stops.
+        if ! dpkg --configure -a; then
+            print_info "Unmet dependency after unpacking the tree; asking apt for the Ubuntu side"
+            apt-get install -y --no-remove -f
+            dpkg --configure -a
+        fi
     fi
     if [[ ${#missing[@]} -gt 0 ]]; then
         if [[ -n "${MOALGEBRY_REPO_URL:-}" ]]; then
