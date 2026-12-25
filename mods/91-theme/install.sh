@@ -800,7 +800,12 @@ while [ "$tries" -lt 180 ]; do
             for crash in /var/crash/*moalgebry-welcome*.crash; do
                 [ -e "$crash" ] || continue
                 echo "--- ${crash##*/} ---"
-                grep -aE '^(ProblemType|Signal|ExecutablePath|ProcCmdline|Date|Traceback)' "$crash" 2>/dev/null                     | cut -c1-600 | head -20 | sed 's/^/  /'
+                grep -aE '^(ProblemType|Signal|ExecutablePath|ProcCmdline|Date|ApportVersion)' "$crash" 2>/dev/null | cut -c1-300 | sed 's/^/  /'
+                # The traceback is the point of reading the file, and it runs over many
+                # lines: a grep for the field name alone printed the header and nothing
+                # that says what went wrong.
+                echo "  traceback:"
+                sed -n '/^Traceback:/,/^[A-Z][A-Za-z]*: *$/p' "$crash" 2>/dev/null | head -40 | cut -c1-300 | sed 's/^/    /'
             done
             # What the running program is waiting on: the environment says which
             # display the session gave it, and wchan says whether it is blocked in
@@ -812,6 +817,12 @@ while [ "$tries" -lt 180 ]; do
                 echo "  state: $(awk '/^State:/{print $2, $3}' /proc/$pid/status 2>/dev/null) wchan: $(cat /proc/$pid/wchan 2>/dev/null)"
                 echo "  threads: $(ls /proc/$pid/task 2>/dev/null | wc -l) fds: $(ls /proc/$pid/fd 2>/dev/null | wc -l)"
                 echo "  fds by kind: $(ls -l /proc/$pid/fd 2>/dev/null | awk '{print $NF}' | grep -oE 'socket|pipe|/run/user/[^ ]*wayland[^ ]*|/dev/dri/[^ ]*' | sort | uniq -c | tr '\n' ' ')"
+                echo "  open files:"
+                ls -l /proc/$pid/fd 2>/dev/null | awk 'NR>1 {print "   ", $NF}' | head -20
+                echo "  thread states:"
+                for tid in $(ls /proc/$pid/task 2>/dev/null); do
+                    echo "    $tid $(awk '/^Name:/{n=$2} /^State:/{s=$2} END{print n, s}' /proc/$pid/task/$tid/status 2>/dev/null) wchan=$(cat /proc/$pid/task/$tid/wchan 2>/dev/null)"
+                done
             done
             echo "welcome app journal:"
             timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'moalgebry-welcome|Traceback|Gtk-WARNING|Gtk-CRITICAL|^.*python3' | tail -30 | sed 's/^/  /'
@@ -843,6 +854,11 @@ while [ "$tries" -lt 180 ]; do
             echo "portal definitions: $(ls -1 /usr/share/xdg-desktop-portal/portals/ 2>&1 | tr '\n' ' ')"
             echo "gnome.portal: $(tr '\n' '|' < /usr/share/xdg-desktop-portal/portals/gnome.portal 2>&1)"
             echo "versions: shell=$(dpkg-query -W -f='${Version}' gnome-shell 2>&1) backend=$(dpkg-query -W -f='${Version}' xdg-desktop-portal-gnome 2>&1) frontend=$(dpkg-query -W -f='${Version}' xdg-desktop-portal 2>&1)"
+            # Whether the portal answers at all by the time this report runs, and how
+            # long it takes: a client that gave up thirty seconds after the session
+            # started proves nothing about a portal that became ready a minute later.
+            echo "portal Settings call now: $(/usr/bin/time -f '%e s' runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 40 gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.DBus.Properties.Get org.freedesktop.portal.Settings version 2>&1 | tr '\n' ' ')"
+            echo "portal host registry call now: $(/usr/bin/time -f '%e s' runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 40 gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.DBus.Properties.Get org.freedesktop.host.portal.Registry version 2>&1 | tr '\n' ' ')"
             echo "portal journal:"
             timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'portal' | tail -40 | sed 's/^/  /'
             echo "=== end ci-portal ==="
