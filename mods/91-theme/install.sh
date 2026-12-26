@@ -770,6 +770,9 @@ while [ "$tries" -lt 180 ]; do
             echo "=== ci-locale ==="
             locale_uid=$(id -u "$name" 2>/dev/null)
             echo "etc default locale: $(grep -vE '^#|^$' /etc/default/locale 2>&1 | tr '\n' '|')"
+            # Calamares' localecfg writes this one too, and a change made to only one of
+            # the two files is a change the other can undo.
+            echo "etc locale.conf: $(grep -vE '^#|^$' /etc/locale.conf 2>&1 | tr '\n' '|')"
             echo "localectl: $(localectl status 2>&1 | tr '\n' '|')"
             echo "locale -a (ar and en): $(locale -a 2>/dev/null | grep -iE '^(ar|en)' | tr '\n' ' ')"
             echo "accounts service: $(grep -E '^(Language|Locale|XSession|Session)=' "/var/lib/AccountsService/users/$name" 2>&1 | tr '\n' ' ')"

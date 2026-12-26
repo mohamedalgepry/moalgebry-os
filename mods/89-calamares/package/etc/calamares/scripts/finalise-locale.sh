@@ -47,11 +47,19 @@ else
     echo "target root: $target"
 fi
 
+# The locale is written in two places by Calamares' localecfg - /etc/default/locale
+# and /etc/locale.conf, its own log says both "done" - and a change made to only one
+# of them is a change the other can undo. The run of 26 December patched
+# /etc/default/locale, printed LC_TIME=ar_EG.UTF-8, and the installed machine still
+# came out with LC_TIME=en_US.UTF-8, which is what /etc/locale.conf holds.
 locale_file="$target/etc/default/locale"
 lang="$(sed -n 's/^LANG=//p' "$locale_file" 2>/dev/null | head -1)"
+if [ -z "$lang" ]; then
+    lang="$(sed -n 's/^LANG=//p' "$target/etc/locale.conf" 2>/dev/null | head -1)"
+fi
 
 if [ -z "$lang" ]; then
-    echo "no LANG in $locale_file; the dates keep the installer's choice"
+    echo "no LANG in $target/etc/default/locale or /etc/locale.conf; the dates keep the installer's choice"
     exit 0
 fi
 
@@ -60,36 +68,46 @@ fi
 # reads "Sat Dec 26" on an Arabic desktop while every window is Arabic. Only LC_TIME is
 # changed: the number, money and address formats stay as the installer set them, so an
 # amount is never shown in digits a person does not read.
-if grep -q '^LC_TIME=' "$locale_file"; then
-    sed -i "s|^LC_TIME=.*|LC_TIME=${lang}|" "$locale_file"
-else
-    printf 'LC_TIME=%s\n' "$lang" >> "$locale_file"
-fi
-echo "dates follow the session language: LC_TIME=${lang}"
+for locale_file in "$target/etc/default/locale" "$target/etc/locale.conf"; do
+    [ -f "$locale_file" ] || continue
+    if grep -q '^LC_TIME=' "$locale_file"; then
+        sed -i "s|^LC_TIME=.*|LC_TIME=${lang}|" "$locale_file"
+    else
+        printf 'LC_TIME=%s\n' "$lang" >> "$locale_file"
+    fi
+    echo "dates follow the session language: LC_TIME=${lang} in ${locale_file}"
+done
 
 # The account's own language, which the greeter asks for first. Without this file every
 # language change made from Settings is lost at the next login, because AccountsService
 # has nowhere to keep it: the installed system of 26 December had no
 # /var/lib/AccountsService/users/moalgebry at all.
-user_name="$(awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ {print $1; exit}' "$target/etc/passwd")"
-if [ -z "$user_name" ]; then
+# The live session's account is still in the target here - it is deleted later, at
+# the targetclean job - so the first uid above 1000 is "live", not the account the
+# person will use. The record was written for live and removed along with it, which is
+# why the installed machine of 26 December had no AccountsService record at all while
+# this script printed that it had written one.
+user_names="$(awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ && $1 != "live" {print $1}' "$target/etc/passwd")"
+if [ -z "$user_names" ]; then
     echo "no account found; the AccountsService record is left alone"
     exit 0
 fi
 
 install -d -m 0700 "$target/var/lib/AccountsService/users" || exit 1
-accounts="$target/var/lib/AccountsService/users/${user_name}"
-if [ ! -f "$accounts" ]; then
-    printf '[User]\nLanguage=%s\nXSession=ubuntu\nSystemAccount=false\n' "$lang" > "$accounts"
-else
-    # Anything the file already holds is kept: a language is set here, nothing else is
-    # removed.
-    grep -q '^\[User\]' "$accounts" || sed -i '1i [User]' "$accounts"
-    if grep -q '^Language=' "$accounts"; then
-        sed -i "s|^Language=.*|Language=${lang}|" "$accounts"
+for user_name in $user_names; do
+    accounts="$target/var/lib/AccountsService/users/${user_name}"
+    if [ ! -f "$accounts" ]; then
+        printf '[User]\nLanguage=%s\nXSession=ubuntu\nSystemAccount=false\n' "$lang" > "$accounts"
     else
-        sed -i "/^\[User\]/a Language=${lang}" "$accounts"
+        # Anything the file already holds is kept: a language is set here, nothing else
+        # is removed.
+        grep -q '^\[User\]' "$accounts" || sed -i '1i [User]' "$accounts"
+        if grep -q '^Language=' "$accounts"; then
+            sed -i "s|^Language=.*|Language=${lang}|" "$accounts"
+        else
+            sed -i "/^\[User\]/a Language=${lang}" "$accounts"
+        fi
     fi
-fi
-chmod 0600 "$accounts"
-echo "account language recorded for ${user_name}: ${lang}"
+    chmod 0600 "$accounts"
+    echo "account language recorded for ${user_name}: ${lang}"
+done
