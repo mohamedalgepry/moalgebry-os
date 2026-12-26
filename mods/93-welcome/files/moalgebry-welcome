@@ -104,7 +104,7 @@ button.welcome-secondary { font-weight: 500; }
 STRINGS = {
     "en": {
         "tagline": "Let's get your computer ready in a few steps.",
-        "ready": "{done} of {total} ready",
+        "ready": "{done} of {total} steps complete",
         "language": "Language and region",
         "network": "Network",
         "updates": "Updates",
