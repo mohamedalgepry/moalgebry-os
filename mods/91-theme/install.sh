@@ -917,6 +917,28 @@ while [ "$tries" -lt 180 ]; do
             echo "portal journal:"
             timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'portal' | tail -40 | sed 's/^/  /'
             echo "=== end ci-portal ==="
+            # Why the portal backend takes the time it does. On the installed system of
+            # 26 December xdg-desktop-portal-gnome took 51 seconds from Starting to
+            # Started, and every program that needs the portal in the first minute of a
+            # session waits or fails. The backend's own journal, the bus activation
+            # lines around it and the shell's own start are printed together, so the
+            # wait can be read instead of guessed. Print only.
+            echo "=== ci-portal-timing ==="
+            as_user() {
+                runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid \
+                    DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" "$@"
+            }
+            echo "backend timestamps: $(as_user timeout 20 systemctl --user show xdg-desktop-portal-gnome.service -p ActiveEnterTimestamp -p InactiveEnterTimestamp -p ExecMainStartTimestamp 2>&1 | tr '\n' ' ')"
+            echo "frontend timestamps: $(as_user timeout 20 systemctl --user show xdg-desktop-portal.service -p ActiveEnterTimestamp -p ExecMainStartTimestamp 2>&1 | tr '\n' ' ')"
+            echo "shell start: $(ps -o lstart=,etime= -p "$(pgrep -u "$uid" -x gnome-shell 2>/dev/null | head -1)" 2>&1 | tr -s ' ')"
+            echo "session start: $(ps -o lstart=,etime= -p "$(pgrep -u "$uid" -x gnome-session-binary 2>/dev/null | head -1)" 2>&1 | tr -s ' ')"
+            echo "user manager blame:"
+            as_user timeout 30 systemd-analyze --user blame 2>&1 | head -12 | sed 's/^/  /'
+            echo "portal units journal:"
+            as_user timeout 20 journalctl --user -b --no-pager -o short-precise -u xdg-desktop-portal-gnome.service -u xdg-desktop-portal.service -u xdg-desktop-portal-gtk.service 2>&1 | tail -50 | sed 's/^/  /'
+            echo "bus activation lines:"
+            timeout 20 journalctl -b --no-pager -o short-precise 2>/dev/null | grep -E 'Activating service|Successfully activated service' | tail -30 | sed 's/^/  /'
+            echo "=== end ci-portal-timing ==="
             # The deadlock, timed and then broken on purpose. The two samples say
             # whether the portal comes up late on its own or stays stuck for good; the
             # restart then says whether the ordering at login is the cause. Every sample
