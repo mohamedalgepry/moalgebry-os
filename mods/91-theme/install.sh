@@ -822,6 +822,24 @@ while [ "$tries" -lt 180 ]; do
                 'import gi; gi.require_version("Gtk","4.0"); gi.require_version("Adw","1"); from gi.repository import Gtk, Adw' 2>&1 | tr '\n' ' ')
             bare_end=$(date +%s.%N)
             echo "bare gtk+adw import with our env: $(awk -v a="$bare_start" -v b="$bare_end" 'BEGIN{printf "%.2f s", b-a}') ${bare_out}"
+            # Each of the two measured a second time, warm, in the same session: the
+            # run of 26 December measured 2.94 s bare and 44.27 s with our own
+            # environment on the installed machine, and 29.73 s against 20.75 s in the
+            # live session, which cannot both be the cost of an import. Two numbers
+            # from one session say whether the first was the cold start.
+            bare_start=$(date +%s.%N)
+            bare_out=$(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$welcome_uid \
+                WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland timeout 180 python3 -c \
+                'import gi; gi.require_version("Gtk","4.0"); gi.require_version("Adw","1"); from gi.repository import Gtk, Adw' 2>&1 | tr '\n' ' ')
+            bare_end=$(date +%s.%N)
+            echo "bare gtk+adw import, second: $(awk -v a="$bare_start" -v b="$bare_end" 'BEGIN{printf "%.2f s", b-a}') ${bare_out}"
+            bare_start=$(date +%s.%N)
+            bare_out=$(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$welcome_uid \
+                WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland GDK_DEBUG=no-portals ADW_DISABLE_PORTAL=1 \
+                timeout 180 python3 -c \
+                'import gi; gi.require_version("Gtk","4.0"); gi.require_version("Adw","1"); from gi.repository import Gtk, Adw' 2>&1 | tr '\n' ' ')
+            bare_end=$(date +%s.%N)
+            echo "bare gtk+adw import with our env, second: $(awk -v a="$bare_start" -v b="$bare_end" 'BEGIN{printf "%.2f s", b-a}') ${bare_out}"
             bare_start=$(date +%s.%N)
             bare_out=$(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$welcome_uid \
                 WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland timeout 180 python3 -c \
