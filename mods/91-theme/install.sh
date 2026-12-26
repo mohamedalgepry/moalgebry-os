@@ -845,7 +845,7 @@ while [ "$tries" -lt 180 ]; do
                 echo "  main thread state: $(awk '/^State:/{print $2}' /proc/$pid/status 2>/dev/null)"
             done
             echo "welcome app journal:"
-            timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'moalgebry-welcome|Traceback|Gtk-WARNING|Gtk-CRITICAL|^.*python3' | tail -120 | sed 's/^/  /'
+            timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'moalgebry-welcome|Traceback|Gtk-WARNING|Gtk-CRITICAL|portal settings|^.*python3' | tail -120 | sed 's/^/  /'
             echo "=== end ci-welcome ==="
             # The desktop portal is what the session's own programs ask for settings,
             # the camera, the microphone and file access. On the installed system of
