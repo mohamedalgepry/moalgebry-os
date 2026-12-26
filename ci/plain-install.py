@@ -2069,12 +2069,16 @@ try:
                 break
             if pngcheck.has_welcome_button(installed):
                 print("welcome: Alt+F4 did not close it; clicking Later")
-                click_at(send, "0.635,0.755")
+                # Measured on the frame the window was photographed in: it opens
+                # 880x660 in the middle of the screen, so the Later label sits at 0.36
+                # of the width and the close button at 0.28, not where a maximised
+                # window would put them.
+                click_at(send, "0.360,0.755")
                 time.sleep(8)
                 frame_to(installed)
                 if pngcheck.has_welcome_button(installed):
                     print("welcome: Later did not close it either; clicking the close button")
-                    click_at(send, "0.719,0.190")
+                    click_at(send, "0.283,0.192")
                     time.sleep(8)
             continue
         if welcome_seen and pngcheck.has_session_panel(installed) and not pngcheck.has_welcome_button(installed):

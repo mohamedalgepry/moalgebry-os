@@ -509,9 +509,19 @@ def colour_centroid(path, match, bounds=(0.0, 0.0, 1.0, 1.0), minimum=200):
 
 
 def has_session_panel(path):
-    # GDM uses the same wallpaper but has no task bar in the bottom middle.
-    return interface_pixels(path, (0.36, 0.962, 0.65, 0.99),
-                            lambda r, g, b: max(r, g, b) > 110, 450)
+    # GDM uses the same wallpaper but has no task bar along the bottom.
+    #
+    # The bar is found by its clock, at the bottom right, because that is the one thing
+    # on it that does not depend on what is open. The middle of the bar was counted
+    # before, and the count there is only the app icons in the dock: on the bios run of
+    # 26 December the window had closed and the panel was on the screen with its clock
+    # reading 12:39, but the dock held one emblem and the middle of the bar counted 178
+    # bright pixels against a threshold of 450, so the run failed on a desktop it had
+    # already photographed. The same frame counts 461 in the clock's own part of the
+    # bar, and the frames with the window open count 446 and 446 there: the clock does
+    # not move when a window opens or closes.
+    return interface_pixels(path, (0.84, 0.955, 0.98, 0.998),
+                            lambda r, g, b: max(r, g, b) > 110, 300)
 
 
 def has_welcome_button(path):
