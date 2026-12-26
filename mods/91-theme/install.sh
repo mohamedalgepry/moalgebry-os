@@ -762,6 +762,29 @@ while [ "$tries" -lt 180 ]; do
             fi
             echo "desktop: yes"
             echo "=== end ci-session ==="
+            # Which language the installed machine actually runs in, from every place
+            # that decides it. The frame of 26 December showed an Arabic window over a
+            # panel whose clock read "Sat Dec 26", so the session and the program
+            # disagree somewhere; these lines say where, instead of inferring it from
+            # one window.
+            echo "=== ci-locale ==="
+            locale_uid=$(id -u "$name" 2>/dev/null)
+            echo "etc default locale: $(grep -vE '^#|^$' /etc/default/locale 2>&1 | tr '\n' '|')"
+            echo "localectl: $(localectl status 2>&1 | tr '\n' '|')"
+            echo "locale -a (ar and en): $(locale -a 2>/dev/null | grep -iE '^(ar|en)' | tr '\n' ' ')"
+            echo "accounts service: $(grep -E '^(Language|Locale|XSession|Session)=' "/var/lib/AccountsService/users/$name" 2>&1 | tr '\n' ' ')"
+            echo "user env: $(runuser -u "$name" -- env 2>/dev/null | grep -E '^(LANG|LANGUAGE|LC_[A-Z]+)=' | tr '\n' ' ')"
+            for shellpid in $(pgrep -u "$locale_uid" -x gnome-shell 2>/dev/null | head -1); do
+                echo "shell env: $(tr '\0' '\n' < /proc/$shellpid/environ 2>/dev/null | grep -E '^(LANG|LANGUAGE|LC_[A-Z]+)=' | tr '\n' ' ')"
+            done
+            for welcome_pid in $(pgrep -f 'moalgebry-welcome' 2>/dev/null); do
+                echo "welcome env: $(tr '\0' '\n' < /proc/$welcome_pid/environ 2>/dev/null | grep -E '^(LANG|LANGUAGE|LC_[A-Z]+)=' | tr '\n' ' ')"
+            done
+            echo "region key: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$locale_uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$locale_uid/bus" timeout 20 dconf read /system/locale/region 2>&1)"
+            echo "clock format key: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$locale_uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$locale_uid/bus" timeout 20 dconf read /org/gnome/desktop/interface/clock-format 2>&1)"
+            echo "clock show date: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$locale_uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$locale_uid/bus" timeout 20 dconf read /org/gnome/desktop/interface/clock-show-date 2>&1)"
+            echo "formats key: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$locale_uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$locale_uid/bus" timeout 20 dconf read /org/gnome/desktop/interface/clock-show-weekday 2>&1)"
+            echo "=== end ci-locale ==="
             # Why the first-run window is, or is not, on the screen. The run of
             # 25 December proved the login and waited fifteen minutes on a desktop
             # with no window on it, and a frame alone cannot say whether the entry
