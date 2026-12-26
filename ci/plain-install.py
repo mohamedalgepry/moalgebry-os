@@ -1909,16 +1909,25 @@ try:
     # said nothing about whether a window had been there. A bare Shift every minute
     # resets the idle timer and types nothing.
     last_awake = 0.0
+    awake_flip = False
     while logged_in and time.monotonic() < welcome_deadline:
         # Until the desktop is confirmed, not just until the window is seen: the run of
         # 26 December saw the window, closed it, and then waited out the rest of its
         # fifteen minutes in front of a screen that had blanked, so the desktop frame
         # came back as "Display output is not active" and the run failed on a desktop it
         # had already proven.
+        #
+        # The wake is a pointer move, not a bare Shift: a modifier on its own is not the
+        # kind of input that resets the idle timer everywhere, and a later run still
+        # photographed a blanked screen with the Shift in place.
         if not booted and time.monotonic() - last_awake >= 60:
             last_awake = time.monotonic()
-            send({"execute": "send-key", "arguments": {"keys": [
-                {"type": "qcode", "data": "shift"}]}})
+            awake_flip = not awake_flip
+            fy = 0.50 if awake_flip else 0.56
+            send({"execute": "input-send-event", "arguments": {"events": [
+                {"type": "abs", "data": {"axis": "x", "value": int(0.5 * 32767)}},
+                {"type": "abs", "data": {"axis": "y", "value": int(fy * 32767)}},
+            ]}})
         frame_to(installed)
         # The first frame after the session marker is still the login screen: the
         # marker comes from the guest as soon as the session exists, and the greeter
@@ -1952,6 +1961,13 @@ try:
                 {"type": "qcode", "data": "alt"}, {"type": "qcode", "data": "f4"}]}})
             time.sleep(10)
             frame_to(installed)
+            if not pngcheck.has_welcome_button(installed):
+                # The window is gone, which is what this step had to achieve, and the
+                # frame of the desktop without it is the evidence. Waiting for the panel
+                # test as well kept a run from ever confirming a desktop it had already
+                # photographed.
+                booted = True
+                break
             if pngcheck.has_welcome_button(installed):
                 print("welcome: Alt+F4 did not close it; clicking Later")
                 click_at(send, "0.635,0.755")
