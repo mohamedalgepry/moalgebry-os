@@ -23,11 +23,23 @@ import time
 # which is the same setting apply_scheme() reads, so a portal that is slow or broken
 # cannot keep the first-run window off the screen.
 #
-# It is set here, above the imports, and not in main(): the run of 26 December still
-# called the portal with the variable set in main(), because libadwaita reads it when
-# the library is loaded, which is the import below. This is a workaround for a broken
-# portal, not a fix: it goes when the portal is fixed.
+# It is set here, above the imports, and not in main(): libadwaita reads it when the
+# library is loaded, which is the import below. The "Cannot get portal
+# org.freedesktop.portal.Settings version" line in the journal is not this path - it
+# comes from GTK's own portal probe, which GDK_DEBUG=no-portals below turns off. This
+# is a workaround for a broken portal, not a fix: it goes when the portal is fixed.
 os.environ.setdefault("ADW_DISABLE_PORTAL", "1")
+# GTK asks the same portal for its own settings version while it initialises, with a
+# twenty-five second timeout, and on a first login the portal service is not up yet:
+# the run of 26 December sent that call at 06:32:47, the portal finished starting at
+# 06:33:52, and GTK gave up at 06:33:17 - thirty seconds of a ninety-second wait,
+# before any of this program's own code had run. GDK_DEBUG=no-portals is GTK's own
+# switch for not using the portal at all, so the call is never made. It is set here,
+# above the imports, because GTK reads it when it initialises.
+_gdk_debug = [flag for flag in os.environ.get("GDK_DEBUG", "").split(",") if flag]
+if "no-portals" not in _gdk_debug:
+    _gdk_debug.append("no-portals")
+    os.environ["GDK_DEBUG"] = ",".join(_gdk_debug)
 
 import gi
 
