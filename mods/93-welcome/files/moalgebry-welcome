@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 
 import gi
 
@@ -981,7 +982,37 @@ class WelcomeWindow(Adw.ApplicationWindow):
         self.get_application().quit()
 
 
+def wait_for_display(seconds=45):
+    """Wait until GTK can open the session's display, then say whether it could.
+
+    This window is started by the session at the moment the session exists, and on
+    the installed system of 25 December it was started a second before the Wayland
+    socket was there: GTK could not be initialized, the window was never built, and
+    the process died with a traceback into /var/crash while the desktop came up with
+    no first-run window on it. Waiting is what a first-login program has to do.
+    """
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            ready, _argv = Gtk.init_check()
+        except Exception:
+            ready = False
+        if ready:
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(1)
+
+
 def main():
+    # libadwaita asks the desktop portal for the colour scheme before the window is
+    # built. On a session whose portal is not answering - and on 25 December the
+    # installed system's portal never finished starting - that call blocks the first
+    # draw: the process stayed alive with five threads and no window for fifteen
+    # minutes. With this set, libadwaita reads org.gnome.desktop.interface directly,
+    # which is the same setting apply_scheme() reads, so a portal that is slow or
+    # broken cannot keep the first-run window off the screen.
+    os.environ.setdefault("ADW_DISABLE_PORTAL", "1")
     if "--autostart" in sys.argv:
         if os.path.exists(DONE_FLAG):
             return 0
@@ -990,6 +1021,9 @@ def main():
         with open("/proc/cmdline", encoding="utf-8") as cmdline:
             if "rd.moalgebry.live=1" in cmdline.read().split():
                 return 0
+    if not wait_for_display():
+        print("moalgebry-welcome: no display after 45 seconds, giving up", file=sys.stderr)
+        return 1
     return Welcome().run(sys.argv[:1])
 
 
