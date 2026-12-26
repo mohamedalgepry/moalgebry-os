@@ -515,9 +515,21 @@ def has_session_panel(path):
 
 
 def has_welcome_button(path):
-    # The first-run Welcome's filled cyan Finish setup button is in this band.
-    return interface_pixels(path, (0.58, 0.66, 0.77, 0.80),
-                            lambda r, g, b: r < 60 and g > 175 and b > 175, 650)
+    # Whether the first-run window is on the frame, by the accent colour of its primary
+    # button: #12D8EE in the dark scheme, #0096B4 in the light one.
+    #
+    # This used to look in one fixed band, measured on a maximised window. The window
+    # opens at its own size, so its Finish setup button sits at 0.29 of the width and
+    # 0.75 of the height, and the band at 0.58-0.66 by 0.77-0.80 never matched: the
+    # runs of 26 December photographed the window, counted 1278 accent pixels inside
+    # it, and reported it missing on both firmwares. The panel's own emblem carries
+    # the same colour and counts 19, so the whole frame is counted with a threshold
+    # well above it.
+    dark = count_colour(path, lambda r, g, b: r < 60 and g > 175 and b > 175)
+    if dark > 600:
+        return True
+    light = count_colour(path, lambda r, g, b: r < 40 and 120 < g < 175 and 150 < b < 210)
+    return light > 250
 
 
 def tab_centres(path, band=(0.010, 0.032), brightness=150, gap=12, min_width=6):

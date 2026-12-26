@@ -508,6 +508,8 @@ class Welcome(Adw.Application):
         self.window = None
 
     def do_activate(self):
+        if os.environ.get("MOALGEBRY_WELCOME_DUMP") == "1":
+            print(f"welcome: activate at {time.monotonic():.1f}s", flush=True)
         if not self.window:
             # Once, before the window is built: the portal is what the window's style
             # manager asks while it is being built, and asking it here means the build
@@ -1091,6 +1093,10 @@ def main():
         import signal
 
         faulthandler.register(signal.SIGUSR1, all_threads=True)
+        # The gap between the two says how long the application took to reach its
+        # activate signal, which is where the run of 26 December waited ninety seconds
+        # and where another run never arrived at all.
+        print(f"welcome: main at {time.monotonic():.1f}s", flush=True)
     if "--autostart" in sys.argv:
         if os.path.exists(DONE_FLAG):
             return 0
