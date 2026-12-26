@@ -269,29 +269,109 @@ try:
         looks a person meets on a first boot can be photographed in minutes instead of
         after an hour of installing.
 
-        Driven through GNOME's own Run-a-command dialog, which is Alt+F2 in the session:
-        the console route needed a login on ttyS0 and the console never answered on the
-        run of 26 December, and a command typed into the session runs with the session's
-        own environment, which is what the frames are about.
+        Two routes were tried before this one and both failed on the same question: how
+        a command reaches a session nobody is sitting at. The console needed a login on
+        ttyS0 and the live console never answered (run of 26 December, 19:52). GNOME's
+        own run dialog, Alt+F2, opened and took the typed text, but Enter never ran
+        anything: every frame of run 51984733814 shows the entry holding the text of
+        every command before it, so nothing was applied. So this run asks the question
+        first and prints the answer: a two-word command is typed and Enter is pressed,
+        the reply QEMU gives for the key is printed, and the frame after it says whether
+        the dialog closed. Only then does it drive anything.
         """
-        def run(command, settle=6):
-            press(sender, ["alt", "f2"], 2)
-            type_text(sender, command)
-            time.sleep(0.5)
-            press(sender, ["ret"], settle)
-            print(f"theme live: ran {command}", flush=True)
+        def key(keys, label, pause=0.0):
+            reply = sender({"execute": "send-key",
+                            "arguments": {"keys": [{"type": "qcode", "data": k} for k in keys]}})
+            error = reply.get("error") if isinstance(reply, dict) else reply
+            print(f"theme live: send-key {label} -> {error or 'sent'}", flush=True)
+            if pause:
+                time.sleep(pause)
+            return not error
+
+        baseline = out_dir / "theme-00-desktop.png"
+        frame_to(baseline)
+        print("theme live: theme-00-desktop.png", flush=True)
+
+        def moved(path, fraction=0.01):
+            return pngcheck.changed_fraction(str(baseline), str(path)) > fraction
+
+        # Which route a command can take. Nothing below is attempted until one of them
+        # is proven by a frame, because a run that types ten commands into a dialog that
+        # never runs them photographs the same desktop ten times and calls it evidence.
+        route = None
+        for attempt in range(2):
+            key(["alt", "f2"], "alt+f2", 8)
+            probe = out_dir / f"theme-00-dialog-{attempt + 1}.png"
+            frame_to(probe)
+            if not moved(probe):
+                print(f"theme live: no run dialog on attempt {attempt + 1}", flush=True)
+                continue
+            print(f"theme live: the run dialog is up on attempt {attempt + 1}", flush=True)
+            key(["ctrl", "a"], "ctrl+a", 1)
+            type_text(sender, "true")
+            time.sleep(1)
+            frame_to(out_dir / f"theme-00-typed-{attempt + 1}.png")
+            for name in ("ret", "kp_enter"):
+                key([name], name, 6)
+                after = out_dir / f"theme-00-after-{name}-{attempt + 1}.png"
+                frame_to(after)
+                if not moved(after):
+                    print(f"theme live: {name} ran the command; using the run dialog", flush=True)
+                    route = "dialog"
+                    break
+            if route:
+                break
+
+        if route is None:
+            key(["ctrl", "alt", "t"], "ctrl+alt+t", 14)
+            term = out_dir / "theme-00-terminal.png"
+            frame_to(term)
+            if moved(term, 0.05):
+                route = "terminal"
+                print("theme live: the terminal opened from the keyboard", flush=True)
+                # GNOME Terminal's own first-run banner takes the first line of the
+                # window, and a command typed under it is typed into the banner.
+                click_at(sender, "0.6190,0.2950")
+                time.sleep(4)
+                click_at(sender, "0.4500,0.4200")
+                time.sleep(3)
+                for _ in range(60):
+                    key(["backspace"], "", 0.03)
+            else:
+                print("theme live: ctrl+alt+t opened nothing", flush=True)
+
+        if route is None:
+            print("theme live: no route to a command line; the frames say what the "
+                  "session looked like", flush=True)
+            return False
+
+        def command(text, name):
+            """Give the session one command line, on whichever route was proven."""
+            if route == "dialog":
+                key(["alt", "f2"], "alt+f2", 6)
+                key(["ctrl", "a"], "ctrl+a", 1)
+                type_text(sender, text)
+                time.sleep(1)
+                frame_to(out_dir / f"cmd-{name}.png")
+                key(["ret"], "ret", 4)
+                return
+            for _ in range(60):
+                key(["backspace"], "", 0.03)
+            type_text(sender, text)
+            time.sleep(1)
+            frame_to(out_dir / f"cmd-{name}.png")
+            key(["ret"], "ret", 4)
 
         def shot(name, setup, opener, settle=16):
-            for line in setup:
-                run(line, 3)
+            for number, line in enumerate(setup):
+                command(line, f"{name}-{number + 1}")
             if opener:
-                run(opener, settle)
+                command(opener, f"{name}-open")
             else:
                 time.sleep(settle)
             frame_to(out_dir / name)
             print(f"theme live: {name}", flush=True)
 
-        files = "nautilus -q"
         glass_dark = ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry-Glass",
                       "gbry-gtk4-look glass dark",
                       "gsettings set org.gnome.desktop.interface color-scheme prefer-dark"]
@@ -299,17 +379,9 @@ try:
                       "gbry-gtk4-look solid dark",
                       "gsettings set org.gnome.desktop.interface color-scheme prefer-dark"]
 
-        # The dialog first, so a failure is visible as a frame rather than as a run that
-        # quietly photographed the same desktop ten times.
-        press(sender, ["alt", "f2"], 3)
-        frame_to(out_dir / "theme-00-run-dialog.png")
-        press(sender, ["esc"], 2)
-        print("theme live: theme-00-run-dialog.png", flush=True)
-
-        run(files, 4)
         shot("theme-01-glass-dark-files.png", glass_dark, "nautilus")
         shot("theme-02-glass-dark-our-settings.png", [], "moalgebry-settings")
-        run("pkill -f moalgebry-settings", 3)
+        command("pkill -f moalgebry-settings", "kill-settings")
         shot("theme-03-solid-dark-files.png", solid_dark, "nautilus -q")
         shot("theme-04-glass-light-files.png",
              ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry-Glass",
