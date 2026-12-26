@@ -66,6 +66,14 @@ on:
         type: choice
         options: ["", "1"]
         default: ""
+      # The looks and the icon sets, photographed in the live session with no install:
+      # the image carries the same theme packages, so a frame of the glass look on
+      # Files can be had in minutes instead of after an hour of installing.
+      theme_live:
+        description: Live session - photograph the looks and the icon sets
+        type: choice
+        options: ["", "1"]
+        default: ""
 permissions: {contents: read}
 jobs:
   install:
@@ -99,6 +107,7 @@ jobs:
       MOALGEBRY_CI_STOCK_ARCMENU: ${{ inputs.stock_arcmenu || '0' }}
       MOALGEBRY_CI_NO_ARCMENU_HOTKEY: ${{ inputs.no_arcmenu_hotkey || '0' }}
       MOALGEBRY_CI_PORTAL_PROBE: ${{ inputs.portal_probe || '0' }}
+      MOALGEBRY_CI_THEME_LIVE: ${{ inputs.theme_live || '0' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}

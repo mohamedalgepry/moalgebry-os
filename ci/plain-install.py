@@ -253,6 +253,89 @@ try:
             time.sleep(3)
         return False
 
+    def capture_theme_live(sender, frame_to, serial_text, serial_socket, out_dir):
+        """Photograph the looks and the icon sets in the live session, with no install.
+
+        The live image carries the same theme packages as the installed system, so the
+        looks a person meets on a first boot can be photographed in minutes instead of
+        after an hour of installing. Every frame is driven through the machine's own
+        console, in the live session's own environment, so what the frame shows is the
+        session and not a mock-up of it.
+        """
+        sock = console_connect(serial_socket) if serial_socket else None
+        if sock is None:
+            print(f"theme live: no console socket at {serial_socket!r}; nothing can be driven")
+            return False
+        if not console_wait(serial_text, "login:", 120):
+            print("theme live: the console never showed a login prompt")
+        console_write(sock, "live\n")
+        time.sleep(6)
+        console_write(sock, "\n")
+        time.sleep(10)
+        console_write(sock, "export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0\n")
+        time.sleep(2)
+        console_write(sock, "echo THEME-CONSOLE-READY\n")
+        if not console_wait(serial_text, "THEME-CONSOLE-READY", 90):
+            print("theme live: the console did not answer")
+            return False
+
+        def run(line, settle=4):
+            console_write(sock, line + "\n")
+            time.sleep(settle)
+
+        # Whether each program is a libadwaita one decides what its frame proves, so it
+        # is printed rather than assumed: Files is libadwaita, and our own settings
+        # program may or may not be.
+        for program in ("nautilus", "moalgebry-settings"):
+            run(f"echo ADW-{program}-$(command -v {program} >/dev/null 2>&1 "
+                f"&& ldd $(command -v {program}) 2>/dev/null | grep -c libadwaita "
+                f"|| echo missing)", 5)
+        run("echo THEME-BUILDS-DONE", 2)
+        console_wait(serial_text, "THEME-BUILDS-DONE", 30)
+
+        def shot(name, setup, opener, settle=14):
+            for line in setup:
+                run(line, 2)
+            if opener:
+                run(opener, settle)
+            else:
+                time.sleep(settle)
+            frame_to(out_dir / name)
+            print(f"theme live: {name}", flush=True)
+
+        files = "nautilus -q; sleep 2; nautilus &"
+        glass = ["gsettings set org.gnome.desktop.interface gtk-theme 'Moalgebry-Glass'",
+                 "gbry-gtk4-look glass dark",
+                 "gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'"]
+        solid = ["gsettings set org.gnome.desktop.interface gtk-theme 'Moalgebry'",
+                 "gbry-gtk4-look solid dark",
+                 "gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'"]
+
+        shot("theme-01-glass-dark-files.png", glass, files)
+        shot("theme-02-glass-dark-our-settings.png", [], "moalgebry-settings &")
+        run("pkill -f moalgebry-settings", 3)
+        shot("theme-03-solid-dark-files.png", solid, files)
+        shot("theme-04-glass-light-files.png",
+             ["gsettings set org.gnome.desktop.interface gtk-theme 'Moalgebry-Glass'",
+              "gbry-gtk4-look glass light",
+              "gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'"], files)
+        shot("theme-05-solid-light-files.png",
+             ["gsettings set org.gnome.desktop.interface gtk-theme 'Moalgebry'",
+              "gbry-gtk4-look solid light"], files)
+
+        # One frame per icon set, with the same window open, so the sets can be
+        # compared against each other and not against a description.
+        for number, icon_set in enumerate(
+                ("Moalgebry-Clear", "Moalgebry-Fluent", "Moalgebry-Win11",
+                 "Moalgebry-Win10", "Moalgebry-Mac"), start=6):
+            shot(f"theme-{number:02d}-icons-{icon_set.split('-')[-1].lower()}.png",
+                 [f"gsettings set org.gnome.desktop.interface icon-theme '{icon_set}'",
+                  "gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'",
+                  "gsettings set org.gnome.desktop.interface gtk-theme 'Moalgebry-Glass'",
+                  "gbry-gtk4-look glass dark"], files)
+        run("echo THEME-FRAMES-DONE", 2)
+        return True
+
     def type_path(sender, text):
         """Type a path: the letters, digits and punctuation a path is made of."""
         names = {"/": "slash", ".": "dot", "-": "minus"}
@@ -1060,6 +1143,27 @@ try:
     if not wait_for_desktop(live, int(os.environ.get("BOOT_WAIT_SECONDS", "900")), "live"):
         print(serial_text()[-7000:])
         raise SystemExit("the live image never reached a real desktop frame")
+
+    if os.environ.get("MOALGEBRY_CI_THEME_LIVE", "0") == "1":
+        # The fast path for the looks: the live session, no installer, no installed
+        # disk. Minutes instead of an hour, and the same packages the installed system
+        # gets, so what a person meets on a first boot is what these frames show.
+        print("theme live: choosing the live entry and waiting for the session")
+        send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
+        theme_deadline = time.monotonic() + int(os.environ.get("SESSION_WAIT_SECONDS", "480"))
+        theme_up = False
+        while time.monotonic() < theme_deadline:
+            time.sleep(8)
+            frame_to(live)
+            if live_desktop(str(live)):
+                theme_up = True
+                break
+        if theme_up:
+            print("theme live: the live desktop is up")
+        else:
+            print("theme live: no session panel yet; driving the frames anyway")
+        drove = capture_theme_live(send, frame_to, serial_text, serial_socket, out)
+        raise SystemExit(0 if drove else 1)
 
     if os.environ.get("MOALGEBRY_CI_SETTINGS_ONLY", "0") == "1":
         # The fast path: no installer, no installed disk. The live session carries
