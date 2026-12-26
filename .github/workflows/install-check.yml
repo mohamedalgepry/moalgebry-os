@@ -44,7 +44,7 @@ on:
       skip_extensions:
         description: Control run - leave these shell extensions off
         type: choice
-        options: ["", all, arcmenu, dash-to-panel]
+        options: ["", all, arcmenu, dash-to-panel, moalgebry-panel]
         default: ""
 permissions: {contents: read}
 jobs:

@@ -48,6 +48,12 @@ case "${MOALGEBRY_CI_SKIP_EXTENSIONS:-0}" in
         skip_extensions dash-to-panel@jderose9.github.com
         skip_extensions moalgebry-panel@moalgebry
         ;;
+    moalgebry-panel)
+        # Our own extension, so this is the answer that matters most: if the portal
+        # comes up with only this one left off, the defect is in our code and not in
+        # an extension we ship from upstream.
+        skip_extensions moalgebry-panel@moalgebry
+        ;;
 esac
 : "${MOALGEBRY_FAVOURITES:=['firefox_firefox.desktop']}"
 : "${MOALGEBRY_DOCK_AUTOHIDE:=false}"
