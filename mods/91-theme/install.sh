@@ -800,6 +800,30 @@ while [ "$tries" -lt 180 ]; do
             echo "done flag: $(ls -l "/home/$name/.config/moalgebry/welcome-done" 2>&1)"
             echo "live marker in cmdline: $(tr ' ' '\n' < /proc/cmdline | grep -c '^rd.moalgebry.live=1$')"
             echo "gtk modules: $(runuser -u "$name" -- python3 -c 'import gi; gi.require_version("Gtk","4.0"); gi.require_version("Adw","1"); from gi.repository import Gtk, Adw; print("gtk4+adw ok")' 2>&1 | tail -3 | tr '\n' ' ')"
+            # How long a bare GTK and libadwaita import takes in this session, with
+            # nothing of ours in the way. The first-run window's own imports took 42
+            # seconds on 26 December, and these are the numbers that say whether that is
+            # the machine or the program.
+            welcome_uid=$(id -u "$name" 2>/dev/null)
+            bare_start=$EPOCHREALTIME
+            bare_out=$(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$welcome_uid \
+                WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland timeout 180 python3 -c \
+                'import gi; gi.require_version("Gtk","4.0"); gi.require_version("Adw","1"); from gi.repository import Gtk, Adw' 2>&1 | tr '\n' ' ')
+            bare_end=$EPOCHREALTIME
+            echo "bare gtk+adw import: $(awk -v a="$bare_start" -v b="$bare_end" 'BEGIN{printf "%.2f s", b-a}') ${bare_out}"
+            bare_start=$EPOCHREALTIME
+            bare_out=$(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$welcome_uid \
+                WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland GDK_DEBUG=no-portals ADW_DISABLE_PORTAL=1 \
+                timeout 180 python3 -c \
+                'import gi; gi.require_version("Gtk","4.0"); gi.require_version("Adw","1"); from gi.repository import Gtk, Adw' 2>&1 | tr '\n' ' ')
+            bare_end=$EPOCHREALTIME
+            echo "bare gtk+adw import with our env: $(awk -v a="$bare_start" -v b="$bare_end" 'BEGIN{printf "%.2f s", b-a}') ${bare_out}"
+            bare_start=$EPOCHREALTIME
+            bare_out=$(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$welcome_uid \
+                WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland timeout 180 python3 -c \
+                'src = open("/usr/libexec/moalgebry-welcome").read().split("def dump_note")[0]; exec(compile(src, "moalgebry-welcome", "exec"))' 2>&1 | tr '\n' ' ')
+            bare_end=$EPOCHREALTIME
+            echo "our own module imports: $(awk -v a="$bare_start" -v b="$bare_end" 'BEGIN{printf "%.2f s", b-a}') ${bare_out}"
             echo "startup without a display: $(runuser -u "$name" -- env -u WAYLAND_DISPLAY -u DISPLAY timeout 25 /usr/libexec/moalgebry-welcome --autostart 2>&1 | tail -6 | tr '\n' ' ')"
             # The window is drawn by the program the session started, so a process
             # that is alive with no window is a different answer from one that is
