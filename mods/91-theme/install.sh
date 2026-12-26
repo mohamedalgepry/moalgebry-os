@@ -865,6 +865,12 @@ while [ "$tries" -lt 180 ]; do
             echo "global shortcuts service files: $(ls -l /usr/share/dbus-1/services/ 2>/dev/null | grep -i shortcut | tr '\n' ' ')"
             echo "which package ships it: $(dpkg -S org.gnome.Settings.GlobalShortcutsProvider 2>&1 | tr '\n' ' ')"
             echo "shell owns the name: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 20 busctl --user list 2>&1 | grep -ci 'GlobalShortcuts')"
+            # The keys say what was asked for; the shell says what it actually
+            # loaded. A control run that disables an extension has to be read from
+            # the shell's own list, or the run proves nothing about that extension.
+            echo "extensions the installed shell loaded: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 30 gnome-extensions list --enabled 2>&1 | tr '\n' ' ')"
+            echo "enabled-extensions key: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 20 dconf read /org/gnome/shell/enabled-extensions 2>&1)"
+            echo "disabled-extensions key: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 20 dconf read /org/gnome/shell/disabled-extensions 2>&1)"
             echo "portal journal:"
             timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'portal' | tail -40 | sed 's/^/  /'
             echo "=== end ci-portal ==="
