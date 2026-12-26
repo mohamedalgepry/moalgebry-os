@@ -1492,6 +1492,26 @@ try:
             return None
         return f"{(edges[0] + 139) / dims[0]:.4f},{(edges[1] - 19) / dims[1]:.4f}"
 
+    def field_pixels(frame_path, dx, dy):
+        """How many dark pixels a field holds, in the window's own terms.
+
+        A field that took no text is a flat rectangle. The run of 26 December pressed
+        Install four times with a field that had never received the password and the
+        installer said nothing about it, so the count is printed and used: a field
+        under the threshold is typed into again before the button is pressed.
+        """
+        point = point_from_corner(frame_path, dx, dy, None)
+        dims = pngcheck.size(str(frame_path))
+        if not point or not dims:
+            return None
+        width, height = dims
+        x = float(point.split(",")[0]) * width
+        y = float(point.split(",")[1]) * height
+        band = ((x - 120) / width, (y - 14) / height,
+                (x + 120) / width, (y + 14) / height)
+        return pngcheck.count_colour(
+            str(frame_path), lambda r, g, b: max(r, g, b) < 150, band)
+
     # The account page is preseeded, so the press that leaves the Drivers page can
     # land on its Next as well and the summary is already on screen when this step
     # begins. Whether it starts on the account page or on the summary, the footer's
@@ -1507,10 +1527,25 @@ try:
         # pause grows with each attempt: on 25 December four presses went into a page
         # that was still settling and the install never started.
         settle(frame_to, progress, 20)
-        if attempt == 1 and form_drawn(str(progress)):
+        if form_drawn(str(progress)):
+            # Filled on every attempt, not only the first. When the first attempt's
+            # typing did not land, the retries pressed a button over an empty form four
+            # times and the run died on a page it could have left.
             fill_field(724, 296)
             fill_field(519, 296)
             settle(frame_to, progress, 20)
+            frame_to(progress)
+            name_pixels = field_pixels(progress, 724, 296)
+            password_pixels = field_pixels(progress, 519, 296)
+            print(f"page users: field pixels after typing: name={name_pixels} "
+                  f"password={password_pixels}", flush=True)
+            if name_pixels is not None and name_pixels < 20:
+                print("page users: the name field took nothing; typing again", flush=True)
+                fill_field(724, 296)
+            if password_pixels is not None and password_pixels < 20:
+                print("page users: the password field took nothing; typing again", flush=True)
+                fill_field(519, 296)
+            settle(frame_to, progress, 15)
         if attempt > 1:
             time.sleep(5 * attempt)
             # The frame of 26 December shows the installer still on the Partition
