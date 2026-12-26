@@ -452,7 +452,18 @@ class Welcome(Adw.Application):
 
     def do_activate(self):
         if not self.window:
-            self.window = WelcomeWindow(application=self)
+            try:
+                self.window = WelcomeWindow(application=self)
+            except RuntimeError as error:
+                # A signal handler's exception never reaches the try around run():
+                # PyGObject hands it to the exception hook, the window is never built,
+                # and the process stays alive in its main loop with nothing on screen.
+                # That is exactly what the run of 26 December photographed - a live
+                # process, no window, and a crash file with this traceback in it.
+                if retry_after_failed_init(error):
+                    self.get_application().quit()
+                    return
+                raise
         self.window.present()
 
 
