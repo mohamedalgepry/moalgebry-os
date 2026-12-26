@@ -111,7 +111,8 @@ STRINGS = {
         "store": "App store (Flathub)",
         "zram": "Memory compression (zram)",
         "zram_desc": "Makes a small amount of RAM go further.",
-        "appearance": "Appearance and icons",
+        "mode": "Mode",
+        "look": "Look",
         "fingerprint": "Fingerprint",
         "hint": "You can change all of this later in Settings.",
         "finish": "Finish setup",
@@ -133,14 +134,15 @@ STRINGS = {
     },
     "ar": {
         "tagline": "لنجهّز حاسوبك في خطوات قليلة.",
-        "ready": "{done} من {total} جاهزة",
+        "ready": "{done} من {total} خطوات مكتملة",
         "language": "اللغة والمنطقة",
         "network": "الشبكة",
         "updates": "التحديثات",
         "store": "متجر التطبيقات (Flathub)",
         "zram": "ضغط الذاكرة (zram)",
         "zram_desc": "يجعل الذاكرة الصغيرة تكفي أكثر.",
-        "appearance": "المظهر والأيقونات",
+        "mode": "الوضع",
+        "look": "الشكل",
         "fingerprint": "بصمة الإصبع",
         "hint": "يمكنك تغيير كل هذا لاحقًا من الإعدادات.",
         "finish": "إنهاء الإعداد",
@@ -681,7 +683,8 @@ class WelcomeWindow(Adw.ApplicationWindow):
         self.rows["updates"] = self.row_updates(card)
         self.rows["store"] = self.row_store(card)
         self.rows["zram"] = self.row_zram(card)
-        self.rows["appearance"] = self.row_appearance(card)
+        self.rows["scheme"] = self.row_scheme(card)
+        self.rows["look"] = self.row_look(card)
         self.rows["fingerprint"] = self.row_fingerprint(card)
         self.rows["face"] = self.row_face(card)
 
@@ -837,7 +840,19 @@ class WelcomeWindow(Adw.ApplicationWindow):
         box = self.row(card, "utilities-system-monitor-symbolic", t("zram"), None, switch)
         return box
 
-    def row_appearance(self, card):
+    # Two choices, two rows. They were one row titled "Appearance and icons" with two
+    # unlabelled dropdowns side by side, which says nothing about which one changes
+    # what: a look on the screen read them as two unrelated settings under one name.
+    def row_scheme(self, card):
+        combo = Gtk.DropDown.new_from_strings([t("dark"), t("light"), t("system")])
+        current = gget("org.gnome.desktop.interface", "color-scheme")
+        combo.set_selected({"prefer-dark": 0, "prefer-light": 1}.get(current, 2))
+        combo.connect("notify::selected", self.on_scheme)
+        self.scheme_combo = combo
+        return self.row(card, "preferences-desktop-theme-symbolic", t("mode"),
+                        control=combo)
+
+    def row_look(self, card):
         self.available_looks = looks_available()
         labels = [LOOKS[name]["label"][language()] for name in self.available_looks]
         look = Gtk.DropDown.new_from_strings(labels)
@@ -847,17 +862,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
                 look.set_selected(index)
         look.connect("notify::selected", self.on_look)
         self.look_combo = look
-
-        combo = Gtk.DropDown.new_from_strings([t("dark"), t("light"), t("system")])
-        current = gget("org.gnome.desktop.interface", "color-scheme")
-        combo.set_selected({"prefer-dark": 0, "prefer-light": 1}.get(current, 2))
-        combo.connect("notify::selected", self.on_scheme)
-        self.scheme_combo = combo
-
-        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        box.append(look)
-        box.append(combo)
-        return self.row(card, "preferences-desktop-theme-symbolic", t("appearance"), None, box)
+        return self.row(card, "view-grid-symbolic", t("look"), control=look)
 
     def on_look(self, combo, _param):
         index = combo.get_selected()
@@ -976,6 +981,10 @@ class WelcomeWindow(Adw.ApplicationWindow):
         it, so adding a row made the window lie. It is derived from the rows now,
         and a row whose hardware is not present counts as done, because there is
         nothing left to do on it.
+
+        The look row counts as done from the start: a look is always applied, so there
+        is nothing on that row left to do, and the count has to have one entry per row
+        on the card or the number disagrees with what a person can count.
         """
         states = [
             True,                                                  # language
@@ -983,7 +992,8 @@ class WelcomeWindow(Adw.ApplicationWindow):
             not self.updates_button.get_sensitive(),                # updates
             self.store_switch.get_active(),                         # app store
             self.zram_switch.get_active(),                          # memory compression
-            self.scheme_combo.get_selected() in (0, 1),             # appearance
+            self.scheme_combo.get_selected() in (0, 1),             # mode
+            True,                                                  # look
         ]
         # A row that is not on the card because the hardware is not there cannot be
         # counted: the biometric rows appear only when there is something to set up.
