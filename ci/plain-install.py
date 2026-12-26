@@ -295,16 +295,34 @@ try:
         def moved(path, fraction=0.01):
             return pngcheck.changed_fraction(str(baseline), str(path)) > fraction
 
+        def wait_for_change(before, name, seconds=45):
+            """Frames until the screen differs from `before`, or None.
+
+            One frame after a fixed sleep is what made the run of 26 December say "no
+            run dialog" while the dialog was on the screen four seconds later: this
+            session takes its input late. The frame that answers the question is the
+            first one that differs, whenever it comes.
+            """
+            deadline = time.monotonic() + seconds
+            attempt = 0
+            while time.monotonic() < deadline:
+                attempt += 1
+                path = out_dir / f"{name}-{attempt}.png"
+                frame_to(path)
+                if pngcheck.changed_fraction(str(before), str(path)) > 0.01:
+                    return path
+                time.sleep(4)
+            return None
+
         # Which route a command can take. Nothing below is attempted until one of them
         # is proven by a frame, because a run that types ten commands into a dialog that
         # never runs them photographs the same desktop ten times and calls it evidence.
         route = None
         for attempt in range(2):
-            key(["alt", "f2"], "alt+f2", 8)
-            probe = out_dir / f"theme-00-dialog-{attempt + 1}.png"
-            frame_to(probe)
-            if not moved(probe):
-                print(f"theme live: no run dialog on attempt {attempt + 1}", flush=True)
+            key(["alt", "f2"], "alt+f2", 2)
+            dialog = wait_for_change(baseline, f"theme-00-dialog-{attempt + 1}", 45)
+            if dialog is None:
+                print(f"theme live: no run dialog within 45s on attempt {attempt + 1}", flush=True)
                 continue
             print(f"theme live: the run dialog is up on attempt {attempt + 1}", flush=True)
             key(["ctrl", "a"], "ctrl+a", 1)
@@ -321,12 +339,24 @@ try:
                     break
             if route:
                 break
+            # The dialog is up and does not take Enter. It is closed before the shortcut
+            # below is tried: on the bios run of 26 December ctrl+alt+t was sent while
+            # the dialog was on top, the dialog took the keystroke, and the frame of the
+            # dialog that followed was read as "the terminal opened".
+            key(["esc"], "esc", 6)
+            escaped = out_dir / f"theme-00-escaped-{attempt + 1}.png"
+            frame_to(escaped)
+            if moved(escaped):
+                print("theme live: the dialog did not close; the session is not where this "
+                      "run thinks it is", flush=True)
+                return False
 
         if route is None:
-            key(["ctrl", "alt", "t"], "ctrl+alt+t", 14)
-            term = out_dir / "theme-00-terminal.png"
-            frame_to(term)
-            if moved(term, 0.05):
+            before_term = out_dir / "theme-00-before-terminal.png"
+            frame_to(before_term)
+            key(["ctrl", "alt", "t"], "ctrl+alt+t", 2)
+            term = wait_for_change(before_term, "theme-00-terminal", 45)
+            if term is not None:
                 route = "terminal"
                 print("theme live: the terminal opened from the keyboard", flush=True)
                 # GNOME Terminal's own first-run banner takes the first line of the
@@ -337,8 +367,25 @@ try:
                 time.sleep(3)
                 for _ in range(60):
                     key(["backspace"], "", 0.03)
+                # A window opening is not a shell taking input. One short line is typed
+                # and the frame says whether it arrived, before ten commands are typed
+                # into a window that is only a picture.
+                empty = out_dir / "theme-00-terminal-empty.png"
+                frame_to(empty)
+                type_text(sender, "true")
+                time.sleep(1)
+                typed_in = out_dir / "theme-00-terminal-typed.png"
+                frame_to(typed_in)
+                arrived = pngcheck.changed_fraction_in(
+                    str(empty), str(typed_in), (0.25, 0.15, 0.80, 0.75))
+                print(f"theme live: typing into the terminal changed {arrived:.4f} of its area",
+                      flush=True)
+                if arrived < 0.0005:
+                    print("theme live: the text did not reach the terminal", flush=True)
+                    return False
+                key(["ret"], "ret", 4)
             else:
-                print("theme live: ctrl+alt+t opened nothing", flush=True)
+                print("theme live: ctrl+alt+t opened nothing within 45s", flush=True)
 
         if route is None:
             print("theme live: no route to a command line; the frames say what the "
