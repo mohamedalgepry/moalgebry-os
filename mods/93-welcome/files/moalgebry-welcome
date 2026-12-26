@@ -485,50 +485,6 @@ def has_fingerprint_reader():
     return os.path.exists("/dev/fprintd")
 
 
-# The portal is asked for settings while the window is being built, and on a first
-# boot it is asked in the first seconds of the session: the run of 26 December sent
-# the call at 02:06:27, the portal service started at 02:06:36, and the call died at
-# 02:06:58 with the window never built. Waiting for the portal to answer is a fact
-# checked against the service itself, not an environment variable that a library may
-# or may not read.
-PORTAL_READY_SECONDS = 30
-PORTAL_PROBE_MILLISECONDS = 2000
-
-
-def wait_for_portal_settings():
-    """Wait until the desktop portal answers for settings, then return.
-
-    Asked every second, at most PORTAL_READY_SECONDS. It returns either way, and it
-    builds nothing: a person must see a window whether the portal is up or not, and
-    the window is built once, after this, by do_activate.
-    """
-    deadline = time.monotonic() + PORTAL_READY_SECONDS
-    try:
-        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-    except GLib.Error as error:
-        print(f"portal settings: no session bus ({error.message})", flush=True)
-        return False
-    attempts = 0
-    while True:
-        attempts += 1
-        try:
-            bus.call_sync(
-                "org.freedesktop.portal.Desktop",
-                "/org/freedesktop/portal/desktop",
-                "org.freedesktop.DBus.Properties", "Get",
-                GLib.Variant("(ss)", ("org.freedesktop.portal.Settings", "version")),
-                GLib.VariantType("(v)"),
-                Gio.DBusCallFlags.NONE, PORTAL_PROBE_MILLISECONDS, None)
-            print(f"portal settings: answered after {attempts} attempt(s)", flush=True)
-            return True
-        except GLib.Error as error:
-            if time.monotonic() >= deadline:
-                print(f"portal settings: no answer after {attempts} attempt(s), "
-                      f"building the window anyway ({error.message})", flush=True)
-                return False
-            time.sleep(1)
-
-
 class Welcome(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
@@ -537,13 +493,13 @@ class Welcome(Adw.Application):
     def do_activate(self):
         dump_note("activate")
         if not self.window:
-            # Once, before the window is built: the portal is what the window's style
-            # manager asks while it is being built, and asking it here means the build
-            # does not wait on a service that has not answered yet. This never builds
-            # the window itself and is never retried, so there is no path that leaves
-            # a live process with no window.
-            wait_for_portal_settings()
-            dump_note("portal wait done")
+            # Nothing waits for the portal here. It was tried: the wait ran for thirty
+            # seconds on the first login of 26 December and the portal was still not up
+            # when it gave up - the frontend only became active at 08:41:44, after the
+            # window was already on the screen - so the wait cost thirty seconds and
+            # bought nothing. GTK no longer asks the portal at all (GDK_DEBUG=no-portals
+            # above) and libadwaita reads the setting from GSettings, so the window is
+            # built on the spot.
             try:
                 self.window = WelcomeWindow(application=self)
                 dump_note("window built")
