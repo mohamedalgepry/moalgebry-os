@@ -108,6 +108,10 @@ jobs:
       MOALGEBRY_CI_NO_ARCMENU_HOTKEY: ${{ inputs.no_arcmenu_hotkey || '0' }}
       MOALGEBRY_CI_PORTAL_PROBE: ${{ inputs.portal_probe || '0' }}
       MOALGEBRY_CI_THEME_LIVE: ${{ inputs.theme_live || '0' }}
+      # A socket as well as the log file, so a run can type into the machine's own
+      # console and not only read it: the live-session theme frames are driven that
+      # way, with the commands a person would type in the session's environment.
+      MOALGEBRY_CI_SERIAL_SOCKET: ${{ github.workspace }}/test-results/install-${{ matrix.firmware }}/serial.sock
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
