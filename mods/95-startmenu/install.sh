@@ -126,8 +126,14 @@ EOF
 # provider. That circle is the deadlock this run is chasing, so the hotkey is the
 # first thing to leave out.
 if [ "${MOALGEBRY_CI_NO_ARCMENU_HOTKEY:-0}" = "1" ]; then
-    print_warn "CONTROL RUN: ArcMenu gets no global hotkey"
+    # Deleting our line is not enough: the key's own default in ArcMenu's schema is
+    # ['Super_L'] as well, so the extension would register the same hotkey anyway. The
+    # list is emptied and the overlay-key override turned off, which is the only way a
+    # run can say whether the overlay-key handling is what holds the shell.
+    print_warn "CONTROL RUN: ArcMenu gets no hotkey and leaves the overlay-key alone"
     sed -i "/^arcmenu-hotkey=/d" /etc/dconf/db/local.d/95-moalgebry-startmenu
+    printf "arcmenu-hotkey=[]\narcmenu-hotkey-overlay-key-enabled=false\n" \
+        >> /etc/dconf/db/local.d/95-moalgebry-startmenu
 fi
 if [ "${MOALGEBRY_CI_STOCK_ARCMENU:-0}" = "1" ]; then
     # Everything this project decides about the menu, gone: the section is removed
