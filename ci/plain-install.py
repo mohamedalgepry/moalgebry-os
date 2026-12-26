@@ -1494,6 +1494,15 @@ try:
             settle(frame_to, progress, 20)
         if attempt > 1:
             time.sleep(5 * attempt)
+            # The frame of 26 December shows the installer still on the Partition
+            # page while this step pressed Install four times: a press that changed
+            # 11% of the frame was read as an advance, and the account form was
+            # "found" on a page that has a text field of its own. Next is harmless on
+            # the last page and is what moves a page that did not advance, so it is
+            # pressed before Install on every retry.
+            press_alt(send, "n", "Next")
+            time.sleep(4)
+            frame_to(progress)
         press_alt(send, "i", "Install")
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
