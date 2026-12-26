@@ -42,9 +42,9 @@ on:
       # shell extensions this project adds, so a defect in the desktop portal can be
       # told apart from the Ubuntu base it sits on. Never used for a shipped image.
       skip_extensions:
-        description: Control run - build without this project's shell extensions
+        description: Control run - leave these shell extensions off
         type: choice
-        options: ["", "1"]
+        options: ["", all, arcmenu, dash-to-panel]
         default: ""
 permissions: {contents: read}
 jobs:

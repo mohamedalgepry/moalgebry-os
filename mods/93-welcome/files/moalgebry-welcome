@@ -982,26 +982,29 @@ class WelcomeWindow(Adw.ApplicationWindow):
         self.get_application().quit()
 
 
-def wait_for_display(seconds=45):
-    """Wait until GTK can open the session's display, then say whether it could.
+def retry_after_failed_init(error):
+    """Start over in a fresh process when GTK could not open the display.
 
     This window is started by the session at the moment the session exists, and on
     the installed system of 25 December it was started a second before the Wayland
     socket was there: GTK could not be initialized, the window was never built, and
     the process died with a traceback into /var/crash while the desktop came up with
-    no first-run window on it. Waiting is what a first-login program has to do.
+    no first-run window on it.
+
+    It is not retried inside this process. A failed GTK initialisation is one-shot -
+    the control run of 26 December slept in Gtk.init_check() for a minute and never
+    recovered, because the library had already decided - so the retry is a fresh
+    process, two seconds later, up to six times.
     """
-    deadline = time.monotonic() + seconds
-    while True:
-        try:
-            ready, _argv = Gtk.init_check()
-        except Exception:
-            ready = False
-        if ready:
-            return True
-        if time.monotonic() >= deadline:
-            return False
-        time.sleep(1)
+    if "couldn't be initialized" not in str(error):
+        return False
+    left = int(os.environ.get("MOALGEBRY_WELCOME_RETRY", "6"))
+    if left <= 0:
+        return False
+    os.environ["MOALGEBRY_WELCOME_RETRY"] = str(left - 1)
+    time.sleep(2)
+    os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
+    return False
 
 
 def main():
@@ -1021,10 +1024,12 @@ def main():
         with open("/proc/cmdline", encoding="utf-8") as cmdline:
             if "rd.moalgebry.live=1" in cmdline.read().split():
                 return 0
-    if not wait_for_display():
-        print("moalgebry-welcome: no display after 45 seconds, giving up", file=sys.stderr)
-        return 1
-    return Welcome().run(sys.argv[:1])
+    try:
+        return Welcome().run(sys.argv[:1])
+    except RuntimeError as error:
+        if retry_after_failed_init(error):
+            return 1
+        raise
 
 
 if __name__ == "__main__":

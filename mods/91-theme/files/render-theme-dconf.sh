@@ -14,13 +14,41 @@ set -euo pipefail
 : "${MOALGEBRY_COLOR_SCHEME:=prefer-dark}"
 : "${MOALGEBRY_SHELL_DISABLED:='ubuntu-dock@ubuntu.com'}"
 : "${MOALGEBRY_SHELL_ENABLED_LINE:=}"
-# A control run builds the image without the extensions this project adds: the shell
-# then starts as Ubuntu's own, which is how a portal or shell defect is told apart
-# from the base it sits on.
-if [ "${MOALGEBRY_CI_SKIP_EXTENSIONS:-0}" = "1" ]; then
-    MOALGEBRY_SHELL_ENABLED_LINE=""
-    MOALGEBRY_SHELL_DISABLED="'arcmenu@arcmenu.com', 'dash-to-panel@jderose9.github.com', 'moalgebry-panel@moalgebry'"
-fi
+# A control run builds the image without one of the extensions this project adds, or
+# without any of them: the shell then starts the way Ubuntu ships it, which is how a
+# defect in the portal or in the shell is told apart from the base it sits on. The
+# run of 26 December answered the first half of that: with none of them the portal
+# reached "active", and with all of them it stayed in "activating", so the next
+# question is which one.
+skip_extensions() {  # $1 = uuid to take out of the enabled list
+    local uuid="$1"
+    MOALGEBRY_SHELL_ENABLED_LINE=$(printf '%s' "${MOALGEBRY_SHELL_ENABLED_LINE}" \
+        | sed "s/'${uuid}', //; s/, '${uuid}'//; s/'${uuid}'//")
+    case "${MOALGEBRY_SHELL_DISABLED}" in
+        *"'${uuid}'"*) ;;
+        *) MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED}, '${uuid}'" ;;
+    esac
+}
+
+case "${MOALGEBRY_CI_SKIP_EXTENSIONS:-0}" in
+    ""|0) ;;
+    all|1)
+        MOALGEBRY_SHELL_ENABLED_LINE=""
+        for uuid in arcmenu@arcmenu.com dash-to-panel@jderose9.github.com moalgebry-panel@moalgebry; do
+            case "${MOALGEBRY_SHELL_DISABLED}" in
+                *"'${uuid}'"*) ;;
+                *) MOALGEBRY_SHELL_DISABLED="${MOALGEBRY_SHELL_DISABLED}, '${uuid}'" ;;
+            esac
+        done
+        ;;
+    arcmenu)
+        skip_extensions arcmenu@arcmenu.com
+        ;;
+    dash-to-panel)
+        skip_extensions dash-to-panel@jderose9.github.com
+        skip_extensions moalgebry-panel@moalgebry
+        ;;
+esac
 : "${MOALGEBRY_FAVOURITES:=['firefox_firefox.desktop']}"
 : "${MOALGEBRY_DOCK_AUTOHIDE:=false}"
 : "${MOALGEBRY_DOCK_INTELLIHIDE:=true}"
