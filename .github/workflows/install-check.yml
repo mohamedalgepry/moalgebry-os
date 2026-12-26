@@ -46,6 +46,18 @@ on:
         type: choice
         options: ["", all, arcmenu, dash-to-panel, moalgebry-panel]
         default: ""
+      # Two narrower control runs for the portal deadlock: ArcMenu without the Super
+      # hotkey this project gives it, and ArcMenu exactly as upstream ships it.
+      stock_arcmenu:
+        description: Control run - ArcMenu exactly as upstream ships it
+        type: choice
+        options: ["", "1"]
+        default: ""
+      no_arcmenu_hotkey:
+        description: Control run - ArcMenu without its Super hotkey
+        type: choice
+        options: ["", "1"]
+        default: ""
 permissions: {contents: read}
 jobs:
   install:
@@ -76,6 +88,8 @@ jobs:
       MOALGEBRY_CI_SETTINGS_ONLY: ${{ inputs.settings_live != '' && '1' || '0' }}
       MOALGEBRY_CI_SETTINGS_PAGES_ONLY: ${{ inputs.settings_live != '' && '1' || '0' }}
       MOALGEBRY_CI_SKIP_EXTENSIONS: ${{ inputs.skip_extensions || '0' }}
+      MOALGEBRY_CI_STOCK_ARCMENU: ${{ inputs.stock_arcmenu || '0' }}
+      MOALGEBRY_CI_NO_ARCMENU_HOTKEY: ${{ inputs.no_arcmenu_hotkey || '0' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}

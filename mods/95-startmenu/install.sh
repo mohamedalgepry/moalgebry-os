@@ -41,6 +41,15 @@ arcmenu_package=gnome-shell-extension-arcmenu
 install_our_package "$arcmenu_package"
 judge "Install ArcMenu"
 
+# A control run for the portal: ArcMenu as upstream ships it, without the Arabic
+# catalogue this project adds, and without any of the settings below. It answers one
+# question and nothing else: whether the deadlock between the shell and the desktop
+# portal comes from our changes to ArcMenu or from ArcMenu itself.
+if [ "${MOALGEBRY_CI_STOCK_ARCMENU:-0}" = "1" ]; then
+    print_warn "CONTROL RUN: ArcMenu is being left exactly as upstream ships it"
+    rm -f /usr/share/gnome-shell/extensions/arcmenu@arcmenu.com/locale/ar/LC_MESSAGES/arcmenu.mo
+fi
+
 print_ok "Installing the panel extension that keeps power out of the panel..."
 here_files="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/files"
 install -d -m 0755 /usr/share/gnome-shell/extensions
@@ -110,6 +119,26 @@ power-display-style='Icon'
 # choosing Fluent does not leave our dark navy menu on a Fluent desktop.
 EOF
 } > /etc/dconf/db/local.d/95-moalgebry-startmenu
+
+# The two control runs. The Super key is registered by the extension as a global
+# shortcut, and GNOME 50's shell answers those through the desktop portal's
+# GlobalShortcuts interface - the same portal whose backend asks the shell for its
+# provider. That circle is the deadlock this run is chasing, so the hotkey is the
+# first thing to leave out.
+if [ "${MOALGEBRY_CI_NO_ARCMENU_HOTKEY:-0}" = "1" ]; then
+    print_warn "CONTROL RUN: ArcMenu gets no global hotkey"
+    sed -i "/^arcmenu-hotkey=/d" /etc/dconf/db/local.d/95-moalgebry-startmenu
+fi
+if [ "${MOALGEBRY_CI_STOCK_ARCMENU:-0}" = "1" ]; then
+    # Everything this project decides about the menu, gone: the section is removed
+    # whole so the extension runs on its own defaults.
+    awk '
+        /^\[org\/gnome\/shell\/extensions\/arcmenu\]$/ { skip = 1; next }
+        skip && /^\[/ { skip = 0 }
+        !skip { print }
+    ' /etc/dconf/db/local.d/95-moalgebry-startmenu > /tmp/95-stock
+    mv /tmp/95-stock /etc/dconf/db/local.d/95-moalgebry-startmenu
+fi
 if command -v dconf >/dev/null 2>&1; then
     dconf update || true
 fi

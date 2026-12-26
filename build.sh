@@ -192,10 +192,11 @@ function mount_folders() {
     # adds, so a defect in the portal or in the shell can be told apart from the
     # Ubuntu base it sits on. It travels like every other build input, and a shipped
     # image never sees it.
-    printf 'MOALGEBRY_CI_INSTALL=%s\nMOALGEBRY_CI_SHOWCASE=%s\nMOALGEBRY_CI_GREETER=%s\nMOALGEBRY_STARTMENU=%s\nMOALGEBRY_CI_KEEP_KDUMP=%s\nMOALGEBRY_CI_SETTINGS=%s\nMOALGEBRY_CI_LANGUAGE=%s\nMOALGEBRY_CI_SKIP_EXTENSIONS=%s\n' \
+    printf 'MOALGEBRY_CI_INSTALL=%s\nMOALGEBRY_CI_SHOWCASE=%s\nMOALGEBRY_CI_GREETER=%s\nMOALGEBRY_STARTMENU=%s\nMOALGEBRY_CI_KEEP_KDUMP=%s\nMOALGEBRY_CI_SETTINGS=%s\nMOALGEBRY_CI_LANGUAGE=%s\nMOALGEBRY_CI_SKIP_EXTENSIONS=%s\nMOALGEBRY_CI_STOCK_ARCMENU=%s\nMOALGEBRY_CI_NO_ARCMENU_HOTKEY=%s\n' \
         "${MOALGEBRY_CI_INSTALL:-0}" "${MOALGEBRY_CI_SHOWCASE:-0}" \
         "${MOALGEBRY_CI_GREETER:-0}" "${MOALGEBRY_STARTMENU:-1}" "${MOALGEBRY_CI_KEEP_KDUMP:-0}" \
         "${MOALGEBRY_CI_SETTINGS:-0}" "${MOALGEBRY_CI_LANGUAGE:-}" "${MOALGEBRY_CI_SKIP_EXTENSIONS:-0}" \
+        "${MOALGEBRY_CI_STOCK_ARCMENU:-0}" "${MOALGEBRY_CI_NO_ARCMENU_HOTKEY:-0}" \
         > /tmp/moalgebry-ci.env
     sudo cp /tmp/moalgebry-ci.env new_building_os/root/moalgebry-ci.env
     # The settings run installs a real AppImage, and the installed machine has no
@@ -268,6 +269,8 @@ function apply_moalgebry_mods() {
         MOALGEBRY_CI_SHOWCASE="${MOALGEBRY_CI_SHOWCASE:-0}" \
         MOALGEBRY_CI_GREETER="${MOALGEBRY_CI_GREETER:-0}" \
         MOALGEBRY_CI_SKIP_EXTENSIONS="${MOALGEBRY_CI_SKIP_EXTENSIONS:-0}" \
+        MOALGEBRY_CI_STOCK_ARCMENU="${MOALGEBRY_CI_STOCK_ARCMENU:-0}" \
+        MOALGEBRY_CI_NO_ARCMENU_HOTKEY="${MOALGEBRY_CI_NO_ARCMENU_HOTKEY:-0}" \
         /root/mods/install_all_mods.sh -
     print_warn "============================================"
     print_warn "   chroot ENV execution completed!"
