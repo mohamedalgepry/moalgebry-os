@@ -36,6 +36,14 @@ echo "TARGET_NAME=$TARGET_NAME"
 echo "TARGET_BUSINESS_NAME=$TARGET_BUSINESS_NAME"
 echo "TARGET_BUILD_VERSION=$TARGET_BUILD_VERSION"
 
+# A control run: the shell extensions this project adds are left off, so the portal
+# and the shell can be observed on an image that carries none of our additions to
+# them. CI only; a shipped image never sets this.
+if [ "${MOALGEBRY_CI_SKIP_EXTENSIONS:-0}" = "1" ]; then
+    print_warn "CONTROL RUN: the shell extensions this image adds are being left off"
+    export MOALGEBRY_CI_SKIP_EXTENSIONS=1
+fi
+
 #==========================
 # Execute mods
 #==========================

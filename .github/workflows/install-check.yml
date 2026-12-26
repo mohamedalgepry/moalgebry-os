@@ -38,6 +38,14 @@ on:
         type: choice
         options: ["", pages]
         default: ""
+      # A control run for the portal and the shell: the image is built without the
+      # shell extensions this project adds, so a defect in the desktop portal can be
+      # told apart from the Ubuntu base it sits on. Never used for a shipped image.
+      skip_extensions:
+        description: Control run - build without this project's shell extensions
+        type: choice
+        options: ["", "1"]
+        default: ""
 permissions: {contents: read}
 jobs:
   install:
@@ -67,6 +75,7 @@ jobs:
       MOALGEBRY_CI_SETTINGS_PHASE: ${{ inputs.settings_capture || inputs.settings_live }}
       MOALGEBRY_CI_SETTINGS_ONLY: ${{ inputs.settings_live != '' && '1' || '0' }}
       MOALGEBRY_CI_SETTINGS_PAGES_ONLY: ${{ inputs.settings_live != '' && '1' || '0' }}
+      MOALGEBRY_CI_SKIP_EXTENSIONS: ${{ inputs.skip_extensions || '0' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}

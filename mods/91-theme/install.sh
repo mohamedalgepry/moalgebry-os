@@ -859,6 +859,12 @@ while [ "$tries" -lt 180 ]; do
             # started proves nothing about a portal that became ready a minute later.
             echo "portal Settings call now: $(/usr/bin/time -f '%e s' runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 40 gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.DBus.Properties.Get org.freedesktop.portal.Settings version 2>&1 | tr '\n' ' ')"
             echo "portal host registry call now: $(/usr/bin/time -f '%e s' runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 40 gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.DBus.Properties.Get org.freedesktop.host.portal.Registry version 2>&1 | tr '\n' ' ')"
+            # Two service files for one name is how a D-Bus activation ends up waiting
+            # instead of starting: the shell owns org.gnome.Settings.GlobalShortcutsProvider,
+            # and a second .service file for it makes the activation ambiguous.
+            echo "global shortcuts service files: $(ls -l /usr/share/dbus-1/services/ 2>/dev/null | grep -i shortcut | tr '\n' ' ')"
+            echo "which package ships it: $(dpkg -S org.gnome.Settings.GlobalShortcutsProvider 2>&1 | tr '\n' ' ')"
+            echo "shell owns the name: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 20 busctl --user list 2>&1 | grep -ci 'GlobalShortcuts')"
             echo "portal journal:"
             timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'portal' | tail -40 | sed 's/^/  /'
             echo "=== end ci-portal ==="

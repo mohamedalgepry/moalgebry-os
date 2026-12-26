@@ -14,6 +14,13 @@ set -euo pipefail
 : "${MOALGEBRY_COLOR_SCHEME:=prefer-dark}"
 : "${MOALGEBRY_SHELL_DISABLED:='ubuntu-dock@ubuntu.com'}"
 : "${MOALGEBRY_SHELL_ENABLED_LINE:=}"
+# A control run builds the image without the extensions this project adds: the shell
+# then starts as Ubuntu's own, which is how a portal or shell defect is told apart
+# from the base it sits on.
+if [ "${MOALGEBRY_CI_SKIP_EXTENSIONS:-0}" = "1" ]; then
+    MOALGEBRY_SHELL_ENABLED_LINE=""
+    MOALGEBRY_SHELL_DISABLED="'arcmenu@arcmenu.com', 'dash-to-panel@jderose9.github.com', 'moalgebry-panel@moalgebry'"
+fi
 : "${MOALGEBRY_FAVOURITES:=['firefox_firefox.desktop']}"
 : "${MOALGEBRY_DOCK_AUTOHIDE:=false}"
 : "${MOALGEBRY_DOCK_INTELLIHIDE:=true}"
