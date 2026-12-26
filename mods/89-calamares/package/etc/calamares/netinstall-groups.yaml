@@ -16,7 +16,9 @@
 # reason for each item are in docs/software-selection-proposal.md.
 groups:
   - name: "Development and programming"
+    name[ar]: "التطوير والبرمجة"
     description: "Runtimes, compilers, editors and the tools around them."
+    description[ar]: "بيئات التشغيل والمترجمات والمحررات والأدوات المحيطة بها."
     selected: false
     packages:
       - build-essential
@@ -59,7 +61,9 @@ groups:
       - linux-tools-generic
 
   - name: "Printers and their drivers"
+    name[ar]: "الطابعات وتعريفاتها"
     description: "CUPS is in the image already, because most modern printers need nothing else. Tick this for the older ones: HP, Brother, Canon, Epson and the drivers that cover the rest."
+    description[ar]: "CUPS موجود في النظام أصلاً، لأن أغلب الطابعات الحديثة لا تحتاج غيره. اخترها لو عندك موديل قديم: HP وBrother وCanon وEpson، والتعريفات اللي بتغطي الباقي."
     selected: false
     packages:
       - cups
@@ -73,7 +77,9 @@ groups:
       - printer-driver-all
 
   - name: "Office, documents and writing"
+    name[ar]: "العمل المكتبي والمستندات"
     description: "Write, calculate, present, read and typeset offline."
+    description[ar]: "الكتابة والحسابات والعروض والقراءة والتنضيد بدون إنترنت."
     selected: false
     packages:
       - libreoffice
@@ -86,7 +92,9 @@ groups:
       - gnumeric
 
   - name: "Media and creative"
+    name[ar]: "الوسائط والإبداع"
     description: "Play, edit, record, photograph and publish."
+    description[ar]: "التشغيل والتحرير والتسجيل والتصوير والنشر."
     selected: false
     packages:
       - vlc
@@ -110,7 +118,9 @@ groups:
       - gnome-snapshot
 
   - name: "Internet, browsers and communication"
+    name[ar]: "الإنترنت والمتصفحات والتواصل"
     description: "Browsing, mail, chat, transfers and remote access."
+    description[ar]: "التصفح والبريد والدردشة ونقل الملفات والوصول عن بُعد."
     selected: false
     packages:
       - thunderbird
@@ -126,7 +136,9 @@ groups:
       - wireguard-tools
 
   - name: "Learning and education"
+    name[ar]: "التعلّم والتعليم"
     description: "Teaching, science, electronics and mathematics."
+    description[ar]: "التدريس والعلوم والإلكترونيات والرياضيات."
     selected: false
     packages:
       - stellarium
@@ -140,7 +152,9 @@ groups:
       - python3-notebook
 
   - name: "Accessibility and desktop utilities"
+    name[ar]: "إمكانية الوصول وأدوات سطح المكتب"
     description: "Reach the desktop, and keep it usable."
+    description[ar]: "الوصول إلى سطح المكتب والحفاظ على سهولة استخدامه."
     selected: false
     packages:
       - orca
@@ -157,7 +171,9 @@ groups:
       - localepurge
 
   - name: "Virtualisation and containers"
+    name[ar]: "الأنظمة الافتراضية والحاويات"
     description: "Run other systems and other software safely."
+    description[ar]: "تشغيل أنظمة وبرامج أخرى بأمان."
     selected: false
     packages:
       - virtualbox
@@ -172,14 +188,18 @@ groups:
       - distrobox
 
   - name: "System tools"
+    name[ar]: "أدوات النظام"
     description: "Maintenance, partitions and recovery."
+    description[ar]: "الصيانة والأقسام والاستعادة."
     selected: false
     packages:
       - timeshift
       - gparted
 
   - name: "Command line only"
+    name[ar]: "سطر الأوامر فقط"
     description: "Terminal tools that the graphical store does not carry."
+    description[ar]: "أدوات طرفية لا يوفّرها المتجر الرسومي."
     selected: false
     packages:
       - tmux
@@ -244,7 +264,9 @@ groups:
       - taskwarrior
 
   - name: "Applications from Flathub"
+    name[ar]: "تطبيقات من Flathub"
     description: "Sandboxed applications installed from Flathub."
+    description[ar]: "تطبيقات معزولة تُثبَّت من Flathub."
     selected: false
     packages:
       - flatpak:com.usebottles.bottles

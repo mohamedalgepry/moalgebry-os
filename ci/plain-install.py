@@ -1251,12 +1251,31 @@ try:
         # a key sent into a page that is still drawing is a key sent to nothing.
         settle(frame_to, out / f"step-{page}-settle.png", 30)
         before = shot(f"step-{page}-before.png")
+        # Which step is lit before the press. The page body changes while a spinner
+        # turns, so a change in the body is not proof that the page moved: the UEFI
+        # job of 26 December read an 11% change as an advance while the installer was
+        # still on the partition page, then pressed Install four times into it.
+        before_row = pngcheck.step_highlight(str(before))
 
         def moved(seconds):
             deadline = time.monotonic() + seconds
             while time.monotonic() < deadline:
                 time.sleep(8)
                 after = shot(f"step-{page}-after.png")
+                row = pngcheck.step_highlight(str(after))
+                if before_row is not None and row is not None:
+                    if abs(row - before_row) >= 0.015:
+                        print(f"page {page}: advanced (the lit step moved from row "
+                              f"{before_row:.3f} to {row:.3f})")
+                        return True
+                    # The step list is still on the same row, so the page has not
+                    # moved whatever the body did.
+                    continue
+                if before_row is not None and row is None:
+                    print(f"page {page}: advanced (the step list is gone: the progress page)")
+                    return True
+                # No step list to read on either frame, so the old measure is all
+                # there is.
                 change = pngcheck.changed_fraction(str(before), str(after))
                 if change >= 0.02:
                     print(f"page {page}: advanced ({change:.3f} of the frame changed)")

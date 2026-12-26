@@ -586,3 +586,65 @@ def lit_tab(path, band=(0.024, 0.036), brightness=40, gap=8, min_width=30):
         return None
     widest = max(runs, key=len)
     return (widest[0] + widest[-1]) / 2 / width
+
+
+
+def step_highlight(path, band=190):
+    """Where the installer's step list has its lit row, as a fraction of the frame.
+
+    The installer draws its steps in a dark panel on one side of the window, and the
+    step it is on is the row whose background is lighter than the rest. Reading that
+    row is how a run can say which page is on the screen: the page body changes while
+    a spinner turns or a list repaints, and the run of 26 December read an 11% change
+    of the whole frame as "the page advanced" while the installer was still on the
+    partition page.
+
+    The window is centred, so its right edge is the frame's width minus its left
+    edge, and the step list sits inside the last few hundred pixels of it.
+
+    Returns None when there is no lit row, which is what the progress page looks
+    like: no step list at all.
+    """
+    import statistics
+
+    dims = size(path)
+    if not dims:
+        return None
+    width, height = dims
+    edges = window_edges(path)
+    if not edges:
+        return None
+    left = edges[0]
+    right = width - left
+    if right - left < 400:
+        return None
+    first, last = right - band, right - 5
+    if first <= left:
+        return None
+    medians = {}
+    for y, line, channels in rows(path):
+        values = []
+        for x in range(first, last, 3):
+            i = x * channels
+            values.append((line[i] + line[i + 1] + line[i + 2]) / 3.0)
+        if values:
+            medians[y] = statistics.median(values)
+    inside = [y for y in medians if height * 0.25 <= y <= height * 0.72]
+    if len(inside) < 40:
+        return None
+    background = statistics.median([medians[y] for y in inside])
+    lit = sorted(y for y in inside if medians[y] >= background + 3)
+    if not lit:
+        return None
+    runs = []
+    start = previous = lit[0]
+    for y in lit[1:]:
+        if y > previous + 3:
+            runs.append((start, previous))
+            start = y
+        previous = y
+    runs.append((start, previous))
+    start, end = max(runs, key=lambda run: run[1] - run[0])
+    if end - start < 8:
+        return None
+    return ((start + end) / 2.0) / float(height)
