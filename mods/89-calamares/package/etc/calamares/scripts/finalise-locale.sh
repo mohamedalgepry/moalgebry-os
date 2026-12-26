@@ -23,10 +23,29 @@ for candidate in /tmp/calamares-root-*; do
     fi
 done
 if [ -z "$target" ]; then
-    echo "no target root under /tmp/calamares-root-*; nothing written"
-    exit 0
+    # This job runs inside the target root: shellprocess_finalise.conf has
+    # dontChroot: false, because its other two commands need the target's own dpkg and
+    # systemctl. Inside it the mount point Calamares uses in the live system does not
+    # exist, so the glob above finds nothing and the whole install of 26 December
+    # printed "no target root" while the next job, which is dontChroot: true, found
+    # /tmp/calamares-root-ued79621 a second later. The target is / here.
+    #
+    # The live system is told apart by its own markers: a glob that finds nothing there
+    # still writes nothing, which is the bug that changed the live session and left the
+    # installed machine alone.
+    # The live system's own root is the squashfs overlay - its boot report says
+    # "root: LiveOS_rootfs overlay" - and the target's root is a real filesystem on the
+    # disk, so the type of / says which one this shell is in. /run/live and /rofs are
+    # the other live markers, kept in case the image ever changes its boot path.
+    root_fs="$(stat -f -c %T / 2>/dev/null || echo unknown)"
+    if [ "$root_fs" = "overlay" ] || [ -d /run/live ] || [ -d /rofs ]; then
+        echo "no target root under /tmp/calamares-root-* and / is ${root_fs}; nothing written"
+        exit 0
+    fi
+    echo "running inside the target root, whose / is ${root_fs}; writing to /"
+else
+    echo "target root: $target"
 fi
-echo "target root: $target"
 
 locale_file="$target/etc/default/locale"
 lang="$(sed -n 's/^LANG=//p' "$locale_file" 2>/dev/null | head -1)"
