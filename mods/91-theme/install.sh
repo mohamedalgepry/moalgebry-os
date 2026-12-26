@@ -874,6 +874,41 @@ while [ "$tries" -lt 180 ]; do
             echo "portal journal:"
             timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'portal' | tail -40 | sed 's/^/  /'
             echo "=== end ci-portal ==="
+            # The deadlock, timed and then broken on purpose. The two samples say
+            # whether the portal comes up late on its own or stays stuck for good; the
+            # restart then says whether the ordering at login is the cause. Every sample
+            # ends with a real client, because a service that reports "active" is not a
+            # portal that answers, and the shell's own name is what the welcome window's
+            # call waits on. Nothing here changes a shipped setting: the probe exists
+            # only in a CI run that asks for it.
+            if grep -qs '^MOALGEBRY_CI_PORTAL_PROBE=1$' /root/moalgebry-ci.env; then
+                echo "=== ci-portal-probe ==="
+                as_user() {
+                    runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid \
+                        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" "$@"
+                }
+                portal_probe() {
+                    echo "--- portal probe: $1"
+                    echo "  frontend: $(as_user timeout 20 systemctl --user is-active xdg-desktop-portal.service 2>&1)"
+                    echo "  backend: $(as_user timeout 20 systemctl --user is-active xdg-desktop-portal-gnome.service 2>&1)"
+                    echo "  portal names on the bus: $(as_user timeout 20 busctl --user list 2>&1 | grep -ci portal)"
+                    echo "  shortcuts name owned: $(as_user timeout 20 busctl --user list 2>&1 | grep -ci 'GlobalShortcuts')"
+                    t0=$EPOCHREALTIME
+                    settings_out=$(as_user timeout 45 gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.DBus.Properties.Get org.freedesktop.portal.Settings version 2>&1 | tr '\n' ' ')
+                    t1=$EPOCHREALTIME
+                    echo "  settings call: ${settings_out} ($(awk -v a="$t0" -v b="$t1" 'BEGIN{printf "%.2f s", b-a}'))"
+                    echo "  shell name introspection: $(as_user timeout 30 gdbus introspect --session --dest org.gnome.Settings.GlobalShortcutsProvider --object-path /org/gnome/Settings/GlobalShortcutsProvider 2>&1 | head -2 | tr '\n' ' ')"
+                    echo "  gnome-extensions list --enabled: $(as_user timeout 30 gnome-extensions list --enabled 2>&1 | tr '\n' ' ')"
+                }
+                sleep 60
+                portal_probe 'T+1min'
+                sleep 240
+                portal_probe 'T+5min'
+                echo "restarting the portal frontend: $(as_user timeout 60 systemctl --user restart xdg-desktop-portal.service 2>&1)"
+                sleep 15
+                portal_probe 'after restart'
+                echo "=== end ci-portal-probe ==="
+            fi
             # What the shell did with our extensions, and what it said while doing
             # it. A run on the live image pressed Super and got GNOME's overview
             # instead of our Start menu, on an image whose packages were identical

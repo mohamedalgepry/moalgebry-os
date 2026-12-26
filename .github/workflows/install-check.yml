@@ -58,6 +58,14 @@ on:
         type: choice
         options: ["", "1"]
         default: ""
+      # The portal deadlock, timed and then broken on purpose: the state is sampled a
+      # minute and five minutes after login, then the portal is restarted and a real
+      # client asks again. Control run only, never a shipped image.
+      portal_probe:
+        description: Control run - time the portal deadlock, then restart it
+        type: choice
+        options: ["", "1"]
+        default: ""
 permissions: {contents: read}
 jobs:
   install:
@@ -90,6 +98,7 @@ jobs:
       MOALGEBRY_CI_SKIP_EXTENSIONS: ${{ inputs.skip_extensions || '0' }}
       MOALGEBRY_CI_STOCK_ARCMENU: ${{ inputs.stock_arcmenu || '0' }}
       MOALGEBRY_CI_NO_ARCMENU_HOTKEY: ${{ inputs.no_arcmenu_hotkey || '0' }}
+      MOALGEBRY_CI_PORTAL_PROBE: ${{ inputs.portal_probe || '0' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
