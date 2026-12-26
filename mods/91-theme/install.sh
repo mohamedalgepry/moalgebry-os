@@ -824,8 +824,28 @@ while [ "$tries" -lt 180 ]; do
                     echo "    $tid $(awk '/^Name:/{n=$2} /^State:/{s=$2} END{print n, s}' /proc/$pid/task/$tid/status 2>/dev/null) wchan=$(cat /proc/$pid/task/$tid/wchan 2>/dev/null)"
                 done
             done
+            # What the process was doing while the frame showed no window. The stacks
+            # come from faulthandler inside the program, which a CI build turns on
+            # through the autostart entry; a shipped image has no such handler. Two
+            # reads of the CPU ticks, two seconds apart, say whether the main thread is
+            # spinning or waiting, which a single state sample cannot.
+            for pid in $(pgrep -f 'moalgebry-welcome' 2>/dev/null); do
+                echo "--- stacks $pid ---"
+                ticks0=$(awk '{print $14+$15}' /proc/$pid/stat 2>/dev/null)
+                if kill -USR1 "$pid" 2>/dev/null; then
+                    echo "  sent SIGUSR1"
+                else
+                    echo "  SIGUSR1 was refused"
+                fi
+                sleep 2
+                ticks1=$(awk '{print $14+$15}' /proc/$pid/stat 2>/dev/null)
+                echo "  cpu ticks over 2s: ${ticks0:-?} -> ${ticks1:-?}"
+                kill -USR1 "$pid" 2>/dev/null
+                sleep 1
+                echo "  main thread state: $(awk '/^State:/{print $2}' /proc/$pid/status 2>/dev/null)"
+            done
             echo "welcome app journal:"
-            timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'moalgebry-welcome|Traceback|Gtk-WARNING|Gtk-CRITICAL|^.*python3' | tail -30 | sed 's/^/  /'
+            timeout 20 journalctl -b --no-pager 2>/dev/null | grep -iE 'moalgebry-welcome|Traceback|Gtk-WARNING|Gtk-CRITICAL|^.*python3' | tail -120 | sed 's/^/  /'
             echo "=== end ci-welcome ==="
             # The desktop portal is what the session's own programs ask for settings,
             # the camera, the microphone and file access. On the installed system of

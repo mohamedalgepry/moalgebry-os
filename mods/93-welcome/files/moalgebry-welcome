@@ -1032,6 +1032,15 @@ def retry_after_failed_init(error):
 
 
 def main():
+    if os.environ.get("MOALGEBRY_WELCOME_DUMP") == "1":
+        # A CI build sets this in the autostart entry. SIGUSR1 then prints every
+        # thread's Python stack to stderr, so a run that photographs a session with no
+        # window can say what the process was doing instead of guessing at it. A
+        # shipped image has no such variable and keeps the default SIGUSR1 behaviour.
+        import faulthandler
+        import signal
+
+        faulthandler.register(signal.SIGUSR1, all_threads=True)
     if "--autostart" in sys.argv:
         if os.path.exists(DONE_FLAG):
             return 0

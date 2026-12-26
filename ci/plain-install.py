@@ -1869,7 +1869,16 @@ try:
     # not tell a missing window from a window nobody photographed.
     early = out / "installed-early.png"
     early_saved = False
+    # A frame taken late in the wait came back as "Display output is not active":
+    # the session blanked its own screen after five idle minutes, so the last frame
+    # said nothing about whether a window had been there. A bare Shift every minute
+    # resets the idle timer and types nothing.
+    last_awake = 0.0
     while logged_in and time.monotonic() < welcome_deadline:
+        if not welcome_seen and time.monotonic() - last_awake >= 60:
+            last_awake = time.monotonic()
+            send({"execute": "send-key", "arguments": {"keys": [
+                {"type": "qcode", "data": "shift"}]}})
         frame_to(installed)
         # The first frame after the session marker is still the login screen: the
         # marker comes from the guest as soon as the session exists, and the greeter

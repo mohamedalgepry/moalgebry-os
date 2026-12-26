@@ -61,11 +61,18 @@ EOF
 # The application itself exits at once when the first run is already done, so the
 # autostart entry is harmless after the first login and the menu entry always
 # works.
-cat > /etc/xdg/autostart/moalgebry-welcome.desktop <<'EOF'
+# A CI run can then ask the running program for its Python stacks when the first
+# login shows no window. The variable is set only in a CI build; a shipped image
+# gets the plain command and no such handler in the program.
+welcome_exec="/usr/local/bin/moalgebry-welcome --autostart"
+if [ "${MOALGEBRY_CI_INSTALL:-0}" = 1 ]; then
+    welcome_exec="/usr/bin/env MOALGEBRY_WELCOME_DUMP=1 ${welcome_exec}"
+fi
+cat > /etc/xdg/autostart/moalgebry-welcome.desktop <<EOF
 [Desktop Entry]
 Type=Application
 Name=Moalgebry welcome
-Exec=/usr/local/bin/moalgebry-welcome --autostart
+Exec=${welcome_exec}
 X-GNOME-Autostart-enabled=true
 NoDisplay=true
 EOF
