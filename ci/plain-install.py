@@ -1875,7 +1875,12 @@ try:
     # resets the idle timer and types nothing.
     last_awake = 0.0
     while logged_in and time.monotonic() < welcome_deadline:
-        if not welcome_seen and time.monotonic() - last_awake >= 60:
+        # Until the desktop is confirmed, not just until the window is seen: the run of
+        # 26 December saw the window, closed it, and then waited out the rest of its
+        # fifteen minutes in front of a screen that had blanked, so the desktop frame
+        # came back as "Display output is not active" and the run failed on a desktop it
+        # had already proven.
+        if not booted and time.monotonic() - last_awake >= 60:
             last_awake = time.monotonic()
             send({"execute": "send-key", "arguments": {"keys": [
                 {"type": "qcode", "data": "shift"}]}})
