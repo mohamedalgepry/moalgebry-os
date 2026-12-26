@@ -35,6 +35,19 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
+def dump_note(step):
+    """Say when a step was reached, for a CI run that has to time the first login.
+
+    A run photographs a desktop with no window and cannot say whether the program was
+    slow to start, slow to reach its activate signal, or slow to draw. Off unless a CI
+    build sets MOALGEBRY_WELCOME_DUMP, which a shipped image never does.
+    """
+    if os.environ.get("MOALGEBRY_WELCOME_DUMP") == "1":
+        print(f"welcome: {step} at {time.monotonic():.1f}s", flush=True)
+
+
+dump_note("imports")
+
 APP_ID = "org.moalgebry.Welcome"
 HELPER = "/usr/libexec/moalgebry-welcome-helper"
 # The icon theme name, not a file: hicolor carries the solid emblem at every
@@ -508,8 +521,7 @@ class Welcome(Adw.Application):
         self.window = None
 
     def do_activate(self):
-        if os.environ.get("MOALGEBRY_WELCOME_DUMP") == "1":
-            print(f"welcome: activate at {time.monotonic():.1f}s", flush=True)
+        dump_note("activate")
         if not self.window:
             # Once, before the window is built: the portal is what the window's style
             # manager asks while it is being built, and asking it here means the build
@@ -517,8 +529,10 @@ class Welcome(Adw.Application):
             # the window itself and is never retried, so there is no path that leaves
             # a live process with no window.
             wait_for_portal_settings()
+            dump_note("portal wait done")
             try:
                 self.window = WelcomeWindow(application=self)
+                dump_note("window built")
             except RuntimeError as error:
                 # A signal handler's exception never reaches the try around run():
                 # PyGObject hands it to the exception hook, the window is never built,
@@ -530,6 +544,7 @@ class Welcome(Adw.Application):
                     return
                 raise
         self.window.present()
+        dump_note("window presented")
 
 
 class WelcomeWindow(Adw.ApplicationWindow):
@@ -1093,10 +1108,7 @@ def main():
         import signal
 
         faulthandler.register(signal.SIGUSR1, all_threads=True)
-        # The gap between the two says how long the application took to reach its
-        # activate signal, which is where the run of 26 December waited ninety seconds
-        # and where another run never arrived at all.
-        print(f"welcome: main at {time.monotonic():.1f}s", flush=True)
+        dump_note("main")
     if "--autostart" in sys.argv:
         if os.path.exists(DONE_FLAG):
             return 0
