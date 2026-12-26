@@ -16,6 +16,19 @@ import sys
 import threading
 import time
 
+# libadwaita asks the desktop portal for the colour scheme before the window is built,
+# and on a session whose portal is not answering that call blocks the first draw: the
+# process stayed alive with five threads and no window for fifteen minutes on
+# 25 December. With this set, libadwaita reads org.gnome.desktop.interface directly,
+# which is the same setting apply_scheme() reads, so a portal that is slow or broken
+# cannot keep the first-run window off the screen.
+#
+# It is set here, above the imports, and not in main(): the run of 26 December still
+# called the portal with the variable set in main(), because libadwaita reads it when
+# the library is loaded, which is the import below. This is a workaround for a broken
+# portal, not a fix: it goes when the portal is fixed.
+os.environ.setdefault("ADW_DISABLE_PORTAL", "1")
+
 import gi
 
 gi.require_version("Gtk", "4.0")
@@ -1019,14 +1032,6 @@ def retry_after_failed_init(error):
 
 
 def main():
-    # libadwaita asks the desktop portal for the colour scheme before the window is
-    # built. On a session whose portal is not answering - and on 25 December the
-    # installed system's portal never finished starting - that call blocks the first
-    # draw: the process stayed alive with five threads and no window for fifteen
-    # minutes. With this set, libadwaita reads org.gnome.desktop.interface directly,
-    # which is the same setting apply_scheme() reads, so a portal that is slow or
-    # broken cannot keep the first-run window off the screen.
-    os.environ.setdefault("ADW_DISABLE_PORTAL", "1")
     if "--autostart" in sys.argv:
         if os.path.exists(DONE_FLAG):
             return 0
