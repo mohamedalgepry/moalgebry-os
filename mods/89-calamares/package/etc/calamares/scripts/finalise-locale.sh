@@ -7,11 +7,28 @@
 # install of 26 December died at job 29 of 37 with "The commands use variables that are
 # not defined: lang,lang,...,user_name,accounts,...".
 #
-# Runs in the target root, after the locale and users modules have written their
-# settings.
+# A shellprocess command runs in the live system, not inside the target root: the
+# target is the /tmp/calamares-root-* directory, which is how bootcheck.sh and
+# efifallback.sh find it. The first version of this script used bare /etc paths and
+# changed the live system instead - the installed machine came out with the English
+# dates and no account record, while the log said it had written both, for the account
+# named "live".
 set -u
 
-locale_file=/etc/default/locale
+target=""
+for candidate in /tmp/calamares-root-*; do
+    if [ -d "$candidate" ]; then
+        target="$candidate"
+        break
+    fi
+done
+if [ -z "$target" ]; then
+    echo "no target root under /tmp/calamares-root-*; nothing written"
+    exit 0
+fi
+echo "target root: $target"
+
+locale_file="$target/etc/default/locale"
 lang="$(sed -n 's/^LANG=//p' "$locale_file" 2>/dev/null | head -1)"
 
 if [ -z "$lang" ]; then
@@ -35,14 +52,14 @@ echo "dates follow the session language: LC_TIME=${lang}"
 # language change made from Settings is lost at the next login, because AccountsService
 # has nowhere to keep it: the installed system of 26 December had no
 # /var/lib/AccountsService/users/moalgebry at all.
-user_name="$(awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ {print $1; exit}' /etc/passwd)"
+user_name="$(awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ {print $1; exit}' "$target/etc/passwd")"
 if [ -z "$user_name" ]; then
     echo "no account found; the AccountsService record is left alone"
     exit 0
 fi
 
-install -d -m 0700 /var/lib/AccountsService/users || exit 1
-accounts="/var/lib/AccountsService/users/${user_name}"
+install -d -m 0700 "$target/var/lib/AccountsService/users" || exit 1
+accounts="$target/var/lib/AccountsService/users/${user_name}"
 if [ ! -f "$accounts" ]; then
     printf '[User]\nLanguage=%s\nXSession=ubuntu\nSystemAccount=false\n' "$lang" > "$accounts"
 else
