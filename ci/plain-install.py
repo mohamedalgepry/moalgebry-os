@@ -131,15 +131,24 @@ else:
 cmd = common + ["-cdrom", str(iso), "-boot", "d", "-no-reboot",
                 "-qmp", f"unix:{qmp},server=on,wait=off"]
 def type_text(sender, text):
-    """Type lower-case text and spaces into the focused field."""
+    """Type lower-case text, digits, spaces, dots and dashes into the focused field.
+
+    Digits and dots are here because a gsettings command is a schema name with dots in
+    it, and typing org.gnome.desktop.interface without them types a command that does
+    not exist.
+    """
     keys = []
     for char in text:
         if char == " ":
             keys.append({"type": "qcode", "data": "spc"})
         elif char.isalpha():
             keys.append({"type": "qcode", "data": char.lower()})
+        elif char.isdigit():
+            keys.append({"type": "qcode", "data": char})
         elif char == "-":
             keys.append({"type": "qcode", "data": "minus"})
+        elif char == ".":
+            keys.append({"type": "qcode", "data": "dot"})
     for key in keys:
         sender({"execute": "send-key", "arguments": {"keys": [key]}})
         time.sleep(0.05)
@@ -258,44 +267,23 @@ try:
 
         The live image carries the same theme packages as the installed system, so the
         looks a person meets on a first boot can be photographed in minutes instead of
-        after an hour of installing. Every frame is driven through the machine's own
-        console, in the live session's own environment, so what the frame shows is the
-        session and not a mock-up of it.
+        after an hour of installing.
+
+        Driven through GNOME's own Run-a-command dialog, which is Alt+F2 in the session:
+        the console route needed a login on ttyS0 and the console never answered on the
+        run of 26 December, and a command typed into the session runs with the session's
+        own environment, which is what the frames are about.
         """
-        sock = console_connect(serial_socket) if serial_socket else None
-        if sock is None:
-            print(f"theme live: no console socket at {serial_socket!r}; nothing can be driven")
-            return False
-        if not console_wait(serial_text, "login:", 120):
-            print("theme live: the console never showed a login prompt")
-        console_write(sock, "live\n")
-        time.sleep(6)
-        console_write(sock, "\n")
-        time.sleep(10)
-        console_write(sock, "export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0\n")
-        time.sleep(2)
-        console_write(sock, "echo THEME-CONSOLE-READY\n")
-        if not console_wait(serial_text, "THEME-CONSOLE-READY", 90):
-            print("theme live: the console did not answer")
-            return False
+        def run(command, settle=6):
+            press(sender, ["alt", "f2"], 2)
+            type_text(sender, command)
+            time.sleep(0.5)
+            press(sender, ["ret"], settle)
+            print(f"theme live: ran {command}", flush=True)
 
-        def run(line, settle=4):
-            console_write(sock, line + "\n")
-            time.sleep(settle)
-
-        # Whether each program is a libadwaita one decides what its frame proves, so it
-        # is printed rather than assumed: Files is libadwaita, and our own settings
-        # program may or may not be.
-        for program in ("nautilus", "moalgebry-settings"):
-            run(f"echo ADW-{program}-$(command -v {program} >/dev/null 2>&1 "
-                f"&& ldd $(command -v {program}) 2>/dev/null | grep -c libadwaita "
-                f"|| echo missing)", 5)
-        run("echo THEME-BUILDS-DONE", 2)
-        console_wait(serial_text, "THEME-BUILDS-DONE", 30)
-
-        def shot(name, setup, opener, settle=14):
+        def shot(name, setup, opener, settle=16):
             for line in setup:
-                run(line, 2)
+                run(line, 3)
             if opener:
                 run(opener, settle)
             else:
@@ -303,37 +291,44 @@ try:
             frame_to(out_dir / name)
             print(f"theme live: {name}", flush=True)
 
-        files = "nautilus -q; sleep 2; nautilus &"
-        glass = ["gsettings set org.gnome.desktop.interface gtk-theme 'Moalgebry-Glass'",
-                 "gbry-gtk4-look glass dark",
-                 "gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'"]
-        solid = ["gsettings set org.gnome.desktop.interface gtk-theme 'Moalgebry'",
-                 "gbry-gtk4-look solid dark",
-                 "gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'"]
+        files = "nautilus -q"
+        glass_dark = ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry-Glass",
+                      "gbry-gtk4-look glass dark",
+                      "gsettings set org.gnome.desktop.interface color-scheme prefer-dark"]
+        solid_dark = ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry",
+                      "gbry-gtk4-look solid dark",
+                      "gsettings set org.gnome.desktop.interface color-scheme prefer-dark"]
 
-        shot("theme-01-glass-dark-files.png", glass, files)
-        shot("theme-02-glass-dark-our-settings.png", [], "moalgebry-settings &")
+        # The dialog first, so a failure is visible as a frame rather than as a run that
+        # quietly photographed the same desktop ten times.
+        press(sender, ["alt", "f2"], 3)
+        frame_to(out_dir / "theme-00-run-dialog.png")
+        press(sender, ["esc"], 2)
+        print("theme live: theme-00-run-dialog.png", flush=True)
+
+        run(files, 4)
+        shot("theme-01-glass-dark-files.png", glass_dark, "nautilus")
+        shot("theme-02-glass-dark-our-settings.png", [], "moalgebry-settings")
         run("pkill -f moalgebry-settings", 3)
-        shot("theme-03-solid-dark-files.png", solid, files)
+        shot("theme-03-solid-dark-files.png", solid_dark, "nautilus -q")
         shot("theme-04-glass-light-files.png",
-             ["gsettings set org.gnome.desktop.interface gtk-theme 'Moalgebry-Glass'",
+             ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry-Glass",
               "gbry-gtk4-look glass light",
-              "gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'"], files)
+              "gsettings set org.gnome.desktop.interface color-scheme prefer-light"], "nautilus")
         shot("theme-05-solid-light-files.png",
-             ["gsettings set org.gnome.desktop.interface gtk-theme 'Moalgebry'",
-              "gbry-gtk4-look solid light"], files)
+             ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry",
+              "gbry-gtk4-look solid light"], "nautilus -q")
 
-        # One frame per icon set, with the same window open, so the sets can be
-        # compared against each other and not against a description.
+        # One frame per icon set, with the same window open, so the sets can be compared
+        # against each other and not against a description.
         for number, icon_set in enumerate(
                 ("Moalgebry-Clear", "Moalgebry-Fluent", "Moalgebry-Win11",
                  "Moalgebry-Win10", "Moalgebry-Mac"), start=6):
             shot(f"theme-{number:02d}-icons-{icon_set.split('-')[-1].lower()}.png",
-                 [f"gsettings set org.gnome.desktop.interface icon-theme '{icon_set}'",
-                  "gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'",
-                  "gsettings set org.gnome.desktop.interface gtk-theme 'Moalgebry-Glass'",
-                  "gbry-gtk4-look glass dark"], files)
-        run("echo THEME-FRAMES-DONE", 2)
+                 [f"gsettings set org.gnome.desktop.interface icon-theme {icon_set}",
+                  "gsettings set org.gnome.desktop.interface color-scheme prefer-dark",
+                  "gsettings set org.gnome.desktop.interface gtk-theme Moalgebry-Glass",
+                  "gbry-gtk4-look glass dark"], "nautilus")
         return True
 
     def type_path(sender, text):

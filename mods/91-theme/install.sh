@@ -800,6 +800,10 @@ while [ "$tries" -lt 180 ]; do
             echo "done flag: $(ls -l "/home/$name/.config/moalgebry/welcome-done" 2>&1)"
             echo "live marker in cmdline: $(tr ' ' '\n' < /proc/cmdline | grep -c '^rd.moalgebry.live=1$')"
             echo "gtk modules: $(runuser -u "$name" -- python3 -c 'import gi; gi.require_version("Gtk","4.0"); gi.require_version("Adw","1"); from gi.repository import Gtk, Adw; print("gtk4+adw ok")' 2>&1 | tail -3 | tr '\n' ' ')"
+            # Whether each program a frame is about is a libadwaita one: it decides what
+            # that frame proves about GTK4 themes.
+            echo "settings links libadwaita: $(ldd "$(command -v moalgebry-settings 2>/dev/null)" 2>/dev/null | grep -c libadwaita)"
+            echo "files links libadwaita: $(ldd "$(command -v nautilus 2>/dev/null)" 2>/dev/null | grep -c libadwaita)"
             # How long a bare GTK and libadwaita import takes in this session, with
             # nothing of ours in the way. The first-run window's own imports took 42
             # seconds on 26 December, and these are the numbers that say whether that is
