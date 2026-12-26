@@ -1,0 +1,59 @@
+#!/bin/sh
+# The dates follow the session's language, and the account keeps its language.
+#
+# A script rather than inline command text: Calamares substitutes variables in a
+# shellprocess command and refuses to run one that names a variable it does not know.
+# The first attempt at this was written inline, used $lang and $user_name, and the
+# install of 26 December died at job 29 of 37 with "The commands use variables that are
+# not defined: lang,lang,...,user_name,accounts,...".
+#
+# Runs in the target root, after the locale and users modules have written their
+# settings.
+set -u
+
+locale_file=/etc/default/locale
+lang="$(sed -n 's/^LANG=//p' "$locale_file" 2>/dev/null | head -1)"
+
+if [ -z "$lang" ]; then
+    echo "no LANG in $locale_file; the dates keep the installer's choice"
+    exit 0
+fi
+
+# The installer leaves LC_TIME in English for an Arabic session - /etc/default/locale
+# comes out as LANG=ar_EG.UTF-8 beside LC_TIME=en_US.UTF-8 - and the panel clock then
+# reads "Sat Dec 26" on an Arabic desktop while every window is Arabic. Only LC_TIME is
+# changed: the number, money and address formats stay as the installer set them, so an
+# amount is never shown in digits a person does not read.
+if grep -q '^LC_TIME=' "$locale_file"; then
+    sed -i "s|^LC_TIME=.*|LC_TIME=${lang}|" "$locale_file"
+else
+    printf 'LC_TIME=%s\n' "$lang" >> "$locale_file"
+fi
+echo "dates follow the session language: LC_TIME=${lang}"
+
+# The account's own language, which the greeter asks for first. Without this file every
+# language change made from Settings is lost at the next login, because AccountsService
+# has nowhere to keep it: the installed system of 26 December had no
+# /var/lib/AccountsService/users/moalgebry at all.
+user_name="$(awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ {print $1; exit}' /etc/passwd)"
+if [ -z "$user_name" ]; then
+    echo "no account found; the AccountsService record is left alone"
+    exit 0
+fi
+
+install -d -m 0700 /var/lib/AccountsService/users || exit 1
+accounts="/var/lib/AccountsService/users/${user_name}"
+if [ ! -f "$accounts" ]; then
+    printf '[User]\nLanguage=%s\nXSession=ubuntu\nSystemAccount=false\n' "$lang" > "$accounts"
+else
+    # Anything the file already holds is kept: a language is set here, nothing else is
+    # removed.
+    grep -q '^\[User\]' "$accounts" || sed -i '1i [User]' "$accounts"
+    if grep -q '^Language=' "$accounts"; then
+        sed -i "s|^Language=.*|Language=${lang}|" "$accounts"
+    else
+        sed -i "/^\[User\]/a Language=${lang}" "$accounts"
+    fi
+fi
+chmod 0600 "$accounts"
+echo "account language recorded for ${user_name}: ${lang}"
