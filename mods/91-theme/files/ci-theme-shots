@@ -123,6 +123,21 @@ apply_look() {
         say "theme-fail: finish $finish [$applied]"
     fi
     say "applied: $finish [$applied]"
+    # Diagnostic only, and it answers one question: the program's write is now in the
+    # session's database - gsettings reads it back - but the bar does not move. Either
+    # the running shell never hears about the change, or the extension ignores it. This
+    # writes the same key a second time through gsettings, which goes to the dconf
+    # service and therefore broadcasts, so the frame says which of the two it is.
+    panel_schema=/usr/share/gnome-shell/extensions/dash-to-panel@jderose9.github.com/schemas
+    if [ "$finish" = glass-dark ] || [ "$finish" = glass-light ]; then
+        want=true
+    else
+        want=false
+    fi
+    said=$(as_live env GSETTINGS_SCHEMA_DIR="$panel_schema" gsettings set \
+        org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity "$want" 2>&1)
+    sleep 3
+    say "panel echo: $want [$said] read=[$(as_live env GSETTINGS_SCHEMA_DIR="$panel_schema" gsettings get org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity 2>&1 | tr '\n' ' ')]"
 }
 
 # The three frames a person judges: the bar itself under glass, Files under glass,
