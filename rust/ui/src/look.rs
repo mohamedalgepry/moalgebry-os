@@ -252,10 +252,20 @@ fn settings(schema: &str) -> Result<gio::Settings, String> {
 /// once - the command line here - would otherwise drop them, and every reader outside
 /// that process would still see the old value: which is exactly what the theme run
 /// caught, the program reporting the bar glass while the bar on screen never moved.
-pub fn flush(schemas: &[&str]) {
-    for schema in schemas {
-        if let Ok(settings) = settings(schema) {
-            settings.sync();
+pub fn flush(_schemas: &[&str]) {
+    // The queued write is dispatched by a source on the default main context, so the
+    // context is run until nothing is left to do. Twice, with a pause between: the
+    // backend takes the value on the first pass and the file is written behind it.
+    let context = gtk::glib::MainContext::default();
+    for round in 0..2 {
+        for _ in 0..500 {
+            if !context.pending() {
+                break;
+            }
+            context.iteration(false);
+        }
+        if round == 0 {
+            std::thread::sleep(std::time::Duration::from_millis(150));
         }
     }
 }
