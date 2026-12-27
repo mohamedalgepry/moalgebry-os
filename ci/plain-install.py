@@ -286,6 +286,8 @@ try:
             enumerate(("clear", "fluent", "win11", "win10", "mac", "flat"), start=8)]
         wait_seconds = int(os.environ.get("THEME_WAIT_SECONDS", "1800"))
         deadline = time.monotonic() + wait_seconds
+        started = time.monotonic()
+        last_tick = started
         lines_seen = 0
         frames = []
         failed = []
@@ -318,6 +320,14 @@ try:
                 elif line.startswith("theme-done:") or line == "=== end ci-theme ===":
                     finished = True
             if not finished:
+                # A frame every half minute, marker or no marker: run 52076518606
+                # announced eight frames before this side was listening, and with
+                # nothing on the disk there was no way to see what the screen had
+                # been. These are not evidence; they are what a late run is read
+                # against.
+                if time.monotonic() - last_tick >= 30:
+                    last_tick = time.monotonic()
+                    frame_to(out_dir / f"theme-tick-{int(time.monotonic() - started)}.png")
                 time.sleep(3)
         if fell_behind:
             print("theme live: fell behind the session; these frames were taken after "

@@ -40,6 +40,7 @@ say "report port: $([ -c "$report" ] && echo present || echo missing) ttyS0: $([
 
 account=live
 uid=$(id -u "$account" 2>/dev/null || echo 1000)
+say "account: $account uid=$uid home=$(getent passwd "$account" 2>/dev/null | cut -d: -f6) bus=$([ -S /run/user/"$uid"/bus ] && echo socket || echo missing) sessions=$(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $3}' | tr '\n' ' ')"
 wayland_socket=$(ls /run/user/"$uid"/wayland-* 2>/dev/null | head -1)
 as_live() {
     sudo -u "$account" env \
@@ -52,6 +53,9 @@ read_back() {
     as_live gsettings get "$1" 2>/dev/null | tr -d "'"
 }
 
+say "probe theme: [$(as_live gsettings get org.gnome.desktop.interface gtk-theme 2>&1)]"
+say "probe shell: [$(as_live gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.freedesktop.DBus.Peer.Ping 2>&1)]"
+
 out=/tmp/theme-shots
 mkdir -p "$out"
 chmod 0777 "$out"
@@ -60,18 +64,19 @@ chmod 0777 "$out"
 as_live gsettings set org.gnome.desktop.session idle-delay 0 >/dev/null 2>&1 || true
 as_live gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type nothing >/dev/null 2>&1 || true
 
-# The panel fills its own icons a few seconds after login, and a frame taken before
-# that is a frame of a half-drawn bar. The welcome window opens at login too, and a
-# panel frame with a window on it is a frame of the window.
-#
-# Ninety seconds, not five: the harness has to be listening before the first frame is
-# announced. It takes its own frame when it reads an announcement, so an announcement
-# that arrives while it is still waiting for the desktop would be read late, and two
-# announcements read together would give two names to one screen.
-sleep 90
+# The welcome window opens at login and sits over the panel, and the harness waits for
+# a panel it can see before it starts listening: in run 52076518606 the window held the
+# panel back for five minutes and the harness entered its loop only at the ninth frame.
+# So the window goes first, and what follows is the harness's own listening time.
 say "welcome at login: $(pgrep -u "$account" -f moalgebry-welcome | tr '\n' ' ' || echo none)"
 pkill -u "$account" -f moalgebry-welcome >/dev/null 2>&1 || true
-sleep 4
+sleep 5
+
+# The panel fills its own icons a few seconds after login, and a frame taken before
+# that is a frame of a half-drawn bar. Sixty seconds here is also the harness's time to
+# notice the panel and start reading announcements; an announcement made before that is
+# read late, and two read together would give one screen two names.
+sleep 60
 
 shot() {
     name="$1"
