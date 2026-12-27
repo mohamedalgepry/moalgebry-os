@@ -89,7 +89,10 @@ jobs:
     env:
       # The installer in this image asks nothing: the test drives it end to end
       # and the image is thrown away with the runner.
-      MOALGEBRY_CI_INSTALL: "1"
+      # A theme run boots the live image and photographs it; it never installs. With the
+      # install flag on, the live session's own report starts Calamares at login and the
+      # installer's welcome window sat over frame three of every theme run so far.
+      MOALGEBRY_CI_INSTALL: ${{ inputs.theme_live == '1' && '0' || '1' }}
       MOALGEBRY_REPO_URL: https://raw.githubusercontent.com/mohamedalgepry/moalgebry-os/repo
       MOALGEBRY_CI_FIRMWARE: ${{ matrix.firmware }}
       # Empty means the image's own default. A language named here is the one the
