@@ -10,9 +10,9 @@ Description: ArcMenu, packaged for Moalgebry
  Shell 45 to 51; this image runs GNOME Shell 50. Upstream is GPL-2.0 and the
  licence is installed with the package.
 Filename: packages/gnome-shell-extension-arcmenu_74_all.deb
-Size: 433694
-MD5sum: 06a8d8602dafdc6e5d73313459cafd4a
-SHA256: fb1f5450ab703cef7fa88143f6ac14ee9d83c15a35423f07b71e2ab64c5360d8
+Size: 433740
+MD5sum: b92b2e89364ec059034a6e572cd68a93
+SHA256: 5a10c5db1cfe7d99f09fd4ba2d21bdabb28068a9990b9bb02bd96638c6bca33c
 
 Package: gnome-shell-extension-dashtopanel
 Version: 74
@@ -65,7 +65,7 @@ MD5sum: c8293d826fb3276ba7748ce3536457a5
 SHA256: 54dc5877c142691e862c1344a7e079dfbd7445cc95758a409ba19ebace3456a2
 
 Package: moalgebry-desktop-defaults
-Version: 1.0.9
+Version: 1.1.0
 Architecture: all
 Maintainer: Moalgebry OS <packages@moalgebry.os>
 Section: x11
@@ -73,10 +73,10 @@ Priority: optional
 Depends: dconf-cli, libglib2.0-bin
 Installed-Size: 44
 Description: Moalgebry desktop defaults: dark scheme, teal accent, theme and icon names, taskbar layout
-Filename: packages/moalgebry-desktop-defaults_1.0.9_all-eff7fdab.deb
-Size: 2672
-MD5sum: 4efceeca7d2ff3d3010552f784385b98
-SHA256: a991d62f506da03562b481f520344b0d0e8c2ceaa1623d75ee64ba1e09358249
+Filename: packages/moalgebry-desktop-defaults_1.1.0_all-1056cd69.deb
+Size: 2734
+MD5sum: 647d0e4897644ecbed0e5f9b59675c67
+SHA256: 97ff145cccccc0c17c2daed2d460fd66febbf8e63c399f3912ec826f6c1a4b35
 
 Package: moalgebry-face-unlock
 Version: 3.0.2
@@ -119,27 +119,27 @@ Description: Moalgebry boot menu theme
  navy, the mark on the left, the entries on the right and a cyan bar on the
  selected one. The menu stays hidden on a normal boot; this only decides what it
  looks like when it is shown.
-Installed-Size: 1492
+Installed-Size: 1716
 Filename: packages/moalgebry-grub-theme_1.0.0_all.deb
-Size: 253044
-MD5sum: a6c391d3fd4838c35438e3ab566725f5
-SHA256: 6c76b4558fecbea7c99b0dfe80a55918f0a676fa34b01480b269380c04870ffb
+Size: 319450
+MD5sum: dd04a9f1bae164b3643991be8b2afcf2
+SHA256: 6691982205de325d9caeccd0faf001ed7bc0a6bf941120cf7c9152963bec0d88
 
 Package: moalgebry-gtk-theme
-Version: 1.0.9
+Version: 1.1.0
 Architecture: all
 Maintainer: Moalgebry OS <packages@moalgebry.os>
 Section: x11
 Priority: optional
-Installed-Size: 48
-Description: Moalgebry GTK theme: cyan on graphite, dark and light, Inter and Cairo type
-Filename: packages/moalgebry-gtk-theme_1.0.9_all-6e7e2760.deb
-Size: 2172
-MD5sum: 40281ba7782de4ddccb00915d7fa88a9
-SHA256: 8d59ff8b51292b086ea20074f47407601161933a7e7cb11c681b98510e6ff772
+Installed-Size: 808
+Description: Moalgebry GTK themes: cyan on graphite, dark and light, plus the Glass variant with translucent surfaces, and the GTK4/libadwaita stylesheet
+Filename: packages/moalgebry-gtk-theme_1.1.0_all-b37e34d0.deb
+Size: 87008
+MD5sum: 82c05da4931c001d49ffd1415f97b7e0
+SHA256: 0d15a9ae2c915a72d79d1aefc30e864a7afb44c486ba9725ddd5fbca47b834c6
 
 Package: moalgebry-icons-clear
-Version: 1.0.5
+Version: 1.1.0
 Architecture: all
 Maintainer: Moalgebry OS <packages@moalgebry.os>
 Section: x11
@@ -147,10 +147,10 @@ Priority: optional
 Depends: moalgebry-icons-fluent
 Installed-Size: 1572
 Description: Moalgebry's own icon theme: transparent, coloured silhouettes, inheriting Moalgebry-Fluent
-Filename: packages/moalgebry-icons-clear_1.0.5_all-7ac060c1.deb
+Filename: packages/moalgebry-icons-clear_1.1.0_all-9910eb8f.deb
 Size: 35800
-MD5sum: 1fa2612ec666fab1bd9890f30b9dd02d
-SHA256: 3545f0bf5f94fc394c46172cc1adec9e701b611ced72392f78629ccad8284ce1
+MD5sum: dd87f8001d375f8f59635600c86efe05
+SHA256: 18cd3af73fa15bd863345abf80468b7f4f34096acec7dba361f320cf889b1a8d
 
 Package: moalgebry-icons-flat
 Version: 1.0.2
@@ -167,68 +167,59 @@ MD5sum: 7dc03a1bb764eabe85511f5259b867bb
 SHA256: 9f890e63f3cdd06c5165370242ff750fc57ddcdcad3a5760aa4ba70e0966233a
 
 Package: moalgebry-icons-fluent
-Version: 1.0.1
+Version: 1.1.0
 Architecture: all
 Maintainer: Moalgebry OS <packages@moalgebry.os>
 Section: x11
 Priority: optional
 Installed-Size: 86068
 Description: Fluent icon theme as shipped by AnduinOS (GPL-3.0)
-Filename: packages/moalgebry-icons-fluent_1.0.1_all-8ffb5f9b.deb
+Filename: packages/moalgebry-icons-fluent_1.1.0_all-0b9aed91.deb
 Size: 7837142
-MD5sum: 064f384300de050502305cf8321e17ec
-SHA256: 48706281bde3d615f41824028ba810286dd9ce63fdee2aba413d9c8ee94ec219
+MD5sum: ef4b561ddb2f28a726e405a91c8098c2
+SHA256: c032c621b5d67e41414e186cd325ce455d4e65a7c6ab7d5aad81294125577a79
 
 Package: moalgebry-icons-mac
-Version: 1.0.0
+Version: 1.1.0
 Architecture: all
-Maintainer: Moalgebry OS maintainers
+Maintainer: Moalgebry OS <packages@moalgebry.os>
 Section: x11
 Priority: optional
-Depends: moalgebry-icons-clear
-Description: Moalgebry-Mac icon theme for Moalgebry
- An icon theme drawn for this image: 17 application icons, with everything
- else inherited from Moalgebry-Clear. No icon here belongs to Microsoft or to
- Apple; each glyph and each tile is drawn by ci/build-icon-themes.py.
-Filename: packages/moalgebry-icons-mac_1.0.0_all.deb
-Size: 2140
-MD5sum: 6a77e2dddee13230ebfb130bc154a521
-SHA256: c83b0f5491245ada4e84720e0bb858c80e7c5fee8ea4361362eda498e9600dc4
+Installed-Size: 102352
+Description: macOS style icon theme (WhiteSur, GPL-3.0)
+Filename: packages/moalgebry-icons-mac_1.1.0_all-7efa49e5.deb
+Size: 8838324
+MD5sum: f895d31950c23c15bf8bdf60a63e9d11
+SHA256: f99e83fb9f0f5fb540a582e2146f978652db3a4800a7080b75a76ac78b7cd4e6
 
 Package: moalgebry-icons-win10
-Version: 1.0.0
+Version: 1.1.0
 Architecture: all
-Maintainer: Moalgebry OS maintainers
+Maintainer: Moalgebry OS <packages@moalgebry.os>
 Section: x11
 Priority: optional
-Depends: moalgebry-icons-clear
-Description: Moalgebry-Win10 icon theme for Moalgebry
- An icon theme drawn for this image: 17 application icons, with everything
- else inherited from Moalgebry-Clear. No icon here belongs to Microsoft or to
- Apple; each glyph and each tile is drawn by ci/build-icon-themes.py.
-Filename: packages/moalgebry-icons-win10_1.0.0_all.deb
-Size: 2146
-MD5sum: f762ad2e08eef03cd1b54b093eb59899
-SHA256: 43cb52d2afa59476c72a43072a4def23e7627089bdb55b21c897053442dc13e2
+Installed-Size: 56080
+Description: Windows 10 style icon theme (GPL-3.0, Brave in place of the Edge mark)
+Filename: packages/moalgebry-icons-win10_1.1.0_all-06e0cc0c.deb
+Size: 4506302
+MD5sum: 8cdab8b0a2ee8cc36ea05ce2708ce742
+SHA256: 00be8402d9537a696874d77000a5b14b16af55dba51dcb1082fb6f76e1de045e
 
 Package: moalgebry-icons-win11
-Version: 1.0.0
+Version: 1.1.0
 Architecture: all
-Maintainer: Moalgebry OS maintainers
+Maintainer: Moalgebry OS <packages@moalgebry.os>
 Section: x11
 Priority: optional
-Depends: moalgebry-icons-clear
-Description: Moalgebry-Win11 icon theme for Moalgebry
- An icon theme drawn for this image: 17 application icons, with everything
- else inherited from Moalgebry-Clear. No icon here belongs to Microsoft or to
- Apple; each glyph and each tile is drawn by ci/build-icon-themes.py.
-Filename: packages/moalgebry-icons-win11_1.0.0_all.deb
-Size: 2164
-MD5sum: bef4dac7511409a7a7d6cd3dc128d59f
-SHA256: 5567471c467ee48b958b935289c2e1af8d941ab92d7ad68124fab1c3e21a391f
+Installed-Size: 82328
+Description: Windows 11 style icon theme (GPL-3.0, Brave in place of the Edge mark)
+Filename: packages/moalgebry-icons-win11_1.1.0_all-bfa2a3b4.deb
+Size: 9278220
+MD5sum: 38a5adb4b4ebe915b3ff3c2a67f5eddf
+SHA256: 3e98c8554c000e64eab23cd5a22d6196e55d93a38b60f13ec057b34ac0942edf
 
 Package: moalgebry-login-defaults
-Version: 1.0.9
+Version: 1.1.0
 Architecture: all
 Maintainer: Moalgebry OS <packages@moalgebry.os>
 Section: x11
@@ -236,10 +227,10 @@ Priority: optional
 Depends: dconf-cli
 Installed-Size: 24
 Description: Moalgebry login screen: our wallpaper and colour scheme in GDM's greeter database
-Filename: packages/moalgebry-login-defaults_1.0.9_all-cae61451.deb
+Filename: packages/moalgebry-login-defaults_1.1.0_all-cce59ab9.deb
 Size: 1620
-MD5sum: 80b45fd4628f5abbe2832362d796539e
-SHA256: 86e488297916508b3800f0464e53bcca7887690f75a253b284cc41428037f148
+MD5sum: 63b168f2dad1cfc764f22fc98fbeab4f
+SHA256: 85c2302f3241ae72a1b163ef828aaafdd97cef3ee8dbd3bcae7df75e95ecb75b
 
 Package: moalgebry-proprietary-drivers
 Version: 1.0.0
@@ -292,8 +283,178 @@ Size: 236298
 MD5sum: 8e39ea20112964ca1844c6178e07c69a
 SHA256: 1aa71d9d131a6c08e1edb0ad22fc24513cba6fd6d145f14c87f32d944ba3aab5
 
+Package: moalgebry-settings
+Version: 0.2.0
+Architecture: amd64
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Depends: libgtk-4-1, libadwaita-1-0, polkitd, dbus, systemd
+Section: admin
+Priority: optional
+Description: Settings for Moalgebry OS
+ One window for the things a person changes after the first day. The window has no
+ privileges: it asks moalgebry-settingsd, which runs as root, asks polkit for the
+ exact action, runs it and writes it to the operation log. It also carries
+ moalgebry-look, the program that sets the desktop's look.
+Filename: packages/moalgebry-settings_0.2.0_amd64.deb
+Size: 807782
+MD5sum: 8592dcb9e2b05572019424c9d44aed5a
+SHA256: bce955f8897f4bb4742dc10a9e5778d8d09c273f0792036834a47f7094b189f1
+
+Package: moalgebry-settings
+Version: 0.3.0
+Architecture: amd64
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Depends: libgtk-4-1, libadwaita-1-0, polkitd, dbus, systemd
+Section: admin
+Priority: optional
+Description: Settings for Moalgebry OS
+ One window for the things a person changes after the first day. The window has no
+ privileges: it asks moalgebry-settingsd, which runs as root, asks polkit for the
+ exact action, runs it and writes it to the operation log. It also carries
+ moalgebry-look, the program that sets the desktop's look.
+Filename: packages/moalgebry-settings_0.3.0_amd64.deb
+Size: 831052
+MD5sum: 1a7be7323abdb4257027d57e436d0b28
+SHA256: 1e01e53ca960303faeb4024584980f67ce4188224c2553ab66a67e499928cf2f
+
+Package: moalgebry-settings
+Version: 0.4.0
+Architecture: amd64
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Depends: libgtk-4-1, libadwaita-1-0, polkitd, dbus, systemd
+Section: admin
+Priority: optional
+Description: Settings for Moalgebry OS
+ One window for the things a person changes after the first day. The window has no
+ privileges: it asks moalgebry-settingsd, which runs as root, asks polkit for the
+ exact action, runs it and writes it to the operation log. It also carries
+ moalgebry-look, the program that sets the desktop's look.
+Filename: packages/moalgebry-settings_0.4.0_amd64.deb
+Size: 840666
+MD5sum: c220596909343fbadb77838fa3d4142c
+SHA256: 2d0ebe10a28f3fa75bcc54f9cb37b8071feb6bf623ae0d2e97b1f7d16b044ca0
+
+Package: moalgebry-settings
+Version: 0.4.1
+Architecture: amd64
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Depends: libgtk-4-1, libadwaita-1-0, polkitd, dbus, systemd
+Section: admin
+Priority: optional
+Description: Settings for Moalgebry OS
+ One window for the things a person changes after the first day. The window has no
+ privileges: it asks moalgebry-settingsd, which runs as root, asks polkit for the
+ exact action, runs it and writes it to the operation log. It also carries
+ moalgebry-look, the program that sets the desktop's look.
+Filename: packages/moalgebry-settings_0.4.1_amd64.deb
+Size: 844326
+MD5sum: cb1cdcb2d85d2dbdd592ce8f9f33ee85
+SHA256: 6eb66e3dd8a4994c66901817515e9da21e993e7ba5f236841ca9c830734e0456
+
+Package: moalgebry-settings
+Version: 0.4.2
+Architecture: amd64
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Depends: libgtk-4-1, libadwaita-1-0, polkitd, dbus, systemd
+Section: admin
+Priority: optional
+Description: Settings for Moalgebry OS
+ One window for the things a person changes after the first day. The window has no
+ privileges: it asks moalgebry-settingsd, which runs as root, asks polkit for the
+ exact action, runs it and writes it to the operation log. It also carries
+ moalgebry-look, the program that sets the desktop's look.
+Filename: packages/moalgebry-settings_0.4.2_amd64.deb
+Size: 844538
+MD5sum: b9a26e7e4469d96636d99b70d14571e4
+SHA256: fdd85691670c96ca9fc671e29e7e4d87fdb84315b8d6712e62b76579775e6600
+
+Package: moalgebry-settings
+Version: 0.4.3
+Architecture: amd64
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Depends: libgtk-4-1, libadwaita-1-0, polkitd, dbus, systemd
+Section: admin
+Priority: optional
+Description: Settings for Moalgebry OS
+ One window for the things a person changes after the first day. The window has no
+ privileges: it asks moalgebry-settingsd, which runs as root, asks polkit for the
+ exact action, runs it and writes it to the operation log. It also carries
+ moalgebry-look, the program that sets the desktop's look.
+Filename: packages/moalgebry-settings_0.4.3_amd64.deb
+Size: 844480
+MD5sum: d51d498e945c59736f594beff283a3a7
+SHA256: e65e8180b83cc4f605381a646d33730b79f963270091576e7cd70e0995aab4f9
+
+Package: moalgebry-settings
+Version: 0.4.4
+Architecture: amd64
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Depends: libgtk-4-1, libadwaita-1-0, polkitd, dbus, systemd
+Section: admin
+Priority: optional
+Description: Settings for Moalgebry OS
+ One window for the things a person changes after the first day. The window has no
+ privileges: it asks moalgebry-settingsd, which runs as root, asks polkit for the
+ exact action, runs it and writes it to the operation log. It also carries
+ moalgebry-look, the program that sets the desktop's look.
+Filename: packages/moalgebry-settings_0.4.4_amd64.deb
+Size: 844378
+MD5sum: fc79129701bbfb6ffe4437a24fea7f7b
+SHA256: 2addf2c079665d624e3d145b28fc32a49a78245da9075aa64f983463aba4fcf4
+
+Package: moalgebry-settings
+Version: 0.4.5
+Architecture: amd64
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Depends: libgtk-4-1, libadwaita-1-0, polkitd, dbus, systemd
+Section: admin
+Priority: optional
+Description: Settings for Moalgebry OS
+ One window for the things a person changes after the first day. The window has no
+ privileges: it asks moalgebry-settingsd, which runs as root, asks polkit for the
+ exact action, runs it and writes it to the operation log. It also carries
+ moalgebry-look, the program that sets the desktop's look.
+Filename: packages/moalgebry-settings_0.4.5_amd64.deb
+Size: 845080
+MD5sum: 9db34ec7a01225a0fa0443118aa12f87
+SHA256: 321ab2a9c270273827ac8a2a5e099a1a512b82f3972a52e7a14c4c45032303d8
+
+Package: moalgebry-settings
+Version: 0.4.6
+Architecture: amd64
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Depends: libgtk-4-1, libadwaita-1-0, polkitd, dbus, systemd
+Section: admin
+Priority: optional
+Description: Settings for Moalgebry OS
+ One window for the things a person changes after the first day. The window has no
+ privileges: it asks moalgebry-settingsd, which runs as root, asks polkit for the
+ exact action, runs it and writes it to the operation log. It also carries
+ moalgebry-look, the program that sets the desktop's look.
+Filename: packages/moalgebry-settings_0.4.6_amd64.deb
+Size: 845732
+MD5sum: 635d4544f40f5ff66b145e6ed2e3111d
+SHA256: 7dd6758485dd5802d091f56a82e0e057ab96f9c8931e8b4033dc87bc3c7804de
+
+Package: moalgebry-settings
+Version: 0.4.7
+Architecture: amd64
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Depends: libgtk-4-1, libadwaita-1-0, polkitd, dbus, systemd
+Section: admin
+Priority: optional
+Description: Settings for Moalgebry OS
+ One window for the things a person changes after the first day. The window has no
+ privileges: it asks moalgebry-settingsd, which runs as root, asks polkit for the
+ exact action, runs it and writes it to the operation log. It also carries
+ moalgebry-look, the program that sets the desktop's look.
+Filename: packages/moalgebry-settings_0.4.7_amd64.deb
+Size: 852114
+MD5sum: ac025fa2a093c6d3345280ad27165158
+SHA256: c2f472ca0f08bc6eb30e95c3627f74c88f0b135c8b7608ca37c9c0df852eaf3f
+
 Package: moalgebry-shell-theme
-Version: 1.0.8
+Version: 1.1.0
 Architecture: all
 Maintainer: Moalgebry OS <packages@moalgebry.os>
 Section: x11
@@ -301,10 +462,10 @@ Priority: optional
 Depends: gnome-shell (>= 45~), gnome-shell-extension-user-theme
 Installed-Size: 28
 Description: Moalgebry GNOME Shell theme: rounded taskbar corners, layered over the installed Shell theme
-Filename: packages/moalgebry-shell-theme_1.0.8_all-86ecc479.deb
+Filename: packages/moalgebry-shell-theme_1.1.0_all-fe349d16.deb
 Size: 1940
-MD5sum: 7c84dfe52579aa11c4ac4e97144e4ea5
-SHA256: 14e3c0dc458a86cf2c3a55aecaf5457de2bb6ba8bd283605326cd88569cfd781
+MD5sum: bce09cc5a78f31125871dbab0b043cca
+SHA256: 0f31e68e8dc09ac8436000c56d7d929fb49cb3681cb8062a99d8719c307d7c5b
 
 Package: moalgebry-theme-fluent
 Version: 1.0.0
@@ -355,15 +516,15 @@ MD5sum: cec5e8c91738b09205f678a7dcc2cac5
 SHA256: c35e2afc1cf24b1ce59a9b2ac78c6ef89a18df9216e2d846f0d7286246064b71
 
 Package: moalgebry-wallpapers
-Version: 1.0.10
+Version: 1.1.0
 Architecture: all
 Maintainer: Moalgebry OS <packages@moalgebry.os>
 Section: x11
 Priority: optional
 Installed-Size: 3928
 Description: Moalgebry wallpaper, emblem and background chooser entry
-Filename: packages/moalgebry-wallpapers_1.0.10_all-7b211810.deb
-Size: 3804332
-MD5sum: 0ba29f6062b3003c95808643fb4480a6
-SHA256: bf540f7c190c990269e4e2970aebd4c186ab5e263f3ed900125cdbba183ec6ca
+Filename: packages/moalgebry-wallpapers_1.1.0_all-02275d9d.deb
+Size: 3804330
+MD5sum: d1d4c87692d84cf19ea8ecdf2441a66d
+SHA256: 54a38823a231659d0e6b1b725c2ad5075662416a6a73b67b70a4f1e26c81066e
 
