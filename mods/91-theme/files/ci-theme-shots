@@ -5,9 +5,8 @@
 # Nothing is driven from outside the machine. Five runs sent keystrokes into this
 # session - into the Shell's run dialog and into a terminal - and on this image no
 # key reached either, so the session does the work itself: it applies the look with
-# the same keys the settings window writes, photographs the screen with GNOME's own
-# screenshot API, and announces every frame. The announcement carries what
-# gsettings reads back, not what was asked for.
+# the same keys the settings window writes and announces every frame. The
+# announcement carries what gsettings reads back, not what was asked for.
 #
 # Every line goes out on three channels at once, because one of them was already
 # silent once: the virtio report port the harness reads, the machine's own serial
@@ -56,10 +55,6 @@ read_back() {
 }
 
 
-out=/tmp/theme-shots
-mkdir -p "$out"
-chmod 0777 "$out"
-
 # A blanked screen is a black picture, and this session idles out in minutes.
 as_live gsettings set org.gnome.desktop.session idle-delay 0 >/dev/null 2>&1 || true
 as_live gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type nothing >/dev/null 2>&1 || true
@@ -81,13 +76,13 @@ sleep 60
 shot() {
     name="$1"
     sleep 8
-    file="$out/$name.png"
-    rm -f "$file"
-    shot_error=$(as_live gdbus call --session \
-        --dest org.gnome.Shell.Screenshot \
-        --object-path /org/gnome/Shell/Screenshot \
-        --method org.gnome.Shell.Screenshot.Screenshot false false "$file" 2>&1)
-    say "theme-shot: $name theme=$(read_back org.gnome.desktop.interface gtk-theme) icons=$(read_back org.gnome.desktop.interface icon-theme) scheme=$(read_back org.gnome.desktop.interface color-scheme) panel=$(read_back org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity)/$(read_back org.gnome.shell.extensions.dash-to-panel trans-panel-opacity) file=$file bytes=$(stat -c %s "$file" 2>/dev/null || echo 0) shot=[$shot_error] program=[$(as_live moalgebry-settings --panel-glass 2>&1 | tr '\n' ' ')]"
+    # No picture is taken here. GNOME answers the D-Bus screenshot call with
+    # "AccessDenied: Screenshot is not allowed" to anything that is not the shell, so
+    # the second opinion this used to keep never existed - it was a zero-byte file in
+    # every run. The harness's own frame is the evidence, and the line below is what
+    # that frame is checked against: what gsettings reads back, what our own program
+    # says about the bar, and whether the schema the bar is set through is reachable.
+    say "theme-shot: $name theme=$(read_back org.gnome.desktop.interface gtk-theme) icons=$(read_back org.gnome.desktop.interface icon-theme) scheme=$(read_back org.gnome.desktop.interface color-scheme) panel=$(read_back org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity)/$(read_back org.gnome.shell.extensions.dash-to-panel trans-panel-opacity) program=[$(as_live moalgebry-settings --panel-glass 2>&1 | tr '\n' ' ')]"
     # The harness takes its own frame when it reads this line, and that frame is the
     # one the run is judged on.
     say "theme-marker: $name"

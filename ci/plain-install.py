@@ -295,43 +295,45 @@ try:
         deadline = time.monotonic() + wait_seconds
         started = time.monotonic()
         last_tick = started
-        lines_seen = 0
+        # One counter per stream. The two were read as one string with one counter, and
+        # the boundary between them moves as the console grows: an announcement that
+        # landed in the console after the counter had passed its place was never read
+        # at all. That is why six frames of run 52099087084 were "never announced"
+        # while all thirteen were sitting in the files.
+        seen = {str(serial): 0, str(report_log): 0}
         frames = []
         failed = []
         finished = False
         fell_behind = []
         while time.monotonic() < deadline and not finished:
-            lines = serial_text().splitlines()
-            announced_in_this_read = 0
-            while lines_seen < len(lines):
-                line = lines[lines_seen].strip()
-                lines_seen += 1
-                if line.startswith("theme-shot: "):
-                    print(f"theme live: {line}", flush=True)
-                elif line.startswith("theme-fail: "):
-                    failed.append(line)
-                    print(f"theme live: {line}", flush=True)
-                elif line.startswith("theme-marker: "):
-                    name = line[len("theme-marker: "):].strip()
-                    if not name or name in frames:
-                        continue
-                    if announced_in_this_read:
-                        # Two announcements in one read means this side was not
-                        # listening when the second was made, and the frame taken now
-                        # is the screen of the later one under the earlier one's name.
-                        fell_behind.append(name)
-                    frames.append(name)
-                    frame_to(out_dir / f"{name}.png")
-                    announced_in_this_read += 1
-                    print(f"theme live: took {name} from this machine", flush=True)
-                elif line.startswith("theme-done:") or line == "=== end ci-theme ===":
-                    finished = True
+            for stream in (serial, report_log):
+                try:
+                    lines = stream.read_text(errors="replace").splitlines()
+                except FileNotFoundError:
+                    continue
+                key = str(stream)
+                announced_in_this_read = 0
+                while seen[key] < len(lines):
+                    line = lines[seen[key]].strip()
+                    seen[key] += 1
+                    if line.startswith("theme-shot: "):
+                        print(f"theme live: {line}", flush=True)
+                    elif line.startswith("theme-fail: "):
+                        failed.append(line)
+                        print(f"theme live: {line}", flush=True)
+                    elif line.startswith("theme-marker: "):
+                        name = line[len("theme-marker: "):].strip()
+                        if not name or name in frames:
+                            continue
+                        if announced_in_this_read:
+                            fell_behind.append(name)
+                        frames.append(name)
+                        frame_to(out_dir / f"{name}.png")
+                        announced_in_this_read += 1
+                        print(f"theme live: took {name} from this machine", flush=True)
+                    elif line.startswith("theme-done:") or line == "=== end ci-theme ===":
+                        finished = True
             if not finished:
-                # A frame every half minute, marker or no marker: run 52076518606
-                # announced eight frames before this side was listening, and with
-                # nothing on the disk there was no way to see what the screen had
-                # been. These are not evidence; they are what a late run is read
-                # against.
                 if time.monotonic() - last_tick >= 30:
                     last_tick = time.monotonic()
                     frame_to(out_dir / f"theme-tick-{int(time.monotonic() - started)}.png")
