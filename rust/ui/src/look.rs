@@ -496,11 +496,7 @@ pub fn set_finish(id: &str) -> Result<(), String> {
 /// the theme run prints this next to every frame so a bar that never followed says so.
 pub fn panel_glass() -> bool {
     settings(DASH_TO_PANEL_SCHEMA)
-        .and_then(|settings| {
-            settings
-                .boolean("trans-use-custom-opacity")
-                .map_err(|error| error.to_string())
-        })
+        .map(|settings| settings.boolean("trans-use-custom-opacity"))
         .unwrap_or(false)
 }
 
