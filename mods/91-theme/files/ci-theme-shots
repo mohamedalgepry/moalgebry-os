@@ -46,6 +46,7 @@ as_live() {
         HOME=/home/"$account" \
         XDG_RUNTIME_DIR=/run/user/"$uid" \
         WAYLAND_DISPLAY="$(basename "${wayland_socket:-wayland-0}")" \
+        DISPLAY=:0 \
         DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/"$uid"/bus \
         "$@"
 }
@@ -89,8 +90,15 @@ shot() {
 }
 
 open_window() {
-    as_live "$@" >/dev/null 2>&1 &
-    sleep 14
+    desktop="$1"
+    # Through the session's own launcher, not by running the binary: an app started
+    # from here needs the session's display and bus, and in run 52103839698 the frames
+    # that should have had Files and our window on them showed the bare desktop.
+    if ! opened=$(as_live gio launch "$desktop" 2>&1); then
+        say "theme-fail: open $desktop [$opened]"
+    fi
+    sleep 16
+    say "opened: $desktop [$opened]"
 }
 
 close_window() {
@@ -115,26 +123,26 @@ apply_look() {
 # and our own window under glass. The panel frames carry no window on purpose.
 apply_look glass-dark
 shot theme-01-glass-dark-panel
-open_window nautilus
+open_window /usr/share/applications/org.gnome.Nautilus.desktop
 shot theme-02-glass-dark-files
-open_window moalgebry-settings
+open_window /usr/share/applications/org.moalgebry.Settings.desktop
 shot theme-03-glass-dark-our-settings
 close_window moalgebry-settings
 close_window nautilus
 
 apply_look solid-dark
-open_window nautilus
+open_window /usr/share/applications/org.gnome.Nautilus.desktop
 shot theme-04-solid-dark-files
 close_window nautilus
 
 apply_look glass-light
 shot theme-05-glass-light-panel
-open_window nautilus
+open_window /usr/share/applications/org.gnome.Nautilus.desktop
 shot theme-06-glass-light-files
 close_window nautilus
 
 apply_look solid-light
-open_window nautilus
+open_window /usr/share/applications/org.gnome.Nautilus.desktop
 shot theme-07-solid-light-files
 close_window nautilus
 
@@ -147,7 +155,7 @@ for set in Moalgebry-Clear Moalgebry-Fluent Moalgebry-Win11 Moalgebry-Win10 Moal
     fi
     say "applied icons: $set [$icons_set]"
     apply_look glass-dark
-    open_window nautilus
+    open_window /usr/share/applications/org.gnome.Nautilus.desktop
     shot "theme-$(printf '%02d' "$number")-icons-$(echo "$set" | tr 'A-Z' 'a-z' | sed 's/^moalgebry-//')"
     close_window nautilus
     number=$((number + 1))
