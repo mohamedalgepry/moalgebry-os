@@ -23,10 +23,19 @@ jobs:
       - name: Build the package
         run: bash ci/build-settings-package.sh
       - name: Publish it to the tree
+        # The build takes a minute and the tree moves while it runs: two runs of this
+        # workflow lost their package to a rejected push ("fetch first") because
+        # something else landed on the branch meanwhile. The branch is rebased onto
+        # before the push, and the package is added again after it, because the deb
+        # this run built is the one that has to land.
         run: |
           git config user.name "Moalgebry build"
           git config user.email "moalgebry@users.noreply.github.com"
-          git add packages/moalgebry-settings_*.deb
+          deb=$(ls packages/moalgebry-settings_*.deb | sort -V | tail -1)
+          echo "built $deb"
+          git fetch origin ubuntu-base
+          git rebase --autostash origin/ubuntu-base || git rebase --abort
+          git add "$deb"
           git commit -m "Build the settings package $(date -u +%Y-%m-%d)" || echo "nothing to commit"
           git push origin HEAD:ubuntu-base
       - uses: actions/upload-artifact@v4
