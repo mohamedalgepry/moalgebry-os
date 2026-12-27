@@ -58,6 +58,22 @@ gzip -9 -k -f "$binary/Packages"
     done
 } > "$out/dists/$suite/Release"
 
+if [[ -n ${APT_SIGNING_KEY:-} && ${APT_SIGNING_KEY} == *"BEGIN PGP PRIVATE KEY BLOCK"* ]]; then
+    # The secret holds the private key itself. It has to be imported before gpg can
+    # use it, and the key id is then read from the key rather than taken from the
+    # secret, because the secret is not an id. A throwaway GNUPGHOME keeps the
+    # runner's own keyring untouched, and the file is removed as soon as gpg has it.
+    export GNUPGHOME
+    GNUPGHOME=$(mktemp -d)
+    chmod 700 "$GNUPGHOME"
+    printf '%s\n' "$APT_SIGNING_KEY" > "$GNUPGHOME/signing-key.asc"
+    gpg --batch --quiet --import "$GNUPGHOME/signing-key.asc"
+    rm -f "$GNUPGHOME/signing-key.asc"
+    APT_SIGNING_KEY=$(gpg --batch --with-colons --list-secret-keys 2>/dev/null \
+        | awk -F: '/^fpr/{print $10; exit}')
+    echo "Signing with the key imported from the secret: $APT_SIGNING_KEY"
+fi
+
 if [[ -n ${APT_SIGNING_KEY:-} ]]; then
     # The key is passphrase protected on purpose: the private key is only ever
     # present as a CI secret, and a stolen copy is useless without the phrase.
