@@ -40,13 +40,29 @@ say "report port: $([ -c "$report" ] && echo present || echo missing) ttyS0: $([
 account=live
 uid=$(id -u "$account" 2>/dev/null || echo 1000)
 say "account: $account uid=$uid home=$(getent passwd "$account" 2>/dev/null | cut -d: -f6) bus=$([ -S /run/user/"$uid"/bus ] && echo socket || echo missing) sessions=$(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $3}' | tr '\n' ' ')"
+# The display the person is looking at, asked of logind rather than assumed: this image
+# reports two sessions for the live user, and every program started here ran and drew
+# nothing on the screen the harness photographs - a window on a display nobody is
+# looking at is a window that never appears.
+session_id=""
+for candidate in $(loginctl list-sessions --no-legend 2>/dev/null | awk -v u="$account" '$3==u {print $1}'); do
+    kind=$(loginctl show-session "$candidate" -p Type --value 2>/dev/null)
+    active=$(loginctl show-session "$candidate" -p Active --value 2>/dev/null)
+    if [ "$active" = "yes" ] && [ "$kind" != "tty" ]; then
+        session_id="$candidate"
+        break
+    fi
+done
+session_kind=$(loginctl show-session "$session_id" -p Type --value 2>/dev/null || echo unknown)
+session_display=$(loginctl show-session "$session_id" -p Display --value 2>/dev/null || echo "")
+say "session: id=$session_id type=$session_kind display=$session_display"
 wayland_socket=$(ls /run/user/"$uid"/wayland-* 2>/dev/null | head -1)
 as_live() {
     sudo -H -u "$account" env \
         HOME=/home/"$account" \
         XDG_RUNTIME_DIR=/run/user/"$uid" \
-        WAYLAND_DISPLAY="$(basename "${wayland_socket:-wayland-0}")" \
-        DISPLAY=:0 \
+        WAYLAND_DISPLAY="${session_display:-$(basename "${wayland_socket:-wayland-0}")}" \
+        DISPLAY="${session_display:-:0}" \
         DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/"$uid"/bus \
         "$@"
 }
