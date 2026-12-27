@@ -288,6 +288,12 @@ try:
                 time.sleep(pause)
             return not error
 
+        # Two frames, not one: the panel is still filling its pinned icons when the
+        # desktop first appears, and a baseline taken too early made a working Enter
+        # look broken - the frame after the dialog closed differed from it only because
+        # the icons had arrived in the meantime.
+        frame_to(out_dir / "theme-00-desktop-early.png")
+        time.sleep(10)
         baseline = out_dir / "theme-00-desktop.png"
         frame_to(baseline)
         print("theme live: theme-00-desktop.png", flush=True)
@@ -320,7 +326,15 @@ try:
         route = None
         for attempt in range(2):
             key(["alt", "f2"], "alt+f2", 2)
-            dialog = wait_for_change(baseline, f"theme-00-dialog-{attempt + 1}", 45)
+            dialog = None
+            deadline = time.monotonic() + 45
+            while time.monotonic() < deadline:
+                candidate = out_dir / f"theme-00-dialog-{attempt + 1}-{int(deadline - time.monotonic())}.png"
+                frame_to(candidate)
+                if pngcheck.has_run_dialog(candidate):
+                    dialog = candidate
+                    break
+                time.sleep(4)
             if dialog is None:
                 print(f"theme live: no run dialog within 45s on attempt {attempt + 1}", flush=True)
                 continue
@@ -333,10 +347,14 @@ try:
                 key([name], name, 6)
                 after = out_dir / f"theme-00-after-{name}-{attempt + 1}.png"
                 frame_to(after)
-                if not moved(after):
+                # The dialog itself, not "the screen changed": the panel filling its
+                # pinned icons changed the screen and was read as a dialog that never
+                # opened, and ten commands went into a desktop.
+                if not pngcheck.has_run_dialog(after):
                     print(f"theme live: {name} ran the command; using the run dialog", flush=True)
                     route = "dialog"
                     break
+                print(f"theme live: {name} did not run the command", flush=True)
             if route:
                 break
             # The dialog is up and does not take Enter. It is closed before the shortcut
@@ -346,7 +364,7 @@ try:
             key(["esc"], "esc", 6)
             escaped = out_dir / f"theme-00-escaped-{attempt + 1}.png"
             frame_to(escaped)
-            if moved(escaped):
+            if pngcheck.has_run_dialog(escaped):
                 print("theme live: the dialog did not close; the session is not where this "
                       "run thinks it is", flush=True)
                 return False

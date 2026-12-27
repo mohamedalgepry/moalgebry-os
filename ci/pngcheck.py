@@ -524,6 +524,21 @@ def has_session_panel(path):
                             lambda r, g, b: max(r, g, b) > 110, 300)
 
 
+def has_run_dialog(path):
+    """Whether GNOME's run-a-command dialog is on the screen.
+
+    The dialog is a plain mid-grey panel - #36363a in these frames - covering about a
+    sixth of the screen, and the wallpaper behind it is a dark teal, so the test is the
+    grey panel itself rather than "the screen changed". In the run of 27 December the
+    panel was still filling its pinned icons when the baseline frame was taken, so the
+    icons arriving changed the screen and were read as the dialog: every command went
+    nowhere while the run believed it was typing into a dialog that had never opened.
+    """
+    return interface_pixels(path, (0.42, 0.40, 0.58, 0.55),
+                            lambda r, g, b: 45 <= r <= 95 and abs(r - g) < 10 and abs(g - b) < 12,
+                            12000)
+
+
 def has_welcome_button(path):
     # Whether the first-run window is on the frame, by the accent colour of its primary
     # button: #12D8EE in the dark scheme, #0096B4 in the light one.
