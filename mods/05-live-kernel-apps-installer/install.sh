@@ -16,7 +16,6 @@ apt install -y \
     dracut \
     dracut-core \
     dracut-install \
-    discover \
     laptop-detect \
     os-prober \
     keyutils \
@@ -89,6 +88,22 @@ if dpkg -s gnome-terminal >/dev/null 2>&1; then
         judge "Remove the second terminal"
     fi
 fi
+
+# Two programs that are for a different audience or a different desktop. Discover is
+# KDE's store and this image has GNOME Software for the same job, so it is not
+# installed at all above; Sysprof is a profiler for people writing programs. Both are
+# removed only if nothing needs them: the removal is simulated first, and a package a
+# metapackage depends on is left alone and said so.
+for extra in discover sysprof; do
+    if dpkg -s "$extra" >/dev/null 2>&1; then
+        if apt-get -s remove "$extra" 2>/dev/null | grep -q '^Remv ubuntu-desktop'; then
+            print_warn "$extra stays: removing it would take a desktop metapackage with it"
+        else
+            apt-get remove -y --purge "$extra"
+            judge "Remove $extra"
+        fi
+    fi
+done
 
 # He wants the snap store and Flatpak both present, so both are kept and wired
 # here rather than left to whatever the desktop seed happens to pull in.

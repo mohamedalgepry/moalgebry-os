@@ -45,14 +45,24 @@ rm -f "$target"/etc/gdm3/custom.conf.d/*autologin* 2>/dev/null || true
 # here in the target only. NoDisplay is what the application grid reads, and it is put
 # inside [Desktop Entry] rather than appended, because a line after another group is a
 # key of that group.
-installer_entry="$target/usr/share/applications/calamares.desktop"
-if [ -f "$installer_entry" ]; then
-    sed -i '/^NoDisplay=/d' "$installer_entry"
-    sed -i '/^\[Desktop Entry\]/a NoDisplay=true' "$installer_entry"
-    echo "installer entry hidden on the installed system"
-else
-    echo "no installer entry in the target to hide"
-fi
+hide_entry() {  # $1 = desktop file name without .desktop
+    entry="$target/usr/share/applications/$1.desktop"
+    if [ -f "$entry" ]; then
+        sed -i '/^NoDisplay=/d' "$entry"
+        sed -i '/^\[Desktop Entry\]/a NoDisplay=true' "$entry"
+        echo "hidden on the installed system: $1"
+    else
+        echo "no entry to hide: $1"
+    fi
+}
+
+# The installer, because a person who finds it in the grid would start an install over
+# the system they are using. It stays in the live session, where it is the whole point.
+hide_entry calamares
+# The updater is one of three ways to update and it is a metapackage dependency, so it
+# is hidden rather than removed: Software is the one window for updating, and the
+# background updater keeps working without this entry.
+hide_entry update-manager
 
 echo "=== target accounts (uid 1000 and up) ==="
 awk -F: '$3 >= 1000 && $3 < 65534 {print "  " $1 ":" $3 ":" $7}' "$target/etc/passwd"

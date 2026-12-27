@@ -813,6 +813,13 @@ while [ "$tries" -lt 180 ]; do
             # Whether the installer is offered here: 1 on an installed system, 0 in the
             # live session, where it has to stay.
             echo "installer entry hidden: $(grep -c '^NoDisplay=true' /usr/share/applications/calamares.desktop 2>/dev/null || echo 0)"
+            # The three programs decided one by one: installed or not, and whether the
+            # grid still shows them.
+            for program in update-manager gnome-software software-properties-gtk discover sysprof org.gnome.Sysprof net.nokyan.Resources; do
+                printf 'program %s: installed=%s hidden=%s\n' "$program" \
+                    "$(dpkg -s "$program" >/dev/null 2>&1 && echo yes || echo no)" \
+                    "$(grep -qs '^NoDisplay=true' "/usr/share/applications/$program.desktop" && echo yes || echo no)"
+            done
             echo "installer entries: $(ls -1 /usr/share/applications/*alamares* /etc/xdg/autostart/*alamares* /usr/share/applications/*install* 2>/dev/null | tr '\n' ' ')"
             echo "applications in the grid: $(ls -1 /usr/share/applications/*.desktop 2>/dev/null | wc -l)"
             for entry in /usr/share/applications/*.desktop; do
