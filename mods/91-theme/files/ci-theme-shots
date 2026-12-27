@@ -43,18 +43,17 @@ uid=$(id -u "$account" 2>/dev/null || echo 1000)
 say "account: $account uid=$uid home=$(getent passwd "$account" 2>/dev/null | cut -d: -f6) bus=$([ -S /run/user/"$uid"/bus ] && echo socket || echo missing) sessions=$(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $3}' | tr '\n' ' ')"
 wayland_socket=$(ls /run/user/"$uid"/wayland-* 2>/dev/null | head -1)
 as_live() {
-    sudo -u "$account" env \
+    sudo -H -u "$account" env \
+        HOME=/home/"$account" \
         XDG_RUNTIME_DIR=/run/user/"$uid" \
         WAYLAND_DISPLAY="$(basename "${wayland_socket:-wayland-0}")" \
         DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/"$uid"/bus \
         "$@"
 }
 read_back() {
-    as_live gsettings get "$1" 2>/dev/null | tr -d "'"
+    as_live gsettings get "$1" 2>&1 | tr -d "'"
 }
 
-say "probe theme: [$(as_live gsettings get org.gnome.desktop.interface gtk-theme 2>&1)]"
-say "probe shell: [$(as_live gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.freedesktop.DBus.Peer.Ping 2>&1)]"
 
 out=/tmp/theme-shots
 mkdir -p "$out"
@@ -144,6 +143,9 @@ apply_look() {
             || say "theme-fail: panel solid"
     fi
 }
+
+say "probe theme: [$(as_live gsettings get org.gnome.desktop.interface gtk-theme 2>&1)]"
+say "probe shell: [$(as_live gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.freedesktop.DBus.Peer.Ping 2>&1)]"
 
 # The three frames a person judges: the bar itself under glass, Files under glass,
 # and our own window under glass. The panel frames carry no window on purpose.

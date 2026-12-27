@@ -1155,20 +1155,13 @@ try:
         # The fast path for the looks: the live session, no installer, no installed
         # disk. Minutes instead of an hour, and the same packages the installed system
         # gets, so what a person meets on a first boot is what these frames show.
-        print("theme live: choosing the live entry and waiting for the session")
+        print("theme live: choosing the live entry and listening for the session")
         send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
-        theme_deadline = time.monotonic() + int(os.environ.get("SESSION_WAIT_SECONDS", "480"))
-        theme_up = False
-        while time.monotonic() < theme_deadline:
-            time.sleep(8)
-            frame_to(live)
-            if live_desktop(str(live)):
-                theme_up = True
-                break
-        if theme_up:
-            print("theme live: the live desktop is up")
-        else:
-            print("theme live: no session panel yet; waiting for the session's own frames anyway")
+        # No wait for a desktop here. In three runs the session's own frames were
+        # announced while this side was still waiting for a panel it could see - the
+        # welcome window held the panel back for five minutes and the first nine frames
+        # went by unheard. The announcements are the signal now, and they are read from
+        # the moment the entry is chosen, so nothing depends on when the panel appears.
         drove = capture_theme_live(send, frame_to, serial_text, out)
         raise SystemExit(0 if drove else 1)
 
