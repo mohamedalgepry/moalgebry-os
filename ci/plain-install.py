@@ -1154,7 +1154,14 @@ try:
     # A logged-in live session can blank its output while this test waits.
     # Wake it like we do on the installed greeter; do not accept a black frame.
     live = out / "live-desktop.png"
-    if not wait_for_desktop(live, int(os.environ.get("BOOT_WAIT_SECONDS", "900")), "live"):
+    # A theme run does not wait for a desktop at all. This wait is what kept it from
+    # listening: in run 52094394650 it held the harness back for seven minutes while the
+    # session announced its first seven frames, so they were read long after their
+    # screens had gone. The session's own announcements are the signal on that run, and
+    # they are read from the boot menu on.
+    theme_live = os.environ.get("MOALGEBRY_CI_THEME_LIVE", "0") == "1"
+    if not theme_live and not wait_for_desktop(
+            live, int(os.environ.get("BOOT_WAIT_SECONDS", "900")), "live"):
         print(serial_text()[-7000:])
         raise SystemExit("the live image never reached a real desktop frame")
 

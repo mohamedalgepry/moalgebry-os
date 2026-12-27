@@ -83,12 +83,11 @@ shot() {
     sleep 8
     file="$out/$name.png"
     rm -f "$file"
-    as_live gdbus call --session \
+    shot_error=$(as_live gdbus call --session \
         --dest org.gnome.Shell.Screenshot \
         --object-path /org/gnome/Shell/Screenshot \
-        --method org.gnome.Shell.Screenshot.Screenshot false false "$file" \
-        >/dev/null 2>&1
-    say "theme-shot: $name theme=$(read_back org.gnome.desktop.interface gtk-theme) icons=$(read_back org.gnome.desktop.interface icon-theme) scheme=$(read_back org.gnome.desktop.interface color-scheme) panel=$(read_back org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity)/$(read_back org.gnome.shell.extensions.dash-to-panel trans-panel-opacity) file=$file bytes=$(stat -c %s "$file" 2>/dev/null || echo 0)"
+        --method org.gnome.Shell.Screenshot.Screenshot false false "$file" 2>&1)
+    say "theme-shot: $name theme=$(read_back org.gnome.desktop.interface gtk-theme) icons=$(read_back org.gnome.desktop.interface icon-theme) scheme=$(read_back org.gnome.desktop.interface color-scheme) panel=$(read_back org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity)/$(read_back org.gnome.shell.extensions.dash-to-panel trans-panel-opacity) file=$file bytes=$(stat -c %s "$file" 2>/dev/null || echo 0) shot=[$shot_error]"
     # The harness takes its own frame when it reads this line, and that frame is the
     # one the run is judged on.
     say "theme-marker: $name"
