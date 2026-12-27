@@ -198,11 +198,49 @@ pub fn available() -> Vec<&'static Look> {
         .collect()
 }
 
+/// Where the shell keeps its extensions, each with its own schema directory.
+const EXTENSION_DIRS: [&str; 2] = [
+    "/usr/share/gnome-shell/extensions",
+    "/usr/local/share/gnome-shell/extensions",
+];
+
+/// A schema that ships inside a shell extension's own directory.
+///
+/// A shell extension carries its schema next to its JavaScript and compiles it there,
+/// which is not a place Gio looks: dash-to-panel's package installs its schema under
+/// the extension and never into /usr/share/glib-2.0/schemas. So a plain lookup
+/// answers "not installed" while the extension itself has been reading that same
+/// schema all along - which is what made every panel setting here fail, silently, on
+/// every machine: the bar never followed the finish.
+fn extension_schema(schema: &str) -> Option<gio::SettingsSchema> {
+    for base in EXTENSION_DIRS {
+        let entries = match fs::read_dir(base) {
+            Ok(entries) => entries,
+            Err(_) => continue,
+        };
+        for entry in entries.flatten() {
+            let schemas = entry.path().join("schemas");
+            if !schemas.is_dir() {
+                continue;
+            }
+            let source = match gio::SettingsSchemaSource::from_directory(&schemas, None, true) {
+                Ok(source) => source,
+                Err(_) => continue,
+            };
+            if let Some(found) = source.lookup(schema, true) {
+                return Some(found);
+            }
+        }
+    }
+    None
+}
+
 fn settings(schema: &str) -> Result<gio::Settings, String> {
     let source = gio::SettingsSchemaSource::default()
         .ok_or_else(|| "no settings schemas on this system".to_string())?;
     let schema = source
         .lookup(schema, true)
+        .or_else(|| extension_schema(schema))
         .ok_or_else(|| format!("{schema} is not installed"))?;
     Ok(gio::Settings::new_full(&schema, None::<&gio::SettingsBackend>, None))
 }
@@ -451,6 +489,19 @@ pub fn set_finish(id: &str) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Whether the bar is actually translucent right now, asked of the same schema the
+/// finish writes. A finish that set a key nobody can read back is not a finish, and
+/// the theme run prints this next to every frame so a bar that never followed says so.
+pub fn panel_glass() -> bool {
+    settings(DASH_TO_PANEL_SCHEMA)
+        .and_then(|settings| {
+            settings
+                .boolean("trans-use-custom-opacity")
+                .map_err(|error| error.to_string())
+        })
+        .unwrap_or(false)
 }
 
 /// Set the whole look. Returns the reason it failed, in words a person can act

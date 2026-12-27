@@ -1451,6 +1451,14 @@ fn build_window(app: &adw::Application) {
 }
 
 fn main() -> ExitCode {
+    // One question, answered on the command line and without a window: is the bar
+    // actually translucent right now? The theme run asks it next to every frame, so a
+    // finish that wrote a key nobody can read back says so instead of looking applied.
+    // No session of a person's runs this; it is asked by hand or by the test.
+    if std::env::args().any(|argument| argument == "--panel-glass") {
+        println!("panel-glass: {}", look::panel_glass());
+        return ExitCode::SUCCESS;
+    }
     let app = adw::Application::builder().application_id(APP_ID).build();
     app.connect_activate(build_window);
     app.run();
