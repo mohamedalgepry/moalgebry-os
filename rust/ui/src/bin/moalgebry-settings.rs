@@ -1459,6 +1459,44 @@ fn main() -> ExitCode {
         println!("panel-glass: {}", look::panel_glass());
         return ExitCode::SUCCESS;
     }
+    // The same work the window does when a person picks a finish or an icon set, asked
+    // from the command line: the theme run drives the frames with this, so a frame shows
+    // what the program itself does rather than what a script believes it does. The panel
+    // is part of it - and the bar's schema is one this program can reach and a bare
+    // gsettings cannot, which is exactly the fault that hid here for so long.
+    let arguments: Vec<String> = std::env::args().collect();
+    if let Some(index) = arguments.iter().position(|value| value == "--finish") {
+        let Some(finish) = arguments.get(index + 1) else {
+            eprintln!("--finish needs one of: solid-dark, solid-light, glass-dark, glass-light");
+            return ExitCode::FAILURE;
+        };
+        return match look::set_finish(finish) {
+            Ok(()) => {
+                println!("finish: {finish} panel-glass: {}", look::panel_glass());
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("finish: {finish} failed: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    if let Some(index) = arguments.iter().position(|value| value == "--icons") {
+        let Some(name) = arguments.get(index + 1) else {
+            eprintln!("--icons needs an icon set name");
+            return ExitCode::FAILURE;
+        };
+        return match look::set_icons(name) {
+            Ok(()) => {
+                println!("icons: {name}");
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("icons: {name} failed: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     let app = adw::Application::builder().application_id(APP_ID).build();
     app.connect_activate(build_window);
     app.run();

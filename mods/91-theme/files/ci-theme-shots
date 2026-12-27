@@ -82,7 +82,7 @@ shot() {
     # every run. The harness's own frame is the evidence, and the line below is what
     # that frame is checked against: what gsettings reads back, what our own program
     # says about the bar, and whether the schema the bar is set through is reachable.
-    say "theme-shot: $name theme=$(read_back org.gnome.desktop.interface gtk-theme) icons=$(read_back org.gnome.desktop.interface icon-theme) scheme=$(read_back org.gnome.desktop.interface color-scheme) panel=$(read_back org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity)/$(read_back org.gnome.shell.extensions.dash-to-panel trans-panel-opacity) program=[$(as_live moalgebry-settings --panel-glass 2>&1 | tr '\n' ' ')]"
+    say "theme-shot: $name theme=$(read_back org.gnome.desktop.interface gtk-theme) icons=$(read_back org.gnome.desktop.interface icon-theme) scheme=$(read_back org.gnome.desktop.interface color-scheme) bar=[$(as_live moalgebry-settings --panel-glass 2>&1 | tr '\n' ' ')]"
     # The harness takes its own frame when it reads this line, and that frame is the
     # one the run is judged on.
     say "theme-marker: $name"
@@ -98,53 +98,22 @@ close_window() {
     sleep 6
 }
 
-# What makes a GTK4 window follow the theme at all. Our settings window does this
-# with a symlink from ~/.config/gtk-4.0 to the theme's own gtk-4.0; without it Files
-# stays on Adwaita and every finish looks identical in its frame.
-link_libadwaita() {
-    source=/usr/share/themes/$1/gtk-4.0
-    target=/home/"$account"/.config/gtk-4.0
-    if [ -L "$target" ] || [ ! -e "$target" ]; then
-        rm -f "$target"
-        if [ -d "$source" ]; then
-            sudo -u "$account" ln -sfn "$source" "$target" \
-                || say "theme-fail: libadwaita link $1"
-        else
-            say "theme-fail: no gtk-4.0 in theme $1"
-        fi
-    fi
-    say "libadwaita: $(readlink "$target" 2>/dev/null || echo none)"
-}
-
-# The four finishes exactly as the settings window sets them: the theme name for
-# GTK3, the colour scheme, the libadwaita link for GTK4, and the bar, which is
-# painted by dash-to-panel from its own opacity rather than by a shell stylesheet.
+# Every look goes through the program itself, with the same call its window makes when
+# a person picks one: theme name, colour scheme, the libadwaita link that makes Files
+# follow, and the bar through dash-to-panel's own opacity. A script that set the same
+# keys by hand would photograph a state the program cannot reach, which is how a bar
+# that never followed the finish stayed hidden for days.
 apply_look() {
-    theme="$1"
-    light="$2"
-    glass="$3"
-    theme_error=$(as_live gsettings set org.gnome.desktop.interface gtk-theme "$theme" 2>&1) \
-        || say "theme-fail: gtk-theme $theme [$theme_error]"
-    theme_error=$(as_live gsettings set org.gnome.desktop.interface color-scheme "prefer-$light" 2>&1) \
-        || say "theme-fail: color-scheme prefer-$light [$theme_error]"
-    link_libadwaita "$theme"
-    if [ "$glass" = glass ]; then
-        panel_error=$(as_live gsettings set org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity true 2>&1) \
-            || say "theme-fail: panel glass [$panel_error]"
-        panel_error=$(as_live gsettings set org.gnome.shell.extensions.dash-to-panel trans-panel-opacity 0.55 2>&1) \
-            || say "theme-fail: panel opacity [$panel_error]"
-    else
-        panel_error=$(as_live gsettings set org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity false 2>&1) \
-            || say "theme-fail: panel solid [$panel_error]"
+    finish="$1"
+    if ! applied=$(as_live moalgebry-settings --finish "$finish" 2>&1); then
+        say "theme-fail: finish $finish [$applied]"
     fi
+    say "applied: $finish [$applied]"
 }
-
-say "probe theme: [$(as_live gsettings get org.gnome.desktop.interface gtk-theme 2>&1)]"
-say "probe shell: [$(as_live gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.freedesktop.DBus.Peer.Ping 2>&1)]"
 
 # The three frames a person judges: the bar itself under glass, Files under glass,
 # and our own window under glass. The panel frames carry no window on purpose.
-apply_look Moalgebry-Glass dark glass
+apply_look glass-dark
 shot theme-01-glass-dark-panel
 open_window nautilus
 shot theme-02-glass-dark-files
@@ -153,18 +122,18 @@ shot theme-03-glass-dark-our-settings
 close_window moalgebry-settings
 close_window nautilus
 
-apply_look Moalgebry dark solid
+apply_look solid-dark
 open_window nautilus
 shot theme-04-solid-dark-files
 close_window nautilus
 
-apply_look Moalgebry-Glass light glass
+apply_look glass-light
 shot theme-05-glass-light-panel
 open_window nautilus
 shot theme-06-glass-light-files
 close_window nautilus
 
-apply_look Moalgebry light solid
+apply_look solid-light
 open_window nautilus
 shot theme-07-solid-light-files
 close_window nautilus
@@ -173,9 +142,11 @@ close_window nautilus
 # not with a description.
 number=8
 for set in Moalgebry-Clear Moalgebry-Fluent Moalgebry-Win11 Moalgebry-Win10 Moalgebry-Mac Moalgebry-Flat; do
-    theme_error=$(as_live gsettings set org.gnome.desktop.interface icon-theme "$set" 2>&1) \
-        || say "theme-fail: icon-theme $set [$theme_error]"
-    apply_look Moalgebry-Glass dark glass
+    if ! icons_set=$(as_live moalgebry-settings --icons "$set" 2>&1); then
+        say "theme-fail: icons $set [$icons_set]"
+    fi
+    say "applied icons: $set [$icons_set]"
+    apply_look glass-dark
     open_window nautilus
     shot "theme-$(printf '%02d' "$number")-icons-$(echo "$set" | tr 'A-Z' 'a-z' | sed 's/^moalgebry-//')"
     close_window nautilus
