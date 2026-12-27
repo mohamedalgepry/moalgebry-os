@@ -64,7 +64,12 @@ as_live gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-
 # a panel it can see before it starts listening: in run 52076518606 the window held the
 # panel back for five minutes and the harness entered its loop only at the ninth frame.
 # So the window goes first, and what follows is the harness's own listening time.
-say "welcome at login: $(pgrep -u "$account" -f moalgebry-welcome | tr '\n' ' ' || echo none)"
+# The welcome window opens at login, and killing it is not enough: it came back after
+# the kill in run 52108659636 and covered every frame from the fifth. Its own done flag
+# is what stops it, so the flag is set before the session reaches it.
+as_live mkdir -p "/home/$account/.config/moalgebry" >/dev/null 2>&1 || true
+as_live touch "/home/$account/.config/moalgebry/welcome-done" >/dev/null 2>&1 || true
+say "welcome at login: $(pgrep -u "$account" -f moalgebry-welcome | tr '\n' ' ' || echo none) done-flag=$([ -e "/home/$account/.config/moalgebry/welcome-done" ] && echo set || echo missing)"
 pkill -u "$account" -f moalgebry-welcome >/dev/null 2>&1 || true
 sleep 5
 
@@ -98,7 +103,8 @@ open_window() {
         say "theme-fail: open $desktop [$opened]"
     fi
     sleep 16
-    say "opened: $desktop [$opened]"
+    # A window that never appeared is a frame of the desktop with a window's name on it.
+    say "opened: $desktop [$opened] windows=$(pgrep -u "$account" -f "$(basename "${desktop%.desktop}" | cut -d. -f3 | tr 'A-Z' 'a-z')" | wc -l)"
 }
 
 close_window() {
@@ -117,6 +123,21 @@ apply_look() {
         say "theme-fail: finish $finish [$applied]"
     fi
     say "applied: $finish [$applied]"
+    reload_panel
+}
+
+# Dash to Panel reads its opacity when it draws the bar, not while it runs: the key
+# changes and the bar on screen does not, which is what run 52108659636 showed - the
+# glass frame and the solid frame were identical pixel for pixel. Reloading is the
+# test of that, and if it is what makes the bar change, the program has to do it too,
+# because a person who picks a finish and sees nothing happen until they log out has
+# the same fault on their own machine.
+reload_panel() {
+    off=$(as_live gnome-extensions disable dash-to-panel@jderose9.github.com 2>&1)
+    sleep 2
+    on=$(as_live gnome-extensions enable dash-to-panel@jderose9.github.com 2>&1)
+    sleep 6
+    say "panel reload: [$off] [$on] bar=[$(as_live moalgebry-settings --panel-glass 2>&1 | tr '\n' ' ')]"
 }
 
 # The three frames a person judges: the bar itself under glass, Files under glass,
