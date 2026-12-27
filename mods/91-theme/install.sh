@@ -788,6 +788,31 @@ while [ "$tries" -lt 180 ]; do
             echo "clock show date: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$locale_uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$locale_uid/bus" timeout 20 dconf read /org/gnome/desktop/interface/clock-show-date 2>&1)"
             echo "formats key: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$locale_uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$locale_uid/bus" timeout 20 dconf read /org/gnome/desktop/interface/clock-show-weekday 2>&1)"
             echo "=== end ci-locale ==="
+            # What the panel carries and what the image actually ships. The pinned
+            # list is written from the image's own build, and a name that does not
+            # resolve is an icon that opens nothing, which is what the one Firefox
+            # entry was on a machine whose browser is Brave.
+            echo "=== ci-apps ==="
+            for entry in moalgebry-settings org.gnome.Software brave-browser org.gnome.Terminal org.gnome.Nautilus; do
+                if [ -f "/usr/share/applications/$entry.desktop" ]; then
+                    echo "pinned $entry.desktop: present, $(sed -n 's/^Name=//p' "/usr/share/applications/$entry.desktop" | head -1)"
+                else
+                    echo "pinned $entry.desktop: MISSING"
+                fi
+            done
+            echo "favorite-apps: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$locale_uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$locale_uid/bus" timeout 20 gsettings get org.gnome.shell favorite-apps 2>&1)"
+            echo "input sources: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$locale_uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$locale_uid/bus" timeout 20 gsettings get org.gnome.desktop.input-sources sources 2>&1)"
+            echo "xkb options: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$locale_uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$locale_uid/bus" timeout 20 gsettings get org.gnome.desktop.input-sources xkb-options 2>&1)"
+            echo "switch-input-source: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$locale_uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$locale_uid/bus" timeout 20 gsettings get org.gnome.desktop.wm.keybindings switch-input-source 2>&1)"
+            echo "installer entries: $(ls -1 /usr/share/applications/*alamares* /etc/xdg/autostart/*alamares* /usr/share/applications/*install* 2>/dev/null | tr '\n' ' ')"
+            echo "applications in the grid: $(ls -1 /usr/share/applications/*.desktop 2>/dev/null | wc -l)"
+            for entry in /usr/share/applications/*.desktop; do
+                [ -f "$entry" ] || continue
+                printf '  %s | %s | %s\n' "$(basename "$entry")" \
+                    "$(sed -n 's/^Name=//p' "$entry" | head -1)" \
+                    "$(sed -n 's/^NoDisplay=true/NoDisplay=true/p' "$entry" | head -1)"
+            done
+            echo "=== end ci-apps ==="
             # Why the first-run window is, or is not, on the screen. The run of
             # 25 December proved the login and waited fifteen minutes on a desktop
             # with no window on it, and a frame alone cannot say whether the entry

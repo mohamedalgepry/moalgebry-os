@@ -28,6 +28,10 @@ def render(environment: dict[str, str]) -> str:
     return completed.stdout
 
 
+def problems_text(text: str) -> list[str]:
+    return written(text)
+
+
 def written(text: str) -> list[str]:
     with tempfile.TemporaryDirectory() as directory:
         (Path(directory) / "91-moalgebry-theme").write_text(text, encoding="utf-8")
@@ -53,11 +57,15 @@ class ThemeDefaultsTests(unittest.TestCase):
 
     def test_an_untyped_empty_array_is_rejected(self) -> None:
         # This shipped once: dconf cannot infer a type from [] and drops the file.
-        text = render({}).replace("favorite-apps=", "favorite-apps=", 1)
-        broken = text.replace(
-            "favorite-apps=['firefox_firefox.desktop']", "favorite-apps=[]"
-        )
+        # The value is taken from the rendered text rather than written out here, so
+        # changing what the panel pins does not quietly turn this test into a test of
+        # nothing: it did exactly that when the pinned list stopped being Firefox.
+        text = render({})
+        line = next(row for row in text.splitlines() if row.startswith("favorite-apps="))
+        broken = text.replace(line, "favorite-apps=[]")
         self.assertNotEqual(text, broken)
+        self.assertIn("favorite-apps=[", line)
+        self.assertEqual(1, len(problems_text(broken)))
         self.assertTrue(any("empty array" in problem for problem in written(broken)))
 
     def test_a_stray_quote_after_a_value_is_rejected(self) -> None:

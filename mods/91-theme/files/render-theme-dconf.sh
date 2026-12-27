@@ -55,7 +55,12 @@ case "${MOALGEBRY_CI_SKIP_EXTENSIONS:-0}" in
         skip_extensions moalgebry-panel@moalgebry
         ;;
 esac
-: "${MOALGEBRY_FAVOURITES:=['firefox_firefox.desktop']}"
+# What the panel carries from the first login: our own settings window, the store,
+# the browser, the terminal and the file manager. It used to be Firefox alone, and
+# Firefox is not even the browser this image installs - the default browser is Brave
+# (mods/90-default-browser) - so the one pinned entry on a fresh desktop opened
+# nothing. The ids are checked against the image by the report's ci-apps block.
+: "${MOALGEBRY_FAVOURITES:=['moalgebry-settings.desktop', 'org.gnome.Software.desktop', 'brave-browser.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Nautilus.desktop']}"
 : "${MOALGEBRY_DOCK_AUTOHIDE:=false}"
 : "${MOALGEBRY_DOCK_INTELLIHIDE:=true}"
 : "${MOALGEBRY_WALLPAPER:=/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png}"
@@ -69,6 +74,15 @@ else
 fi
 
 cat <<EOF
+[org/gnome/desktop/input-sources]
+# The installer writes us,ara with grp:alt_shift_toggle into /etc/default/keyboard,
+# and a GNOME session on Wayland never reads that file: it keeps its own list of
+# sources, and that list was empty, so an Arabic desktop had no way to type Arabic.
+# Both ways of switching are set: Super+Space is GNOME's own shortcut for the source
+# list, and grp:alt_shift_toggle is the XKB option people expect.
+sources=[('xkb', 'us'), ('xkb', 'ar')]
+xkb-options=['grp:alt_shift_toggle']
+
 [org/gnome/desktop/interface]
 gtk-theme='${MOALGEBRY_GTK_THEME}'
 # Clear is the shipped icon set. Fluent stays installed underneath as the
