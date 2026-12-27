@@ -245,6 +245,21 @@ fn settings(schema: &str) -> Result<gio::Settings, String> {
     Ok(gio::Settings::new_full(&schema, None::<&gio::SettingsBackend>, None))
 }
 
+/// Flush what was written to the backend.
+///
+/// A settings write is queued and handed to the backend when the main loop runs. The
+/// window has a main loop, so its writes land. A program that sets a value and exits at
+/// once - the command line here - would otherwise drop them, and every reader outside
+/// that process would still see the old value: which is exactly what the theme run
+/// caught, the program reporting the bar glass while the bar on screen never moved.
+pub fn flush(schemas: &[&str]) {
+    for schema in schemas {
+        if let Ok(settings) = settings(schema) {
+            settings.sync();
+        }
+    }
+}
+
 fn set(schema: &str, key: &str, value: &str) -> Result<(), String> {
     let settings = settings(schema)?;
     settings

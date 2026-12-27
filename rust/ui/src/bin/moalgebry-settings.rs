@@ -1472,6 +1472,11 @@ fn main() -> ExitCode {
         };
         return match look::set_finish(finish) {
             Ok(()) => {
+                look::flush(&[
+                    look::INTERFACE_SCHEMA,
+                    look::DASH_TO_PANEL_SCHEMA,
+                    look::USER_THEME_SCHEMA,
+                ]);
                 println!("finish: {finish} panel-glass: {}", look::panel_glass());
                 ExitCode::SUCCESS
             }
@@ -1488,6 +1493,7 @@ fn main() -> ExitCode {
         };
         return match look::set_icons(name) {
             Ok(()) => {
+                look::flush(&[look::INTERFACE_SCHEMA]);
                 println!("icons: {name}");
                 ExitCode::SUCCESS
             }

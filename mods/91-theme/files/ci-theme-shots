@@ -123,21 +123,6 @@ apply_look() {
         say "theme-fail: finish $finish [$applied]"
     fi
     say "applied: $finish [$applied]"
-    reload_panel
-}
-
-# Dash to Panel reads its opacity when it draws the bar, not while it runs: the key
-# changes and the bar on screen does not, which is what run 52108659636 showed - the
-# glass frame and the solid frame were identical pixel for pixel. Reloading is the
-# test of that, and if it is what makes the bar change, the program has to do it too,
-# because a person who picks a finish and sees nothing happen until they log out has
-# the same fault on their own machine.
-reload_panel() {
-    off=$(as_live gnome-extensions disable dash-to-panel@jderose9.github.com 2>&1)
-    sleep 2
-    on=$(as_live gnome-extensions enable dash-to-panel@jderose9.github.com 2>&1)
-    sleep 6
-    say "panel reload: [$off] [$on] bar=[$(as_live moalgebry-settings --panel-glass 2>&1 | tr '\n' ' ')]"
 }
 
 # The three frames a person judges: the bar itself under glass, Files under glass,
