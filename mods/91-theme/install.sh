@@ -793,7 +793,7 @@ while [ "$tries" -lt 180 ]; do
             # resolve is an icon that opens nothing, which is what the one Firefox
             # entry was on a machine whose browser is Brave.
             echo "=== ci-apps ==="
-            for entry in moalgebry-settings org.gnome.Software brave-browser org.gnome.Terminal org.gnome.Nautilus; do
+            for entry in moalgebry-settings org.gnome.Software brave-browser org.gnome.Ptyxis org.gnome.Nautilus; do
                 if [ -f "/usr/share/applications/$entry.desktop" ]; then
                     echo "pinned $entry.desktop: present, $(sed -n 's/^Name=//p' "/usr/share/applications/$entry.desktop" | head -1)"
                 else
@@ -804,6 +804,12 @@ while [ "$tries" -lt 180 ]; do
             echo "input sources: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$locale_uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$locale_uid/bus" timeout 20 gsettings get org.gnome.desktop.input-sources sources 2>&1)"
             echo "xkb options: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$locale_uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$locale_uid/bus" timeout 20 gsettings get org.gnome.desktop.input-sources xkb-options 2>&1)"
             echo "switch-input-source: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$locale_uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$locale_uid/bus" timeout 20 gsettings get org.gnome.desktop.wm.keybindings switch-input-source 2>&1)"
+            # Which terminal Ctrl+Alt+T opens, and whether the second one is gone: the
+            # keybinding runs xdg-terminal-exec, so the answer is in its Ubuntu list.
+            echo "terminal key: $(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$locale_uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$locale_uid/bus" timeout 20 gsettings get org.gnome.settings-daemon.plugins.media-keys terminal 2>&1)"
+            echo "xdg-terminal-exec: $(ls -1 /usr/bin/xdg-terminal-exec 2>&1)"
+            echo "default terminal: $(grep -h . /usr/share/xdg-terminal-exec/ubuntu-xdg-terminals.list 2>&1 | tr '\n' ' ')"
+            echo "gnome-terminal installed: $(dpkg -s gnome-terminal >/dev/null 2>&1 && echo yes || echo no)"
             echo "installer entries: $(ls -1 /usr/share/applications/*alamares* /etc/xdg/autostart/*alamares* /usr/share/applications/*install* 2>/dev/null | tr '\n' ' ')"
             echo "applications in the grid: $(ls -1 /usr/share/applications/*.desktop 2>/dev/null | wc -l)"
             for entry in /usr/share/applications/*.desktop; do

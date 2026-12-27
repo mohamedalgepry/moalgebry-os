@@ -60,7 +60,7 @@ esac
 # Firefox is not even the browser this image installs - the default browser is Brave
 # (mods/90-default-browser) - so the one pinned entry on a fresh desktop opened
 # nothing. The ids are checked against the image by the report's ci-apps block.
-: "${MOALGEBRY_FAVOURITES:=['moalgebry-settings.desktop', 'org.gnome.Software.desktop', 'brave-browser.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Nautilus.desktop']}"
+: "${MOALGEBRY_FAVOURITES:=['moalgebry-settings.desktop', 'org.gnome.Software.desktop', 'brave-browser.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.Nautilus.desktop']}"
 : "${MOALGEBRY_DOCK_AUTOHIDE:=false}"
 : "${MOALGEBRY_DOCK_INTELLIHIDE:=true}"
 : "${MOALGEBRY_WALLPAPER:=/usr/share/backgrounds/moalgebry/moalgebry-wallpaper-dark.png}"

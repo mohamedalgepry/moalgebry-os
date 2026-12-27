@@ -68,13 +68,27 @@ apt install -y \
     sudo \
     curl \
     gnupg \
-    gnome-terminal \
     gnome-text-editor \
     gnome-calendar \
     gnome-software \
     nautilus \
     --install-recommends
 judge "Install Arabic, input methods, driver tooling and session defaults"
+
+# One terminal, not two. Ubuntu 26.04's desktop depends on xdg-terminal-exec, whose
+# Ubuntu list names org.gnome.Ptyxis.desktop, so Ctrl+Alt+T opens Ptyxis whatever else
+# is installed. gnome-terminal was named here and put a second entry called "Terminal"
+# in the application grid - two identical names, one of them redundant. It is removed
+# unless something else in the image depends on it, and the removal is simulated first
+# so a metapackage is never taken down with it.
+if dpkg -s gnome-terminal >/dev/null 2>&1; then
+    if apt-get -s remove gnome-terminal 2>/dev/null | grep -q '^Remv ubuntu-desktop'; then
+        print_warn "gnome-terminal stays: removing it would take a desktop metapackage with it"
+    else
+        apt-get remove -y --purge gnome-terminal
+        judge "Remove the second terminal"
+    fi
+fi
 
 # He wants the snap store and Flatpak both present, so both are kept and wired
 # here rather than left to whatever the desktop seed happens to pull in.
