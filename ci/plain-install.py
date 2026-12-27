@@ -130,6 +130,10 @@ else:
 
 cmd = common + ["-cdrom", str(iso), "-boot", "d", "-no-reboot",
                 "-qmp", f"unix:{qmp},server=on,wait=off"]
+class CommandLost(RuntimeError):
+    """A command was typed into the live session and did not arrive."""
+
+
 def type_text(sender, text):
     """Type lower-case text, digits, spaces, dots and dashes into the focused field.
 
@@ -323,87 +327,84 @@ try:
         # Which route a command can take. Nothing below is attempted until one of them
         # is proven by a frame, because a run that types ten commands into a dialog that
         # never runs them photographs the same desktop ten times and calls it evidence.
+        #
+        # The terminal first: it is an ordinary window and takes keystrokes the way every
+        # other window does. The Shell's own run dialog is the fallback - in the run of
+        # 27 December it was on the screen, its entry stayed empty through every
+        # keystroke, and Enter and Escape both did nothing, so the keys were going
+        # somewhere other than the dialog.
         route = None
-        for attempt in range(2):
-            key(["alt", "f2"], "alt+f2", 2)
-            dialog = None
-            deadline = time.monotonic() + 45
-            while time.monotonic() < deadline:
-                candidate = out_dir / f"theme-00-dialog-{attempt + 1}-{int(deadline - time.monotonic())}.png"
-                frame_to(candidate)
-                if pngcheck.has_run_dialog(candidate):
-                    dialog = candidate
-                    break
-                time.sleep(4)
-            if dialog is None:
-                print(f"theme live: no run dialog within 45s on attempt {attempt + 1}", flush=True)
-                continue
-            print(f"theme live: the run dialog is up on attempt {attempt + 1}", flush=True)
-            key(["ctrl", "a"], "ctrl+a", 1)
-            type_text(sender, "true")
-            time.sleep(1)
-            frame_to(out_dir / f"theme-00-typed-{attempt + 1}.png")
-            for name in ("ret", "kp_enter"):
-                key([name], name, 6)
-                after = out_dir / f"theme-00-after-{name}-{attempt + 1}.png"
-                frame_to(after)
-                # The dialog itself, not "the screen changed": the panel filling its
-                # pinned icons changed the screen and was read as a dialog that never
-                # opened, and ten commands went into a desktop.
-                if not pngcheck.has_run_dialog(after):
-                    print(f"theme live: {name} ran the command; using the run dialog", flush=True)
-                    route = "dialog"
-                    break
-                print(f"theme live: {name} did not run the command", flush=True)
-            if route:
+        key(["ctrl", "alt", "t"], "ctrl+alt+t", 2)
+        deadline = time.monotonic() + 45
+        term = None
+        while time.monotonic() < deadline:
+            candidate = out_dir / f"theme-00-terminal-{int(deadline - time.monotonic())}.png"
+            frame_to(candidate)
+            if moved(candidate, 0.05):
+                term = candidate
                 break
-            # The dialog is up and does not take Enter. It is closed before the shortcut
-            # below is tried: on the bios run of 26 December ctrl+alt+t was sent while
-            # the dialog was on top, the dialog took the keystroke, and the frame of the
-            # dialog that followed was read as "the terminal opened".
-            key(["esc"], "esc", 6)
-            escaped = out_dir / f"theme-00-escaped-{attempt + 1}.png"
-            frame_to(escaped)
-            if pngcheck.has_run_dialog(escaped):
-                print("theme live: the dialog did not close; the session is not where this "
-                      "run thinks it is", flush=True)
-                return False
+            time.sleep(4)
+        if term is not None:
+            route = "terminal"
+            print("theme live: the terminal opened from the keyboard", flush=True)
+            # GNOME Terminal's own first-run banner takes the first line of the window,
+            # and a command typed under it is typed into the banner.
+            click_at(sender, "0.6190,0.2950")
+            time.sleep(4)
+            click_at(sender, "0.4500,0.4200")
+            time.sleep(3)
+        else:
+            print("theme live: ctrl+alt+t opened nothing within 45s", flush=True)
 
         if route is None:
-            before_term = out_dir / "theme-00-before-terminal.png"
-            frame_to(before_term)
-            key(["ctrl", "alt", "t"], "ctrl+alt+t", 2)
-            term = wait_for_change(before_term, "theme-00-terminal", 45)
-            if term is not None:
-                route = "terminal"
-                print("theme live: the terminal opened from the keyboard", flush=True)
-                # GNOME Terminal's own first-run banner takes the first line of the
-                # window, and a command typed under it is typed into the banner.
-                click_at(sender, "0.6190,0.2950")
-                time.sleep(4)
-                click_at(sender, "0.4500,0.4200")
+            for attempt in range(2):
+                key(["alt", "f2"], "alt+f2", 2)
+                dialog = None
+                deadline = time.monotonic() + 45
+                while time.monotonic() < deadline:
+                    candidate = out_dir / f"theme-00-dialog-{attempt + 1}-{int(deadline - time.monotonic())}.png"
+                    frame_to(candidate)
+                    if pngcheck.has_run_dialog(candidate):
+                        dialog = candidate
+                        break
+                    time.sleep(4)
+                if dialog is None:
+                    print(f"theme live: no run dialog within 45s on attempt {attempt + 1}", flush=True)
+                    continue
+                print(f"theme live: the run dialog is up on attempt {attempt + 1}", flush=True)
+                # The dialog fades in, so a frame taken as soon as it is recognisable is
+                # still a dark screen, and every comparison against it is a comparison
+                # against the fade. This one is taken after it has settled.
+                time.sleep(5)
+                settled = out_dir / f"theme-00-dialog-settled-{attempt + 1}.png"
+                frame_to(settled)
+                click_at(sender, "0.5000,0.4700")
                 time.sleep(3)
-                for _ in range(60):
-                    key(["backspace"], "", 0.03)
-                # A window opening is not a shell taking input. One short line is typed
-                # and the frame says whether it arrived, before ten commands are typed
-                # into a window that is only a picture.
-                empty = out_dir / "theme-00-terminal-empty.png"
-                frame_to(empty)
+                key(["ctrl", "a"], "ctrl+a", 1)
                 type_text(sender, "true")
                 time.sleep(1)
-                typed_in = out_dir / "theme-00-terminal-typed.png"
-                frame_to(typed_in)
-                arrived = pngcheck.changed_fraction_in(
-                    str(empty), str(typed_in), (0.25, 0.15, 0.80, 0.75))
-                print(f"theme live: typing into the terminal changed {arrived:.4f} of its area",
-                      flush=True)
-                if arrived < 0.0005:
-                    print("theme live: the text did not reach the terminal", flush=True)
+                frame_to(out_dir / f"theme-00-typed-{attempt + 1}.png")
+                for name in ("ret", "kp_enter"):
+                    key([name], name, 6)
+                    after = out_dir / f"theme-00-after-{name}-{attempt + 1}.png"
+                    frame_to(after)
+                    # The dialog itself, not "the screen changed": the panel filling its
+                    # pinned icons changed the screen and was read as a dialog that never
+                    # opened, and ten commands went into a desktop.
+                    if not pngcheck.has_run_dialog(after):
+                        print(f"theme live: {name} ran the command; using the run dialog", flush=True)
+                        route = "dialog"
+                        break
+                    print(f"theme live: {name} did not run the command", flush=True)
+                if route:
+                    break
+                key(["esc"], "esc", 6)
+                escaped = out_dir / f"theme-00-escaped-{attempt + 1}.png"
+                frame_to(escaped)
+                if pngcheck.has_run_dialog(escaped):
+                    print("theme live: the dialog did not close; the session is not where this "
+                          "run thinks it is", flush=True)
                     return False
-                key(["ret"], "ret", 4)
-            else:
-                print("theme live: ctrl+alt+t opened nothing within 45s", flush=True)
 
         if route is None:
             print("theme live: no route to a command line; the frames say what the "
@@ -420,11 +421,21 @@ try:
                 frame_to(out_dir / f"cmd-{name}.png")
                 key(["ret"], "ret", 4)
                 return
+            # The terminal: clear the line, type, prove the text arrived, then run it.
+            # A command typed into a window that is only a picture is the failure this
+            # whole probe exists to prevent, so the frame decides before Enter is pressed.
             for _ in range(60):
-                key(["backspace"], "", 0.03)
+                key(["backspace"], "", 0.02)
+            before = out_dir / f"cmd-{name}-before.png"
+            frame_to(before)
             type_text(sender, text)
             time.sleep(1)
-            frame_to(out_dir / f"cmd-{name}.png")
+            after = out_dir / f"cmd-{name}.png"
+            frame_to(after)
+            arrived = pngcheck.changed_fraction_in(str(before), str(after), (0.25, 0.15, 0.80, 0.75))
+            print(f"theme live: {name} changed {arrived:.4f} of the terminal", flush=True)
+            if arrived < 0.0003:
+                raise CommandLost(name)
             key(["ret"], "ret", 4)
 
         def shot(name, setup, opener, settle=16):
@@ -1306,7 +1317,12 @@ try:
             print("theme live: the live desktop is up")
         else:
             print("theme live: no session panel yet; driving the frames anyway")
-        drove = capture_theme_live(send, frame_to, serial_text, serial_socket, out)
+        try:
+            drove = capture_theme_live(send, frame_to, serial_text, serial_socket, out)
+        except CommandLost as lost:
+            print(f"theme live: the command {lost} never reached the session; "
+                  "no frame from this run is theme evidence", flush=True)
+            drove = False
         raise SystemExit(0 if drove else 1)
 
     if os.environ.get("MOALGEBRY_CI_SETTINGS_ONLY", "0") == "1":
