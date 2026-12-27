@@ -71,11 +71,9 @@ as_live mkdir -p "/home/$account/.config/moalgebry" >/dev/null 2>&1 || true
 as_live touch "/home/$account/.config/moalgebry/welcome-done" >/dev/null 2>&1 || true
 say "welcome at login: $(pgrep -u "$account" -f moalgebry-welcome | tr '\n' ' ' || echo none) done-flag=$([ -e "/home/$account/.config/moalgebry/welcome-done" ] && echo set || echo missing)"
 pkill -u "$account" -f moalgebry-welcome >/dev/null 2>&1 || true
-# And kept away: the flag did not stop it, and it came back at fifteen forty-five in
-# run 52128062075, long after this line had run, and sat over the frames.
-( while :; do pkill -u "$account" -f moalgebry-welcome >/dev/null 2>&1; sleep 5; done ) &
-welcome_killer=$!
-say "welcome killer: $welcome_killer"
+# Killed before every frame instead of in a loop: a killer running for the whole run
+# brought the session down - run 52142901565 shows a fresh gdm-autologin session at
+# line 802 and Calamares starting, and the frames stopped after the second.
 sleep 5
 
 # The panel fills its own icons a few seconds after login, and a frame taken before
@@ -86,6 +84,7 @@ sleep 60
 
 shot() {
     name="$1"
+    pkill -u "$account" -f moalgebry-welcome >/dev/null 2>&1 || true
     sleep 8
     # No picture is taken here. GNOME answers the D-Bus screenshot call with
     # "AccessDenied: Screenshot is not allowed" to anything that is not the shell, so
@@ -206,6 +205,5 @@ apply_look solid-dark
 shot theme-15-measure-solid-on-white
 apply_look glass-dark
 
-kill "$welcome_killer" >/dev/null 2>&1 || true
 say "theme-done: $((number - 1)) frames"
 say "=== end ci-theme ==="
