@@ -51,7 +51,8 @@ as_live() {
         "$@"
 }
 read_back() {
-    as_live gsettings get "$1" 2>&1 | tr -d "'"
+    # "$@", not "$1": a schema alone is not a key, and gsettings answers "Usage:".
+    as_live gsettings get "$@" 2>&1 | tr -d "'" | tr '\n' ' '
 }
 
 
@@ -128,19 +129,19 @@ apply_look() {
     theme="$1"
     light="$2"
     glass="$3"
-    as_live gsettings set org.gnome.desktop.interface gtk-theme "$theme" >/dev/null 2>&1 \
-        || say "theme-fail: gtk-theme $theme"
-    as_live gsettings set org.gnome.desktop.interface color-scheme "prefer-$light" >/dev/null 2>&1 \
-        || say "theme-fail: color-scheme prefer-$light"
+    theme_error=$(as_live gsettings set org.gnome.desktop.interface gtk-theme "$theme" 2>&1) \
+        || say "theme-fail: gtk-theme $theme [$theme_error]"
+    theme_error=$(as_live gsettings set org.gnome.desktop.interface color-scheme "prefer-$light" 2>&1) \
+        || say "theme-fail: color-scheme prefer-$light [$theme_error]"
     link_libadwaita "$theme"
     if [ "$glass" = glass ]; then
-        as_live gsettings set org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity true >/dev/null 2>&1 \
-            || say "theme-fail: panel glass"
-        as_live gsettings set org.gnome.shell.extensions.dash-to-panel trans-panel-opacity 0.55 >/dev/null 2>&1 \
-            || say "theme-fail: panel opacity"
+        panel_error=$(as_live gsettings set org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity true 2>&1) \
+            || say "theme-fail: panel glass [$panel_error]"
+        panel_error=$(as_live gsettings set org.gnome.shell.extensions.dash-to-panel trans-panel-opacity 0.55 2>&1) \
+            || say "theme-fail: panel opacity [$panel_error]"
     else
-        as_live gsettings set org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity false >/dev/null 2>&1 \
-            || say "theme-fail: panel solid"
+        panel_error=$(as_live gsettings set org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity false 2>&1) \
+            || say "theme-fail: panel solid [$panel_error]"
     fi
 }
 
@@ -178,8 +179,8 @@ close_window nautilus
 # not with a description.
 number=8
 for set in Moalgebry-Clear Moalgebry-Fluent Moalgebry-Win11 Moalgebry-Win10 Moalgebry-Mac Moalgebry-Flat; do
-    as_live gsettings set org.gnome.desktop.interface icon-theme "$set" >/dev/null 2>&1 \
-        || say "theme-fail: icon-theme $set"
+    theme_error=$(as_live gsettings set org.gnome.desktop.interface icon-theme "$set" 2>&1) \
+        || say "theme-fail: icon-theme $set [$theme_error]"
     apply_look Moalgebry-Glass dark glass
     open_window nautilus
     shot "theme-$(printf '%02d' "$number")-icons-$(echo "$set" | tr 'A-Z' 'a-z' | sed 's/^moalgebry-//')"

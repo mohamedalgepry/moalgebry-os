@@ -54,6 +54,13 @@ with disk.open("wb") as handle:
 qmp = out / "qmp-install.sock"
 serial = out / "serial.log"
 serial_socket = os.environ.get("MOALGEBRY_CI_SERIAL_SOCKET", "").strip()
+# A socket as the serial backend means QEMU only drains the guest's console while a
+# client is connected, and a theme run types nothing into it: in run 52089825286 the
+# guest's own announcements sat in the console until its buffer filled and then arrived
+# in a burst, so the first frames were read long after they were made. A plain file is
+# drained always, and that run's console is only ever read.
+if os.environ.get("MOALGEBRY_CI_THEME_LIVE", "0") == "1":
+    serial_socket = ""
 serial.write_text("")
 report_log = out / "guest-report.log"
 report_log.write_text("")
