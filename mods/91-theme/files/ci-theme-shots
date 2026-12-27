@@ -71,6 +71,11 @@ as_live mkdir -p "/home/$account/.config/moalgebry" >/dev/null 2>&1 || true
 as_live touch "/home/$account/.config/moalgebry/welcome-done" >/dev/null 2>&1 || true
 say "welcome at login: $(pgrep -u "$account" -f moalgebry-welcome | tr '\n' ' ' || echo none) done-flag=$([ -e "/home/$account/.config/moalgebry/welcome-done" ] && echo set || echo missing)"
 pkill -u "$account" -f moalgebry-welcome >/dev/null 2>&1 || true
+# And kept away: the flag did not stop it, and it came back at fifteen forty-five in
+# run 52128062075, long after this line had run, and sat over the frames.
+( while :; do pkill -u "$account" -f moalgebry-welcome >/dev/null 2>&1; sleep 5; done ) &
+welcome_killer=$!
+say "welcome killer: $welcome_killer"
 sleep 5
 
 # The panel fills its own icons a few seconds after login, and a frame taken before
@@ -102,7 +107,7 @@ open_window() {
     if ! opened=$(as_live gio launch "$desktop" 2>&1); then
         say "theme-fail: open $desktop [$opened]"
     fi
-    sleep 16
+    sleep 45
     # A window that never appeared is a frame of the desktop with a window's name on it.
     say "opened: $desktop [$opened] windows=$(pgrep -u "$account" -f "$(basename "${desktop%.desktop}" | cut -d. -f3 | tr 'A-Z' 'a-z')" | wc -l)"
 }
@@ -146,7 +151,7 @@ apply_look glass-dark
 shot theme-01-glass-dark-panel
 open_window /usr/share/applications/org.gnome.Nautilus.desktop
 shot theme-02-glass-dark-files
-open_window /usr/share/applications/org.moalgebry.Settings.desktop
+open_window /usr/share/applications/moalgebry-settings.desktop
 shot theme-03-glass-dark-our-settings
 close_window moalgebry-settings
 close_window nautilus
@@ -201,5 +206,6 @@ apply_look solid-dark
 shot theme-15-measure-solid-on-white
 apply_look glass-dark
 
+kill "$welcome_killer" >/dev/null 2>&1 || true
 say "theme-done: $((number - 1)) frames"
 say "=== end ci-theme ==="
