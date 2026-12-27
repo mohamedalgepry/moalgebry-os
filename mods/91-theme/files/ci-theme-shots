@@ -6,24 +6,37 @@
 # session - into the Shell's run dialog and into a terminal - and on this image no
 # key reached either, so the session does the work itself: it applies the look with
 # the same keys the settings window writes, photographs the screen with GNOME's own
-# screenshot API, and prints one line per frame on the CI report channel. That line
-# carries what gsettings reads back, not what was asked for.
+# screenshot API, and announces every frame. The announcement carries what
+# gsettings reads back, not what was asked for.
+#
+# Every line goes out on three channels at once, because one of them was already
+# silent once: the virtio report port the harness reads, the machine's own serial
+# console, and a file inside the guest. Run 52067328892 wrote nothing to any of
+# them: the port was not a character device when this started, and the whole
+# sequence went to a file nobody can read from outside.
 
 set -u
 
+log=/var/log/moalgebry-ci-theme.log
 report=/dev/virtio-ports/org.moalgebry.ci.report
+: >"$log"
 modprobe virtio_console 2>/dev/null || true
-for _ in 1 2 3 4 5 6; do
+for _ in $(seq 1 30); do
     [ -c "$report" ] && break
     sleep 2
 done
-if [ -c "$report" ]; then
-    exec >>"$report" 2>&1
-else
-    exec >>/var/log/moalgebry-ci-theme.log 2>&1
-fi
 
-echo "=== ci-theme ==="
+say() {
+    printf '%s\n' "$*" >>"$log"
+    if [ -c "$report" ]; then
+        printf '%s\n' "$*" >>"$report" 2>/dev/null || true
+    fi
+    printf '%s\n' "$*" >>/dev/ttyS0 2>/dev/null || true
+}
+
+say "=== ci-theme ==="
+say "report port: $([ -c "$report" ] && echo present || echo missing) ttyS0: $([ -w /dev/ttyS0 ] && echo writable || echo not-writable)"
+
 
 account=live
 uid=$(id -u "$account" 2>/dev/null || echo 1000)
@@ -56,7 +69,7 @@ as_live gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-
 # that arrives while it is still waiting for the desktop would be read late, and two
 # announcements read together would give two names to one screen.
 sleep 90
-echo "welcome at login: $(pgrep -u "$account" -f moalgebry-welcome | tr '\n' ' ' || echo none)"
+say "welcome at login: $(pgrep -u "$account" -f moalgebry-welcome | tr '\n' ' ' || echo none)"
 pkill -u "$account" -f moalgebry-welcome >/dev/null 2>&1 || true
 sleep 4
 
@@ -70,10 +83,10 @@ shot() {
         --object-path /org/gnome/Shell/Screenshot \
         --method org.gnome.Shell.Screenshot.Screenshot false false "$file" \
         >/dev/null 2>&1
-    echo "theme-shot: $name theme=$(read_back org.gnome.desktop.interface gtk-theme) icons=$(read_back org.gnome.desktop.interface icon-theme) scheme=$(read_back org.gnome.desktop.interface color-scheme) panel=$(read_back org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity)/$(read_back org.gnome.shell.extensions.dash-to-panel trans-panel-opacity) file=$file bytes=$(stat -c %s "$file" 2>/dev/null || echo 0)"
+    say "theme-shot: $name theme=$(read_back org.gnome.desktop.interface gtk-theme) icons=$(read_back org.gnome.desktop.interface icon-theme) scheme=$(read_back org.gnome.desktop.interface color-scheme) panel=$(read_back org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity)/$(read_back org.gnome.shell.extensions.dash-to-panel trans-panel-opacity) file=$file bytes=$(stat -c %s "$file" 2>/dev/null || echo 0)"
     # The harness takes its own frame when it reads this line, and that frame is the
     # one the run is judged on.
-    echo "theme-marker: $name"
+    say "theme-marker: $name"
 }
 
 open_window() {
@@ -96,12 +109,12 @@ link_libadwaita() {
         rm -f "$target"
         if [ -d "$source" ]; then
             sudo -u "$account" ln -sfn "$source" "$target" \
-                || echo "theme-fail: libadwaita link $1"
+                || say "theme-fail: libadwaita link $1"
         else
-            echo "theme-fail: no gtk-4.0 in theme $1"
+            say "theme-fail: no gtk-4.0 in theme $1"
         fi
     fi
-    echo "libadwaita: $(readlink "$target" 2>/dev/null || echo none)"
+    say "libadwaita: $(readlink "$target" 2>/dev/null || echo none)"
 }
 
 # The four finishes exactly as the settings window sets them: the theme name for
@@ -112,18 +125,18 @@ apply_look() {
     light="$2"
     glass="$3"
     as_live gsettings set org.gnome.desktop.interface gtk-theme "$theme" >/dev/null 2>&1 \
-        || echo "theme-fail: gtk-theme $theme"
+        || say "theme-fail: gtk-theme $theme"
     as_live gsettings set org.gnome.desktop.interface color-scheme "prefer-$light" >/dev/null 2>&1 \
-        || echo "theme-fail: color-scheme prefer-$light"
+        || say "theme-fail: color-scheme prefer-$light"
     link_libadwaita "$theme"
     if [ "$glass" = glass ]; then
         as_live gsettings set org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity true >/dev/null 2>&1 \
-            || echo "theme-fail: panel glass"
+            || say "theme-fail: panel glass"
         as_live gsettings set org.gnome.shell.extensions.dash-to-panel trans-panel-opacity 0.55 >/dev/null 2>&1 \
-            || echo "theme-fail: panel opacity"
+            || say "theme-fail: panel opacity"
     else
         as_live gsettings set org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity false >/dev/null 2>&1 \
-            || echo "theme-fail: panel solid"
+            || say "theme-fail: panel solid"
     fi
 }
 
@@ -159,7 +172,7 @@ close_window nautilus
 number=8
 for set in Moalgebry-Clear Moalgebry-Fluent Moalgebry-Win11 Moalgebry-Win10 Moalgebry-Mac Moalgebry-Flat; do
     as_live gsettings set org.gnome.desktop.interface icon-theme "$set" >/dev/null 2>&1 \
-        || echo "theme-fail: icon-theme $set"
+        || say "theme-fail: icon-theme $set"
     apply_look Moalgebry-Glass dark glass
     open_window nautilus
     shot "theme-$(printf '%02d' "$number")-icons-$(echo "$set" | tr 'A-Z' 'a-z' | sed 's/^moalgebry-//')"
@@ -167,5 +180,5 @@ for set in Moalgebry-Clear Moalgebry-Fluent Moalgebry-Win11 Moalgebry-Win10 Moal
     number=$((number + 1))
 done
 
-echo "theme-done: $((number - 1)) frames"
-echo "=== end ci-theme ==="
+say "theme-done: $((number - 1)) frames"
+say "=== end ci-theme ==="
