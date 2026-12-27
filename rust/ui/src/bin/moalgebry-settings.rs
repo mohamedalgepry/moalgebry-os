@@ -167,6 +167,36 @@ fn appearance_page() -> adw::PreferencesPage {
     });
     group.add(&scheme_row);
 
+    // The finish: the same desktop on solid or glass surfaces, dark or light. It is
+    // the theme name plus the colour scheme - the theme package carries a Moalgebry
+    // and a Moalgebry-Glass theme for GTK3 and for libadwaita - so this row writes
+    // both, and the scheme row above stays as the quick way to change only the mode.
+    let finish_ids: Vec<&'static str> = look::FINISHES.iter().map(|(id, _, _)| *id).collect();
+    let finish_names: Vec<&str> = look::FINISHES
+        .iter()
+        .map(|(_, english, arabic)| tr(english, arabic))
+        .collect();
+    let finish_row = adw::ComboRow::builder()
+        .title(tr("Finish", "نوع الشكل"))
+        .model(&gtk::StringList::new(&finish_names))
+        .build();
+    if let Some(index) = finish_ids.iter().position(|id| *id == look::finish()) {
+        finish_row.set_selected(index as u32);
+    }
+    let finish_row_for_signal = finish_row.clone();
+    finish_row.connect_selected_notify(move |row| {
+        let index = row.selected() as usize;
+        if let Some(id) = finish_ids.get(index) {
+            if let Err(reason) = look::set_finish(id) {
+                eprintln!("moalgebry-settings: {reason}");
+                finish_row_for_signal.set_subtitle(&said_plainly(&reason));
+            } else {
+                finish_row_for_signal.set_subtitle("");
+            }
+        }
+    });
+    group.add(&finish_row);
+
     let icons = look::icon_sets();
     let icon_names: Vec<&str> = icons.iter().map(|(_, label)| *label).collect();
     let icon_ids: Vec<&str> = icons.iter().map(|(name, _)| *name).collect();

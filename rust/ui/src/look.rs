@@ -320,6 +320,10 @@ pub fn icon_sets() -> Vec<(&'static str, &'static str)> {
         ("Moalgebry-Win11", "Moalgebry Windows 11"),
         ("Moalgebry-Win10", "Moalgebry Windows 10"),
         ("Moalgebry-Mac", "Moalgebry Mac"),
+        // Installed since the 1.1.0 packages and never offered: the list is what the
+        // appearance page shows, so a set that is on disk and not in this list is a
+        // set nobody can pick.
+        ("Moalgebry-Flat", "Moalgebry Flat"),
         ("Adwaita", "Adwaita"),
     ];
     KNOWN
@@ -376,13 +380,80 @@ pub fn set_scheme(scheme: &str) -> Result<(), String> {
     }
 }
 
+/// The four finishes the theme package ships, as (id, English, Arabic).
+///
+/// The finish is not a look: it is the same desktop drawn on solid or translucent
+/// surfaces, in the dark or the light scheme. The theme package carries a GTK3 and
+/// GTK4 theme for each - Moalgebry and Moalgebry-Glass - so the finish is the theme
+/// name plus the colour scheme, and nothing else has to be installed to offer it.
+pub const FINISHES: &[(&str, &str, &str)] = &[
+    ("solid-dark", "Solid, dark", "صلب غامق"),
+    ("solid-light", "Solid, light", "صلب فاتح"),
+    ("glass-dark", "Glass, dark", "زجاجي غامق"),
+    ("glass-light", "Glass, light", "زجاجي فاتح"),
+];
+
+const GLASS_THEME: &str = "Moalgebry-Glass";
+const SOLID_THEME: &str = "Moalgebry";
+
+/// Which of the four finishes the session is showing, judged by the theme name and
+/// the colour scheme, because those are what a finish actually is.
+pub fn finish() -> String {
+    let settings = match settings(INTERFACE_SCHEMA) {
+        Ok(settings) => settings,
+        Err(_) => return "solid-dark".to_string(),
+    };
+    let glass = settings.string("gtk-theme").contains("Glass");
+    let light = settings.string("color-scheme") == "prefer-light";
+    match (glass, light) {
+        (true, true) => "glass-light",
+        (true, false) => "glass-dark",
+        (false, true) => "solid-light",
+        (false, false) => "solid-dark",
+    }
+    .to_string()
+}
+
+/// Set one of the four finishes: the theme name for GTK3, the colour scheme, and
+/// the libadwaita link, which is what makes Files and this window follow too.
+pub fn set_finish(id: &str) -> Result<(), String> {
+    let (glass, light) = match id {
+        "solid-dark" => (false, false),
+        "solid-light" => (false, true),
+        "glass-dark" => (true, false),
+        "glass-light" => (true, true),
+        other => return Err(format!("there is no finish called {other}")),
+    };
+    let theme = if glass { GLASS_THEME } else { SOLID_THEME };
+    if !Path::new("/usr/share/themes").join(theme).is_dir() {
+        return Err(format!("the {theme} theme is not installed"));
+    }
+    set(INTERFACE_SCHEMA, "gtk-theme", theme)?;
+    set(
+        INTERFACE_SCHEMA,
+        "color-scheme",
+        if light { "prefer-light" } else { "prefer-dark" },
+    )?;
+    link_libadwaita(theme)?;
+    Ok(())
+}
+
 /// Set the whole look. Returns the reason it failed, in words a person can act
 /// on, rather than a silent no-op.
 pub fn apply(id: &str) -> Result<&'static Look, String> {
     let look = by_id(id).ok_or_else(|| format!("there is no look called {id}"))?;
     set(INTERFACE_SCHEMA, "icon-theme", look.icons)?;
-    set(INTERFACE_SCHEMA, "gtk-theme", look.gtk)?;
-    link_libadwaita(look.gtk)?;
+    // A look that brings its own theme (the Mac and the Fluent ones) keeps it. Our
+    // own looks are drawn by the Moalgebry theme, and whether that theme is the
+    // solid or the glass cut is the person's own choice on the same page: a look
+    // that reset it to solid would undo the finish every time the look changed.
+    let gtk = if look.gtk == SOLID_THEME && finish().starts_with("glass") {
+        GLASS_THEME
+    } else {
+        look.gtk
+    };
+    set(INTERFACE_SCHEMA, "gtk-theme", gtk)?;
+    link_libadwaita(gtk)?;
     // The colour scheme is the person's own choice, with its own control on the
     // same page. A look that wrote it would undo a light desktop every time the
     // look changed.
