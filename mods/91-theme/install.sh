@@ -810,6 +810,9 @@ while [ "$tries" -lt 180 ]; do
             echo "xdg-terminal-exec: $(ls -1 /usr/bin/xdg-terminal-exec 2>&1)"
             echo "default terminal: $(grep -h . /usr/share/xdg-terminal-exec/ubuntu-xdg-terminals.list 2>&1 | tr '\n' ' ')"
             echo "gnome-terminal installed: $(dpkg -s gnome-terminal >/dev/null 2>&1 && echo yes || echo no)"
+            # Whether the installer is offered here: 1 on an installed system, 0 in the
+            # live session, where it has to stay.
+            echo "installer entry hidden: $(grep -c '^NoDisplay=true' /usr/share/applications/calamares.desktop 2>/dev/null || echo 0)"
             echo "installer entries: $(ls -1 /usr/share/applications/*alamares* /etc/xdg/autostart/*alamares* /usr/share/applications/*install* 2>/dev/null | tr '\n' ' ')"
             echo "applications in the grid: $(ls -1 /usr/share/applications/*.desktop 2>/dev/null | wc -l)"
             for entry in /usr/share/applications/*.desktop; do
