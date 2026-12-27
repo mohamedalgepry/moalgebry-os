@@ -419,30 +419,42 @@ try:
             frame_to(out_dir / name)
             print(f"theme live: {name}", flush=True)
 
+        # The panel is part of the finish: dash-to-panel paints the bar from its own
+        # opacity setting, so glass means a translucent bar and solid puts back the one
+        # the image ships. These are the same two keys the settings window writes.
+        panel_glass = ["gsettings set org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity true",
+                       "gsettings set org.gnome.shell.extensions.dash-to-panel trans-panel-opacity 0.55"]
+        panel_solid = ["gsettings set org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity false"]
         glass_dark = ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry-Glass",
                       "gbry-gtk4-look glass dark",
-                      "gsettings set org.gnome.desktop.interface color-scheme prefer-dark"]
+                      "gsettings set org.gnome.desktop.interface color-scheme prefer-dark"] + panel_glass
         solid_dark = ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry",
                       "gbry-gtk4-look solid dark",
-                      "gsettings set org.gnome.desktop.interface color-scheme prefer-dark"]
+                      "gsettings set org.gnome.desktop.interface color-scheme prefer-dark"] + panel_solid
+        glass_light = ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry-Glass",
+                       "gbry-gtk4-look glass light",
+                       "gsettings set org.gnome.desktop.interface color-scheme prefer-light"] + panel_glass
+        solid_light = ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry",
+                       "gbry-gtk4-look solid light",
+                       "gsettings set org.gnome.desktop.interface color-scheme prefer-light"] + panel_solid
 
-        shot("theme-01-glass-dark-files.png", glass_dark, "nautilus")
-        shot("theme-02-glass-dark-our-settings.png", [], "moalgebry-settings")
+        # The three frames that are the answer: the panel itself under glass, Files, and
+        # our own window. The panel frames have no window on them on purpose - a panel
+        # photographed behind a window is a frame of the window.
+        shot("theme-01-glass-dark-panel.png", glass_dark, "nautilus -q")
+        shot("theme-02-glass-dark-files.png", [], "nautilus")
+        shot("theme-03-glass-dark-our-settings.png", [], "moalgebry-settings")
         command("pkill -f moalgebry-settings", "kill-settings")
-        shot("theme-03-solid-dark-files.png", solid_dark, "nautilus -q")
-        shot("theme-04-glass-light-files.png",
-             ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry-Glass",
-              "gbry-gtk4-look glass light",
-              "gsettings set org.gnome.desktop.interface color-scheme prefer-light"], "nautilus")
-        shot("theme-05-solid-light-files.png",
-             ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry",
-              "gbry-gtk4-look solid light"], "nautilus -q")
+        shot("theme-04-solid-dark-files.png", solid_dark, "nautilus -q")
+        shot("theme-05-glass-light-panel.png", glass_light, "nautilus -q")
+        shot("theme-06-glass-light-files.png", [], "nautilus")
+        shot("theme-07-solid-light-files.png", solid_light, "nautilus -q")
 
         # One frame per icon set, with the same window open, so the sets can be compared
         # against each other and not against a description.
         for number, icon_set in enumerate(
                 ("Moalgebry-Clear", "Moalgebry-Fluent", "Moalgebry-Win11",
-                 "Moalgebry-Win10", "Moalgebry-Mac"), start=6):
+                 "Moalgebry-Win10", "Moalgebry-Mac", "Moalgebry-Flat"), start=8):
             shot(f"theme-{number:02d}-icons-{icon_set.split('-')[-1].lower()}.png",
                  [f"gsettings set org.gnome.desktop.interface icon-theme {icon_set}",
                   "gsettings set org.gnome.desktop.interface color-scheme prefer-dark",
