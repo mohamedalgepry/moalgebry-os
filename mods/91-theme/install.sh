@@ -1157,6 +1157,34 @@ AUTOSTART
     print_ok "enabled the settings window at login for the CI capture"
 fi
 
+# A run that photographs the looks cannot rely on a keystroke reaching the session:
+# five runs sent keys into this session and none arrived, in the Shell's run dialog
+# or in a terminal, and the shipped image has no console to type on either. So for a
+# CI build the session drives itself. An autostart script applies each look from
+# inside the session with the same keys the settings window writes, photographs the
+# screen with GNOME's own screenshot API, and announces each frame on the CI report
+# channel - that announcement is what tells the harness to take the frame it judges.
+# Staged only when the builder asks for the theme run, so a shipped image carries
+# none of it.
+if grep -qs '^MOALGEBRY_CI_THEME_LIVE=1$' /root/moalgebry-ci.env; then
+    install -d -m 0755 /etc/xdg/autostart
+    install -m 0755 "$here_files/ci-theme-shots" /usr/local/bin/moalgebry-ci-theme-shots
+    cat > /etc/xdg/autostart/moalgebry-ci-theme-shots.desktop <<'AUTOSTART'
+[Desktop Entry]
+Type=Application
+Name=Moalgebry theme frames (CI)
+Comment=Applies each look in the session and announces each frame on the CI report channel
+Exec=sudo -n /usr/local/bin/moalgebry-ci-theme-shots
+Terminal=false
+X-GNOME-Autostart-enabled=true
+NoDisplay=true
+AUTOSTART
+    chmod 0644 /etc/xdg/autostart/moalgebry-ci-theme-shots.desktop
+    print_ok "enabled the theme frames in the session for the CI capture"
+else
+    rm -f /etc/xdg/autostart/moalgebry-ci-theme-shots.desktop /usr/local/bin/moalgebry-ci-theme-shots
+fi
+
 if grep -qs '^MOALGEBRY_CI_SHOWCASE=1$' /root/moalgebry-ci.env; then
     install -m 0644 /dev/null /etc/moalgebry-showcase
 fi

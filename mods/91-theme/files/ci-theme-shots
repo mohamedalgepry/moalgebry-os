@@ -1,0 +1,171 @@
+#!/bin/bash
+# CI only. The live session applies each look and announces it; the harness takes
+# the frame it judges the moment it reads the announcement.
+#
+# Nothing is driven from outside the machine. Five runs sent keystrokes into this
+# session - into the Shell's run dialog and into a terminal - and on this image no
+# key reached either, so the session does the work itself: it applies the look with
+# the same keys the settings window writes, photographs the screen with GNOME's own
+# screenshot API, and prints one line per frame on the CI report channel. That line
+# carries what gsettings reads back, not what was asked for.
+
+set -u
+
+report=/dev/virtio-ports/org.moalgebry.ci.report
+modprobe virtio_console 2>/dev/null || true
+for _ in 1 2 3 4 5 6; do
+    [ -c "$report" ] && break
+    sleep 2
+done
+if [ -c "$report" ]; then
+    exec >>"$report" 2>&1
+else
+    exec >>/var/log/moalgebry-ci-theme.log 2>&1
+fi
+
+echo "=== ci-theme ==="
+
+account=live
+uid=$(id -u "$account" 2>/dev/null || echo 1000)
+wayland_socket=$(ls /run/user/"$uid"/wayland-* 2>/dev/null | head -1)
+as_live() {
+    sudo -u "$account" env \
+        XDG_RUNTIME_DIR=/run/user/"$uid" \
+        WAYLAND_DISPLAY="$(basename "${wayland_socket:-wayland-0}")" \
+        DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/"$uid"/bus \
+        "$@"
+}
+read_back() {
+    as_live gsettings get "$1" 2>/dev/null | tr -d "'"
+}
+
+out=/tmp/theme-shots
+mkdir -p "$out"
+chmod 0777 "$out"
+
+# A blanked screen is a black picture, and this session idles out in minutes.
+as_live gsettings set org.gnome.desktop.session idle-delay 0 >/dev/null 2>&1 || true
+as_live gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type nothing >/dev/null 2>&1 || true
+
+# The panel fills its own icons a few seconds after login, and a frame taken before
+# that is a frame of a half-drawn bar. The welcome window opens at login too, and a
+# panel frame with a window on it is a frame of the window.
+#
+# Ninety seconds, not five: the harness has to be listening before the first frame is
+# announced. It takes its own frame when it reads an announcement, so an announcement
+# that arrives while it is still waiting for the desktop would be read late, and two
+# announcements read together would give two names to one screen.
+sleep 90
+echo "welcome at login: $(pgrep -u "$account" -f moalgebry-welcome | tr '\n' ' ' || echo none)"
+pkill -u "$account" -f moalgebry-welcome >/dev/null 2>&1 || true
+sleep 4
+
+shot() {
+    name="$1"
+    sleep 8
+    file="$out/$name.png"
+    rm -f "$file"
+    as_live gdbus call --session \
+        --dest org.gnome.Shell.Screenshot \
+        --object-path /org/gnome/Shell/Screenshot \
+        --method org.gnome.Shell.Screenshot.Screenshot false false "$file" \
+        >/dev/null 2>&1
+    echo "theme-shot: $name theme=$(read_back org.gnome.desktop.interface gtk-theme) icons=$(read_back org.gnome.desktop.interface icon-theme) scheme=$(read_back org.gnome.desktop.interface color-scheme) panel=$(read_back org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity)/$(read_back org.gnome.shell.extensions.dash-to-panel trans-panel-opacity) file=$file bytes=$(stat -c %s "$file" 2>/dev/null || echo 0)"
+    # The harness takes its own frame when it reads this line, and that frame is the
+    # one the run is judged on.
+    echo "theme-marker: $name"
+}
+
+open_window() {
+    as_live "$@" >/dev/null 2>&1 &
+    sleep 14
+}
+
+close_window() {
+    pkill -u "$account" -f "$1" >/dev/null 2>&1 || true
+    sleep 6
+}
+
+# What makes a GTK4 window follow the theme at all. Our settings window does this
+# with a symlink from ~/.config/gtk-4.0 to the theme's own gtk-4.0; without it Files
+# stays on Adwaita and every finish looks identical in its frame.
+link_libadwaita() {
+    source=/usr/share/themes/$1/gtk-4.0
+    target=/home/"$account"/.config/gtk-4.0
+    if [ -L "$target" ] || [ ! -e "$target" ]; then
+        rm -f "$target"
+        if [ -d "$source" ]; then
+            sudo -u "$account" ln -sfn "$source" "$target" \
+                || echo "theme-fail: libadwaita link $1"
+        else
+            echo "theme-fail: no gtk-4.0 in theme $1"
+        fi
+    fi
+    echo "libadwaita: $(readlink "$target" 2>/dev/null || echo none)"
+}
+
+# The four finishes exactly as the settings window sets them: the theme name for
+# GTK3, the colour scheme, the libadwaita link for GTK4, and the bar, which is
+# painted by dash-to-panel from its own opacity rather than by a shell stylesheet.
+apply_look() {
+    theme="$1"
+    light="$2"
+    glass="$3"
+    as_live gsettings set org.gnome.desktop.interface gtk-theme "$theme" >/dev/null 2>&1 \
+        || echo "theme-fail: gtk-theme $theme"
+    as_live gsettings set org.gnome.desktop.interface color-scheme "prefer-$light" >/dev/null 2>&1 \
+        || echo "theme-fail: color-scheme prefer-$light"
+    link_libadwaita "$theme"
+    if [ "$glass" = glass ]; then
+        as_live gsettings set org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity true >/dev/null 2>&1 \
+            || echo "theme-fail: panel glass"
+        as_live gsettings set org.gnome.shell.extensions.dash-to-panel trans-panel-opacity 0.55 >/dev/null 2>&1 \
+            || echo "theme-fail: panel opacity"
+    else
+        as_live gsettings set org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity false >/dev/null 2>&1 \
+            || echo "theme-fail: panel solid"
+    fi
+}
+
+# The three frames a person judges: the bar itself under glass, Files under glass,
+# and our own window under glass. The panel frames carry no window on purpose.
+apply_look Moalgebry-Glass dark glass
+shot theme-01-glass-dark-panel
+open_window nautilus
+shot theme-02-glass-dark-files
+open_window moalgebry-settings
+shot theme-03-glass-dark-our-settings
+close_window moalgebry-settings
+close_window nautilus
+
+apply_look Moalgebry dark solid
+open_window nautilus
+shot theme-04-solid-dark-files
+close_window nautilus
+
+apply_look Moalgebry-Glass light glass
+shot theme-05-glass-light-panel
+open_window nautilus
+shot theme-06-glass-light-files
+close_window nautilus
+
+apply_look Moalgebry light solid
+open_window nautilus
+shot theme-07-solid-light-files
+close_window nautilus
+
+# One frame per icon set, same window, so the sets are compared with each other and
+# not with a description.
+number=8
+for set in Moalgebry-Clear Moalgebry-Fluent Moalgebry-Win11 Moalgebry-Win10 Moalgebry-Mac Moalgebry-Flat; do
+    as_live gsettings set org.gnome.desktop.interface icon-theme "$set" >/dev/null 2>&1 \
+        || echo "theme-fail: icon-theme $set"
+    apply_look Moalgebry-Glass dark glass
+    open_window nautilus
+    shot "theme-$(printf '%02d' "$number")-icons-$(echo "$set" | tr 'A-Z' 'a-z' | sed 's/^moalgebry-//')"
+    close_window nautilus
+    number=$((number + 1))
+done
+
+echo "theme-done: $((number - 1)) frames"
+echo "=== end ci-theme ==="

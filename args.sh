@@ -240,3 +240,6 @@ export MOALGEBRY_CI_SHOWCASE="${MOALGEBRY_CI_SHOWCASE:-0}"
 # menu); nothing else changes.
 export MOALGEBRY_STARTMENU="${MOALGEBRY_STARTMENU:-1}"
 export MOALGEBRY_CI_GREETER="${MOALGEBRY_CI_GREETER:-0}"
+# The theme run: the live session applies each look itself and announces every frame
+# on the CI report channel, because no keystroke reaches this session. CI builds only.
+export MOALGEBRY_CI_THEME_LIVE="${MOALGEBRY_CI_THEME_LIVE:-0}"

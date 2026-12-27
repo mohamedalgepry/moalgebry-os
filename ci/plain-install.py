@@ -130,10 +130,6 @@ else:
 
 cmd = common + ["-cdrom", str(iso), "-boot", "d", "-no-reboot",
                 "-qmp", f"unix:{qmp},server=on,wait=off"]
-class CommandLost(RuntimeError):
-    """A command was typed into the live session and did not arrive."""
-
-
 def type_text(sender, text):
     """Type lower-case text, digits, spaces, dots and dashes into the focused field.
 
@@ -266,230 +262,76 @@ try:
             time.sleep(3)
         return False
 
-    def capture_theme_live(sender, frame_to, serial_text, serial_socket, out_dir):
-        """Photograph the looks and the icon sets in the live session, with no install.
+    def capture_theme_live(sender, frame_to, serial_text, out_dir):
+        """Photograph the looks and the icon sets the session applies to itself.
 
-        The live image carries the same theme packages as the installed system, so the
-        looks a person meets on a first boot can be photographed in minutes instead of
-        after an hour of installing.
+        Nothing is typed into this machine. Five runs tried: the console never
+        answered a login, and the Shell's run dialog and a terminal both stayed empty
+        through every keystroke the harness sent (run of 27 December, frame
+        theme-00-typed-1.png shows the dialog on screen with its entry still empty).
+        So the session does the work itself: a CI-only autostart script applies each
+        look with the same keys the settings window writes, photographs the screen
+        with GNOME's own screenshot API, and prints one line per frame on the CI
+        report channel.
 
-        Two routes were tried before this one and both failed on the same question: how
-        a command reaches a session nobody is sitting at. The console needed a login on
-        ttyS0 and the live console never answered (run of 26 December, 19:52). GNOME's
-        own run dialog, Alt+F2, opened and took the typed text, but Enter never ran
-        anything: every frame of run 51984733814 shows the entry holding the text of
-        every command before it, so nothing was applied. So this run asks the question
-        first and prints the answer: a two-word command is typed and Enter is pressed,
-        the reply QEMU gives for the key is printed, and the frame after it says whether
-        the dialog closed. Only then does it drive anything.
+        The frame this run judges is the one this machine takes, at the moment the
+        announcement is read. The session's own PNG is printed next to it as a second
+        opinion, and a disagreement between the two is reported, not smoothed over.
         """
-        def key(keys, label, pause=0.0):
-            reply = sender({"execute": "send-key",
-                            "arguments": {"keys": [{"type": "qcode", "data": k} for k in keys]}})
-            error = reply.get("error") if isinstance(reply, dict) else reply
-            print(f"theme live: send-key {label} -> {error or 'sent'}", flush=True)
-            if pause:
-                time.sleep(pause)
-            return not error
-
-        # Two frames, not one: the panel is still filling its pinned icons when the
-        # desktop first appears, and a baseline taken too early made a working Enter
-        # look broken - the frame after the dialog closed differed from it only because
-        # the icons had arrived in the meantime.
-        frame_to(out_dir / "theme-00-desktop-early.png")
-        time.sleep(10)
-        baseline = out_dir / "theme-00-desktop.png"
-        frame_to(baseline)
-        print("theme live: theme-00-desktop.png", flush=True)
-
-        def moved(path, fraction=0.01):
-            return pngcheck.changed_fraction(str(baseline), str(path)) > fraction
-
-        def wait_for_change(before, name, seconds=45):
-            """Frames until the screen differs from `before`, or None.
-
-            One frame after a fixed sleep is what made the run of 26 December say "no
-            run dialog" while the dialog was on the screen four seconds later: this
-            session takes its input late. The frame that answers the question is the
-            first one that differs, whenever it comes.
-            """
-            deadline = time.monotonic() + seconds
-            attempt = 0
-            while time.monotonic() < deadline:
-                attempt += 1
-                path = out_dir / f"{name}-{attempt}.png"
-                frame_to(path)
-                if pngcheck.changed_fraction(str(before), str(path)) > 0.01:
-                    return path
-                time.sleep(4)
-            return None
-
-        # Which route a command can take. Nothing below is attempted until one of them
-        # is proven by a frame, because a run that types ten commands into a dialog that
-        # never runs them photographs the same desktop ten times and calls it evidence.
-        #
-        # The terminal first: it is an ordinary window and takes keystrokes the way every
-        # other window does. The Shell's own run dialog is the fallback - in the run of
-        # 27 December it was on the screen, its entry stayed empty through every
-        # keystroke, and Enter and Escape both did nothing, so the keys were going
-        # somewhere other than the dialog.
-        route = None
-        key(["ctrl", "alt", "t"], "ctrl+alt+t", 2)
-        deadline = time.monotonic() + 45
-        term = None
-        while time.monotonic() < deadline:
-            candidate = out_dir / f"theme-00-terminal-{int(deadline - time.monotonic())}.png"
-            frame_to(candidate)
-            if moved(candidate, 0.05):
-                term = candidate
-                break
-            time.sleep(4)
-        if term is not None:
-            route = "terminal"
-            print("theme live: the terminal opened from the keyboard", flush=True)
-            # GNOME Terminal's own first-run banner takes the first line of the window,
-            # and a command typed under it is typed into the banner.
-            click_at(sender, "0.6190,0.2950")
-            time.sleep(4)
-            click_at(sender, "0.4500,0.4200")
-            time.sleep(3)
-        else:
-            print("theme live: ctrl+alt+t opened nothing within 45s", flush=True)
-
-        if route is None:
-            for attempt in range(2):
-                key(["alt", "f2"], "alt+f2", 2)
-                dialog = None
-                deadline = time.monotonic() + 45
-                while time.monotonic() < deadline:
-                    candidate = out_dir / f"theme-00-dialog-{attempt + 1}-{int(deadline - time.monotonic())}.png"
-                    frame_to(candidate)
-                    if pngcheck.has_run_dialog(candidate):
-                        dialog = candidate
-                        break
-                    time.sleep(4)
-                if dialog is None:
-                    print(f"theme live: no run dialog within 45s on attempt {attempt + 1}", flush=True)
-                    continue
-                print(f"theme live: the run dialog is up on attempt {attempt + 1}", flush=True)
-                # The dialog fades in, so a frame taken as soon as it is recognisable is
-                # still a dark screen, and every comparison against it is a comparison
-                # against the fade. This one is taken after it has settled.
-                time.sleep(5)
-                settled = out_dir / f"theme-00-dialog-settled-{attempt + 1}.png"
-                frame_to(settled)
-                click_at(sender, "0.5000,0.4700")
+        expected = ["theme-01-glass-dark-panel", "theme-02-glass-dark-files",
+                    "theme-03-glass-dark-our-settings", "theme-04-solid-dark-files",
+                    "theme-05-glass-light-panel", "theme-06-glass-light-files",
+                    "theme-07-solid-light-files"] + [
+            f"theme-{number:02d}-icons-{name}" for number, name in
+            enumerate(("clear", "fluent", "win11", "win10", "mac", "flat"), start=8)]
+        wait_seconds = int(os.environ.get("THEME_WAIT_SECONDS", "1800"))
+        deadline = time.monotonic() + wait_seconds
+        lines_seen = 0
+        frames = []
+        failed = []
+        finished = False
+        fell_behind = []
+        while time.monotonic() < deadline and not finished:
+            lines = serial_text().splitlines()
+            announced_in_this_read = 0
+            while lines_seen < len(lines):
+                line = lines[lines_seen].strip()
+                lines_seen += 1
+                if line.startswith("theme-shot: "):
+                    print(f"theme live: {line}", flush=True)
+                elif line.startswith("theme-fail: "):
+                    failed.append(line)
+                    print(f"theme live: {line}", flush=True)
+                elif line.startswith("theme-marker: "):
+                    name = line[len("theme-marker: "):].strip()
+                    if not name or name in frames:
+                        continue
+                    if announced_in_this_read:
+                        # Two announcements in one read means this side was not
+                        # listening when the second was made, and the frame taken now
+                        # is the screen of the later one under the earlier one's name.
+                        fell_behind.append(name)
+                    frames.append(name)
+                    frame_to(out_dir / f"{name}.png")
+                    announced_in_this_read += 1
+                    print(f"theme live: took {name} from this machine", flush=True)
+                elif line.startswith("theme-done:") or line == "=== end ci-theme ===":
+                    finished = True
+            if not finished:
                 time.sleep(3)
-                key(["ctrl", "a"], "ctrl+a", 1)
-                type_text(sender, "true")
-                time.sleep(1)
-                frame_to(out_dir / f"theme-00-typed-{attempt + 1}.png")
-                for name in ("ret", "kp_enter"):
-                    key([name], name, 6)
-                    after = out_dir / f"theme-00-after-{name}-{attempt + 1}.png"
-                    frame_to(after)
-                    # The dialog itself, not "the screen changed": the panel filling its
-                    # pinned icons changed the screen and was read as a dialog that never
-                    # opened, and ten commands went into a desktop.
-                    if not pngcheck.has_run_dialog(after):
-                        print(f"theme live: {name} ran the command; using the run dialog", flush=True)
-                        route = "dialog"
-                        break
-                    print(f"theme live: {name} did not run the command", flush=True)
-                if route:
-                    break
-                key(["esc"], "esc", 6)
-                escaped = out_dir / f"theme-00-escaped-{attempt + 1}.png"
-                frame_to(escaped)
-                if pngcheck.has_run_dialog(escaped):
-                    print("theme live: the dialog did not close; the session is not where this "
-                          "run thinks it is", flush=True)
-                    return False
-
-        if route is None:
-            print("theme live: no route to a command line; the frames say what the "
-                  "session looked like", flush=True)
-            return False
-
-        def command(text, name):
-            """Give the session one command line, on whichever route was proven."""
-            if route == "dialog":
-                key(["alt", "f2"], "alt+f2", 6)
-                key(["ctrl", "a"], "ctrl+a", 1)
-                type_text(sender, text)
-                time.sleep(1)
-                frame_to(out_dir / f"cmd-{name}.png")
-                key(["ret"], "ret", 4)
-                return
-            # The terminal: clear the line, type, prove the text arrived, then run it.
-            # A command typed into a window that is only a picture is the failure this
-            # whole probe exists to prevent, so the frame decides before Enter is pressed.
-            for _ in range(60):
-                key(["backspace"], "", 0.02)
-            before = out_dir / f"cmd-{name}-before.png"
-            frame_to(before)
-            type_text(sender, text)
-            time.sleep(1)
-            after = out_dir / f"cmd-{name}.png"
-            frame_to(after)
-            arrived = pngcheck.changed_fraction_in(str(before), str(after), (0.25, 0.15, 0.80, 0.75))
-            print(f"theme live: {name} changed {arrived:.4f} of the terminal", flush=True)
-            if arrived < 0.0003:
-                raise CommandLost(name)
-            key(["ret"], "ret", 4)
-
-        def shot(name, setup, opener, settle=16):
-            for number, line in enumerate(setup):
-                command(line, f"{name}-{number + 1}")
-            if opener:
-                command(opener, f"{name}-open")
-            else:
-                time.sleep(settle)
-            frame_to(out_dir / name)
-            print(f"theme live: {name}", flush=True)
-
-        # The panel is part of the finish: dash-to-panel paints the bar from its own
-        # opacity setting, so glass means a translucent bar and solid puts back the one
-        # the image ships. These are the same two keys the settings window writes.
-        panel_glass = ["gsettings set org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity true",
-                       "gsettings set org.gnome.shell.extensions.dash-to-panel trans-panel-opacity 0.55"]
-        panel_solid = ["gsettings set org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity false"]
-        glass_dark = ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry-Glass",
-                      "gbry-gtk4-look glass dark",
-                      "gsettings set org.gnome.desktop.interface color-scheme prefer-dark"] + panel_glass
-        solid_dark = ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry",
-                      "gbry-gtk4-look solid dark",
-                      "gsettings set org.gnome.desktop.interface color-scheme prefer-dark"] + panel_solid
-        glass_light = ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry-Glass",
-                       "gbry-gtk4-look glass light",
-                       "gsettings set org.gnome.desktop.interface color-scheme prefer-light"] + panel_glass
-        solid_light = ["gsettings set org.gnome.desktop.interface gtk-theme Moalgebry",
-                       "gbry-gtk4-look solid light",
-                       "gsettings set org.gnome.desktop.interface color-scheme prefer-light"] + panel_solid
-
-        # The three frames that are the answer: the panel itself under glass, Files, and
-        # our own window. The panel frames have no window on them on purpose - a panel
-        # photographed behind a window is a frame of the window.
-        shot("theme-01-glass-dark-panel.png", glass_dark, "nautilus -q")
-        shot("theme-02-glass-dark-files.png", [], "nautilus")
-        shot("theme-03-glass-dark-our-settings.png", [], "moalgebry-settings")
-        command("pkill -f moalgebry-settings", "kill-settings")
-        shot("theme-04-solid-dark-files.png", solid_dark, "nautilus -q")
-        shot("theme-05-glass-light-panel.png", glass_light, "nautilus -q")
-        shot("theme-06-glass-light-files.png", [], "nautilus")
-        shot("theme-07-solid-light-files.png", solid_light, "nautilus -q")
-
-        # One frame per icon set, with the same window open, so the sets can be compared
-        # against each other and not against a description.
-        for number, icon_set in enumerate(
-                ("Moalgebry-Clear", "Moalgebry-Fluent", "Moalgebry-Win11",
-                 "Moalgebry-Win10", "Moalgebry-Mac", "Moalgebry-Flat"), start=8):
-            shot(f"theme-{number:02d}-icons-{icon_set.split('-')[-1].lower()}.png",
-                 [f"gsettings set org.gnome.desktop.interface icon-theme {icon_set}",
-                  "gsettings set org.gnome.desktop.interface color-scheme prefer-dark",
-                  "gsettings set org.gnome.desktop.interface gtk-theme Moalgebry-Glass",
-                  "gbry-gtk4-look glass dark"], "nautilus")
-        return True
+        if fell_behind:
+            print("theme live: fell behind the session; these frames were taken after "
+                  "their screen had already changed: " + ", ".join(fell_behind), flush=True)
+        missing = [name for name in expected if name not in frames]
+        print(f"theme live: {len(frames)} frames taken, {len(missing)} missing, "
+              f"{len(failed)} failed steps", flush=True)
+        for name in missing:
+            print(f"theme live: never announced: {name}", flush=True)
+        if not finished:
+            print(f"theme live: the session's own run did not finish within "
+                  f"{wait_seconds}s", flush=True)
+            print(serial_text()[-6000:], flush=True)
+        return finished and not missing and not failed and not fell_behind
 
     def type_path(sender, text):
         """Type a path: the letters, digits and punctuation a path is made of."""
@@ -1316,13 +1158,8 @@ try:
         if theme_up:
             print("theme live: the live desktop is up")
         else:
-            print("theme live: no session panel yet; driving the frames anyway")
-        try:
-            drove = capture_theme_live(send, frame_to, serial_text, serial_socket, out)
-        except CommandLost as lost:
-            print(f"theme live: the command {lost} never reached the session; "
-                  "no frame from this run is theme evidence", flush=True)
-            drove = False
+            print("theme live: no session panel yet; waiting for the session's own frames anyway")
+        drove = capture_theme_live(send, frame_to, serial_text, out)
         raise SystemExit(0 if drove else 1)
 
     if os.environ.get("MOALGEBRY_CI_SETTINGS_ONLY", "0") == "1":
