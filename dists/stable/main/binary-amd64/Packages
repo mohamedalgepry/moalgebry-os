@@ -138,6 +138,19 @@ Size: 87008
 MD5sum: 82c05da4931c001d49ffd1415f97b7e0
 SHA256: 0d15a9ae2c915a72d79d1aefc30e864a7afb44c486ba9725ddd5fbca47b834c6
 
+Package: moalgebry-gtk-theme
+Version: 1.1.1
+Architecture: all
+Maintainer: Moalgebry OS <packages@moalgebry.os>
+Section: x11
+Priority: optional
+Installed-Size: 808
+Description: Moalgebry GTK themes: cyan on graphite, dark and light, plus the Glass variant with translucent surfaces, and the GTK4/libadwaita stylesheet
+Filename: packages/moalgebry-gtk-theme_1.1.1_all-gtk4fix.deb
+Size: 26208
+MD5sum: 69089b88553f698659b2d80de881f578
+SHA256: e047f927bdad575d4e9d37f91fa1c8c276168b36cf4cad2c034ae80ff0ac19e9
+
 Package: moalgebry-icons-clear
 Version: 1.1.0
 Architecture: all
