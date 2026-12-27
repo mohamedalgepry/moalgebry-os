@@ -110,7 +110,12 @@ open_window() {
     open_log=/tmp/theme-open.log
     : >"$open_log"
     as_live gio launch "$desktop" >>"$open_log" 2>&1 &
-    sleep 45
+    # Two minutes, not forty-five seconds: the portal in this session does not answer,
+    # and every GTK program waits out its timeout before it draws anything - the guest's
+    # own report times a bare GTK+libadwaita import at 62.74 s, and a second one at
+    # 27.57 s. A window photographed at forty-five seconds is a window that has not
+    # opened yet.
+    sleep 120
     opened=$(tr '\n' ' ' <"$open_log" 2>/dev/null || true)
     # A window that never appeared is a frame of the desktop with a window's name on it.
     say "opened: $desktop [$opened] windows=$(pgrep -u "$account" -f "$(basename "${desktop%.desktop}" | cut -d. -f3 | tr 'A-Z' 'a-z')" | wc -l)"
