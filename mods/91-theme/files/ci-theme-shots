@@ -103,10 +103,15 @@ open_window() {
     # Through the session's own launcher, not by running the binary: an app started
     # from here needs the session's display and bus, and in run 52103839698 the frames
     # that should have had Files and our window on them showed the bare desktop.
-    if ! opened=$(as_live gio launch "$desktop" 2>&1); then
-        say "theme-fail: open $desktop [$opened]"
-    fi
+    # In the background, never waited on: in runs 52142901565 and 52150402908 the
+    # script stopped dead right after the second frame, and the next thing it does is
+    # launch our own settings window - a launch that does not return holds the whole
+    # run at that line.
+    open_log=/tmp/theme-open.log
+    : >"$open_log"
+    as_live gio launch "$desktop" >>"$open_log" 2>&1 &
     sleep 45
+    opened=$(tr '\n' ' ' <"$open_log" 2>/dev/null || true)
     # A window that never appeared is a frame of the desktop with a window's name on it.
     say "opened: $desktop [$opened] windows=$(pgrep -u "$account" -f "$(basename "${desktop%.desktop}" | cut -d. -f3 | tr 'A-Z' 'a-z')" | wc -l)"
 }
