@@ -1180,7 +1180,11 @@ X-GNOME-Autostart-enabled=true
 NoDisplay=true
 AUTOSTART
     chmod 0644 /etc/xdg/autostart/moalgebry-ci-theme-shots.desktop
-    print_ok "enabled the theme frames in the session for the CI capture"
+    # The welcome window opens at login, comes back after it is killed, and sat over
+    # frame three of run 52167622109. Killing it is a race; removing its autostart
+    # entry for this run is not. A shipped image keeps it.
+    rm -f /etc/xdg/autostart/moalgebry-welcome.desktop
+    print_ok "enabled the theme frames in the session for the CI capture, without the welcome window"
 else
     rm -f /etc/xdg/autostart/moalgebry-ci-theme-shots.desktop /usr/local/bin/moalgebry-ci-theme-shots
 fi
