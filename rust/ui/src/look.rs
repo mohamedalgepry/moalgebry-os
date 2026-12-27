@@ -435,6 +435,21 @@ pub fn set_finish(id: &str) -> Result<(), String> {
         if light { "prefer-light" } else { "prefer-dark" },
     )?;
     link_libadwaita(theme)?;
+    // The panel follows the same choice, and it is not the Shell stylesheet that
+    // draws its surface: that file only rounds the taskbar's corners, and the bar's
+    // colour is painted by dash-to-panel from its own opacity setting. So glass
+    // means a translucent bar and solid means the bar the image shipped, set here
+    // rather than by shipping a second stylesheet that would differ in nothing.
+    if let Ok(panel) = settings(DASH_TO_PANEL_SCHEMA) {
+        if let Err(error) = panel.set_boolean("trans-use-custom-opacity", glass) {
+            eprintln!("{DASH_TO_PANEL_SCHEMA} trans-use-custom-opacity: {error}");
+        }
+        if glass {
+            if let Err(error) = panel.set_double("trans-panel-opacity", 0.55) {
+                eprintln!("{DASH_TO_PANEL_SCHEMA} trans-panel-opacity: {error}");
+            }
+        }
+    }
     Ok(())
 }
 
