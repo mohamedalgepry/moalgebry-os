@@ -1459,20 +1459,20 @@ fn desktop_state() -> String {
         ("org.gnome.shell", "enabled-extensions"),
         ("org.gnome.shell", "favorite-apps"),
     ] {
-        match gtk::gio::Settings::new(schema) {
-            Ok(settings) => {
-                let value = settings.strv(key);
-                parts.push(format!(
-                    "{key}=[{}]",
-                    value
-                        .iter()
-                        .map(|item| item.to_string())
-                        .collect::<Vec<String>>()
-                        .join(", ")
-                ));
-            }
-            Err(error) => parts.push(format!("{key}=unreadable ({error})")),
+        let settings = gtk::gio::Settings::new(schema);
+        if settings.settings_schema().is_none() {
+            parts.push(format!("{key}=no schema"));
+            continue;
         }
+        let value = settings.strv(key);
+        parts.push(format!(
+            "{key}=[{}]",
+            value
+                .iter()
+                .map(|item| item.to_string())
+                .collect::<Vec<String>>()
+                .join(", ")
+        ));
     }
     parts.join(" ")
 }
