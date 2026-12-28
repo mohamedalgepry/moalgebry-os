@@ -63,6 +63,8 @@ as_live() {
         XDG_RUNTIME_DIR=/run/user/"$uid" \
         WAYLAND_DISPLAY="${session_display:-$(basename "${wayland_socket:-wayland-0}")}" \
         DISPLAY="${session_display:-:0}" \
+        XDG_SESSION_TYPE=wayland \
+        XDG_CURRENT_DESKTOP=ubuntu:GNOME \
         DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/"$uid"/bus \
         "$@"
 }
