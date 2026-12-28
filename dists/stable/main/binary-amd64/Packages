@@ -151,6 +151,19 @@ Size: 26208
 MD5sum: 69089b88553f698659b2d80de881f578
 SHA256: e047f927bdad575d4e9d37f91fa1c8c276168b36cf4cad2c034ae80ff0ac19e9
 
+Package: moalgebry-gtk-theme
+Version: 1.1.2
+Architecture: all
+Maintainer: Moalgebry OS <packages@moalgebry.os>
+Section: x11
+Priority: optional
+Installed-Size: 808
+Description: Moalgebry GTK themes: cyan on graphite, dark and light, plus the Glass variant with translucent surfaces, and the GTK4/libadwaita stylesheet
+Filename: packages/moalgebry-gtk-theme_1.1.2_all-contrast.deb
+Size: 26294
+MD5sum: 1045544c0180c264532125d34f0a3070
+SHA256: 9d0015340ae44fc160671be8967f128668da66d2175dcb0bc312918b01666bf6
+
 Package: moalgebry-icons-clear
 Version: 1.1.0
 Architecture: all
@@ -533,6 +546,23 @@ Filename: packages/moalgebry-settings_0.5.2_amd64.deb
 Size: 859574
 MD5sum: 358cf8651f355a33f3ab2bbf9755a13b
 SHA256: c7dbcc48f7f805f2f9b93d8b194278ced54a6ba9e6a1b464302909f60e424885
+
+Package: moalgebry-settings
+Version: 0.5.3
+Architecture: amd64
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Depends: libgtk-4-1, libadwaita-1-0, polkitd, dbus, systemd
+Section: admin
+Priority: optional
+Description: Settings for Moalgebry OS
+ One window for the things a person changes after the first day. The window has no
+ privileges: it asks moalgebry-settingsd, which runs as root, asks polkit for the
+ exact action, runs it and writes it to the operation log. It also carries
+ moalgebry-look, the program that sets the desktop's look.
+Filename: packages/moalgebry-settings_0.5.3_amd64.deb
+Size: 859510
+MD5sum: e57418d2fa57c231042b2ea9a969308c
+SHA256: 7018144d84f5a44e0e10faebe58ed28a7b078fd4bed905b0eeffb9271a9c95ba
 
 Package: moalgebry-shell-theme
 Version: 1.1.0
