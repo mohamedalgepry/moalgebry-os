@@ -114,6 +114,16 @@ shot() {
     say "theme-marker: $name"
 }
 
+# How many windows this session is showing, asked of the shell. The count is what says
+# a window is on the screen; a running process says only that one may appear.
+window_count() {
+    as_live timeout 15 gdbus call --session \
+        --dest org.gnome.Shell.Introspect \
+        --object-path /org/gnome/Shell/Introspect \
+        --method org.gnome.Shell.Introspect.GetWindows 2>/dev/null |
+        grep -o "window-id" | wc -l
+}
+
 open_window() {
     desktop="$1"
     # Through the session's own launcher, not by running the binary: an app started
@@ -123,28 +133,55 @@ open_window() {
     # script stopped dead right after the second frame, and the next thing it does is
     # launch our own settings window - a launch that does not return holds the whole
     # run at that line.
+    #
+    # xdg-open for a folder, the launcher for an application: with the portal answering,
+    # xdg-open is the route a person's double-click takes.
     open_log=/tmp/theme-open.log
     : >"$open_log"
-    # xdg-open for a folder, the launcher for an application: with the portal answering
-    # again, xdg-open is the route a person's double-click takes.
     if [ -d "$desktop" ]; then
-        as_live xdg-open "$desktop" >>"$open_log" 2>&1 &
+        pattern=nautilus
+        start() { as_live xdg-open "$desktop" >>"$open_log" 2>&1 & }
     else
-        as_live gio launch "$desktop" >>"$open_log" 2>&1 &
+        pattern=$(basename "${desktop%.desktop}" | cut -d. -f1)
+        start() { as_live gio launch "$desktop" >>"$open_log" 2>&1 & }
     fi
-    # The portal answers again after the deadlock fix (a Settings call in 5209 ms where
-    # it used to time out), and a window takes about a minute to appear. Ninety seconds
-    # is that plus a margin; run 52208820630 lost its last three frames because every
-    # frame waited two minutes.
-    sleep 90
+    start
+    # Waited for, not guessed. A fixed ninety seconds was a guess about a machine whose
+    # own numbers move by the minute: run 52224637510 imported GTK in 57.67 s where the
+    # run before it took 39.47 s, and both windows this frame needed missed the guess -
+    # Files answered "gio: file:///home/live: timed out" and our window was still behind
+    # the portal when the picture was taken. The count comes from the shell, so it is a
+    # window on this screen and not a process that might draw one later.
+    waited=0
+    restarted=no
+    windows=0
+    while [ "$waited" -lt 300 ]; do
+        windows=$(window_count)
+        [ "$windows" -ge 1 ] && break
+        sleep 5
+        waited=$((waited + 5))
+        if [ "$waited" -ge 90 ] && [ "$restarted" = no ]; then
+            say "open: $desktop shows no window after ${waited}s, asking again"
+            start
+            restarted=yes
+        fi
+    done
     opened=$(tr '\n' ' ' <"$open_log" 2>/dev/null || true)
     # A window that never appeared is a frame of the desktop with a window's name on it.
-    say "opened: $desktop [$opened] windows=$(pgrep -u "$account" -f "$(basename "${desktop%.desktop}" | cut -d. -f3 | tr 'A-Z' 'a-z')" | wc -l)"
+    say "opened: $desktop [$opened] waited=${waited}s windows=$windows $pattern=$(pgrep -u "$account" -f "$pattern" 2>/dev/null | wc -l)"
 }
 
 close_window() {
     pkill -u "$account" -f "$1" >/dev/null 2>&1 || true
     sleep 6
+    # Waited until the window is gone, not for a fixed time: the next frame waits for a
+    # window to appear, and a window still closing from this one would answer for it.
+    waited=0
+    while [ "$waited" -lt 40 ]; do
+        [ "$(window_count)" -eq 0 ] && break
+        sleep 4
+        waited=$((waited + 4))
+    done
 }
 
 # Every look goes through the program itself, with the same call its window makes when
@@ -174,6 +211,30 @@ apply_look() {
     sleep 3
     say "panel echo: $want [$said] read=[$(as_live env GSETTINGS_SCHEMA_DIR="$panel_schema" gsettings get org.gnome.shell.extensions.dash-to-panel trans-use-custom-opacity 2>&1 | tr '\n' ' ')]"
 }
+# The frames wait for the portal to answer before the first one is taken. Run 52224637510
+# logged "Failed to create settings proxy: Error calling StartServiceByName for
+# org.freedesktop.impl.portal.desktop.gnome: Timeout was reached" a minute into the
+# session, and from then on every window that needs the portal waited two minutes: the
+# first Files frame was a picture of the desktop and our own window was still not drawn
+# when its frame was taken. The wait below is the machine's own answer, not a guess.
+portal_ready() {
+    as_live timeout 30 gdbus call --session \
+        --dest org.freedesktop.portal.Desktop \
+        --object-path /org/freedesktop/portal/desktop \
+        --method org.freedesktop.portal.Settings.Read \
+        org.freedesktop.appearance color-scheme >/dev/null 2>&1
+}
+portal_waited=0
+until portal_ready; do
+    if [ "$portal_waited" -ge 300 ]; then
+        say "portal: still not answering after ${portal_waited}s, taking the frames anyway"
+        break
+    fi
+    sleep 15
+    portal_waited=$((portal_waited + 15))
+done
+say "portal: answered after ${portal_waited}s"
+
 
 # The three frames a person judges: the bar itself under glass, Files under glass,
 # and our own window under glass. The panel frames carry no window on purpose.
