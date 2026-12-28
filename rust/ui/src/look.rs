@@ -612,10 +612,13 @@ pub fn apply(id: &str) -> Result<&'static Look, String> {
         // one desktop behind. As above, only when the shape actually changes: five of
         // the seven looks are this same panel, and reloading it between them emptied
         // the bar every time.
+        // The pinned applications go back before anything is started, and on every panel
+        // look rather than only when the shape changes: the dock look empties them, and a
+        // restore that only ran on a shape change left them empty for every look after it
+        // (run 52348452124 logged favourites=@as [] from the dock look onwards). The
+        // restore does nothing when there is nothing to restore.
+        restore_favourites()?;
         if shell_shape() != "panel" {
-            // The pinned applications go back before the panel starts, not after: the
-            // panel reads them when it builds its taskbar.
-            restore_favourites()?;
             set_extensions(&[DASH_TO_PANEL, ARCMENU], &[DOCK, DASH_TO_DOCK])?;
         }
         set(DASH_TO_PANEL_SCHEMA, "panel-position", "BOTTOM")?;
