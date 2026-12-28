@@ -1,0 +1,17 @@
+# Arabic strings GNOME Software's own catalogue is missing.
+#
+# The catalogue that ships in gnome-software-common carries Arabic for almost
+# everything, and these two strings come out in English on an Arabic desktop:
+# the update reminder the shell shows. Checked against gnome-software-common
+# 50.0-1: reading its /usr/share/locale/ar/LC_MESSAGES/gnome-software.mo returns
+# the English text for both.
+#
+# Adding a string: add an msgid exactly as the program writes it (the source
+# string, not the English you see translated elsewhere) and its Arabic msgstr,
+# then rebuild. An msgid already in the catalogue is replaced; everything else in
+# the catalogue is kept as it is.
+msgid "Updates Are Out of Date"
+msgstr "التحديثات قديمة"
+
+msgid "Please check for available updates"
+msgstr "من فضلك افحص التحديثات المتاحة"

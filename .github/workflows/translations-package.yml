@@ -1,0 +1,63 @@
+name: Arabic translations package
+
+# Builds packages/moalgebry-translations-ar_*.deb: the Arabic strings GNOME
+# Software's own catalogue is missing, merged into the catalogue that ships.
+#
+# The merge runs against the catalogue in the archive, so the package carries what
+# gnome-software-common ships today plus the additions in translations/ar/.
+on:
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ubuntu-base
+      - name: Install the catalogue this merges into
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            gnome-software-common dpkg-dev python3
+          ls -l /usr/share/locale/ar/LC_MESSAGES/gnome-software.mo
+      - name: Build the package
+        run: bash ci/build-translations-package.sh 1.0.0
+      - name: Check the merge kept what it found
+        # The whole point of merging rather than replacing: a string the catalogue
+        # already had must still be Arabic in the file this package installs, and the
+        # two additions must be there. Read from the built package, not from the
+        # staging directory, so the check is of what would be installed.
+        run: |
+          deb=$(ls packages/moalgebry-translations-ar_*.deb | sort -V | tail -1)
+          rm -rf /tmp/check && mkdir -p /tmp/check
+          dpkg-deb -x "$deb" /tmp/check
+          python3 - <<'PY'
+          import gettext
+          merged = gettext.GNUTranslations(open('/tmp/check/usr/share/locale/ar/LC_MESSAGES/gnome-software.mo', 'rb'))
+          base = gettext.GNUTranslations(open('/usr/share/locale/ar/LC_MESSAGES/gnome-software.mo', 'rb'))
+          for source in ('Updates Are Out of Date', 'Please check for available updates'):
+              translated = merged.gettext(source)
+              assert translated != source, f'{source} is still English'
+              print(f'{source} -> {translated}')
+          kept = sum(1 for key, value in base._catalog.items() if merged._catalog.get(key) == value)
+          print(f'entries kept: {kept} of {len(base._catalog)}')
+          assert kept == len(base._catalog), 'the merge changed a string it should have kept'
+          PY
+      - name: Publish it to the tree
+        run: |
+          git config user.name "Moalgebry build"
+          git config user.email "moalgebry@users.noreply.github.com"
+          deb=$(ls packages/moalgebry-translations-ar_*.deb | sort -V | tail -1)
+          echo "built $deb"
+          git fetch origin ubuntu-base
+          git rebase --autostash origin/ubuntu-base || git rebase --abort
+          git add "$deb"
+          git commit -m "Build the Arabic translations package $(date -u +%Y-%m-%d)" || echo "nothing to commit"
+          git push origin HEAD:ubuntu-base
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moalgebry-translations-ar-deb
+          path: packages/moalgebry-translations-ar_*.deb

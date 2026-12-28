@@ -56,3 +56,27 @@ else
     # a build or an installer can choose; it is not what everyone is given.
     print_ok "The session keeps the image's own language; none was asked for"
 fi
+
+# The Arabic strings GNOME Software's own catalogue is missing. Its update reminder
+# is untranslated in the catalogue gnome-software-common ships, so an Arabic desktop
+# shows it in English; the package installs that same catalogue with the two strings
+# translated and everything else untouched. It is installed here, with the language,
+# rather than with the desktop's look: what it changes is what the desktop says, not
+# how it looks.
+translations=(/root/packages/moalgebry-translations-ar_*_all.deb)
+shopt -s nullglob
+found=()
+for candidate in "${translations[@]}"; do
+    [ -e "$candidate" ] && found+=("$candidate")
+done
+shopt -u nullglob
+if [ ${#found[@]} -eq 0 ]; then
+    print_warn "No moalgebry-translations-ar package in packages/: the update reminder stays English"
+else
+    newest=$(printf '%s\n' "${found[@]}" | sort -V | tail -1)
+    apt install -y --no-install-recommends "$newest"
+    print_ok "Arabic translations installed from $(basename "$newest")"
+fi
+if [ -f /usr/share/locale/ar/LC_MESSAGES/gnome-software.mo ]; then
+    print_ok "Arabic catalogue: $(stat -c%s /usr/share/locale/ar/LC_MESSAGES/gnome-software.mo) bytes, diverted copy $([ -f /usr/share/locale/ar/LC_MESSAGES/gnome-software.mo.moalgebry ] && echo present || echo missing)"
+fi
