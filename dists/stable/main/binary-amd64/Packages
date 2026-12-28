@@ -564,6 +564,23 @@ Size: 859522
 MD5sum: 625468e57e7d88391f4449772d203b51
 SHA256: dfff34f30a245d669abed151c7b62ec37b421107ec3efd7a74b38b290c02eb8c
 
+Package: moalgebry-settings
+Version: 0.5.4
+Architecture: amd64
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Depends: libgtk-4-1, libadwaita-1-0, polkitd, dbus, systemd
+Section: admin
+Priority: optional
+Description: Settings for Moalgebry OS
+ One window for the things a person changes after the first day. The window has no
+ privileges: it asks moalgebry-settingsd, which runs as root, asks polkit for the
+ exact action, runs it and writes it to the operation log. It also carries
+ moalgebry-look, the program that sets the desktop's look.
+Filename: packages/moalgebry-settings_0.5.4_amd64.deb
+Size: 859386
+MD5sum: 03809feb079a1feca513d708f4cd49d7
+SHA256: 1f7190cf4b42137edd96b4d7f80abe69ca46c18dd5d05115f839e573df207343
+
 Package: moalgebry-shell-theme
 Version: 1.1.0
 Architecture: all
