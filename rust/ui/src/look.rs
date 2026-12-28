@@ -339,29 +339,41 @@ fn restore_favourites() -> Result<(), String> {
     Ok(())
 }
 
-/// Point libadwaita at the look's own gtk-4.0, when the theme brings one.
+/// Point libadwaita at the look's own gtk-4.0, in the variant the colour scheme asks for.
 ///
-/// Files and the settings app are libadwaita applications: they do not read the
-/// GTK theme name, they read ~/.config/gtk-4.0. A look that set only the name left
-/// every libadwaita window in Adwaita, so a Fluent desktop had Fluent windows
-/// everywhere except the ones a person opens first. Only a link this made is
-/// removed again; a directory that belongs to the person is left untouched.
-fn link_libadwaita(gtk_theme: &str) -> Result<(), String> {
-    let source = Path::new("/usr/share/themes").join(gtk_theme).join("gtk-4.0");
-    let target = gtk::glib::user_config_dir().join("gtk-4.0");
-    if let Ok(metadata) = fs::symlink_metadata(&target) {
+/// Files and the settings app are libadwaita applications: they do not read the GTK
+/// theme name, they read ~/.config/gtk-4.0. A look that set only the name left every
+/// libadwaita window in Adwaita, so a Fluent desktop had Fluent windows everywhere
+/// except the ones a person opens first.
+///
+/// The file is linked, not the directory. GTK4 reads one file from the user's own
+/// directory - gtk.css - and gtk-dark.css is a theme-directory convention it does not
+/// follow there, so linking the whole directory meant a person picked dark and every
+/// libadwaita window stayed light: the colour scheme said dark and the windows did not.
+/// The variant file is what gets linked now, and it is re-linked whenever the scheme
+/// changes. Only a link this made is replaced; a file or directory that belongs to the
+/// person is left alone.
+fn link_libadwaita(gtk_theme: &str, dark: bool) -> Result<(), String> {
+    let source_dir = Path::new("/usr/share/themes").join(gtk_theme).join("gtk-4.0");
+    let source = source_dir.join(if dark { "gtk-dark.css" } else { "gtk.css" });
+    let dir = gtk::glib::user_config_dir().join("gtk-4.0");
+    let target = dir.join("gtk.css");
+    // An older version linked the whole directory; that link is ours to remove.
+    if let Ok(metadata) = fs::symlink_metadata(&dir) {
         if metadata.file_type().is_symlink() {
-            fs::remove_file(&target).map_err(|error| error.to_string())?;
-        } else {
-            // Someone's own directory, not ours to replace.
-            return Ok(());
+            fs::remove_file(&dir).map_err(|error| error.to_string())?;
         }
     }
-    if !source.is_dir() {
+    if !source.is_file() {
         return Ok(());
     }
-    if let Some(parent) = target.parent() {
-        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+    match fs::symlink_metadata(&target) {
+        Ok(metadata) if metadata.file_type().is_symlink() => {
+            fs::remove_file(&target).map_err(|error| error.to_string())?;
+        }
+        Ok(_) => return Ok(()),
+        Err(_) => {}
     }
     std::os::unix::fs::symlink(&source, &target).map_err(|error| error.to_string())
 }
@@ -497,7 +509,7 @@ pub fn set_finish(id: &str) -> Result<(), String> {
         "color-scheme",
         if light { "prefer-light" } else { "prefer-dark" },
     )?;
-    link_libadwaita(theme)?;
+    link_libadwaita(theme, !light)?;
     // The panel follows the same choice, and it is not the Shell stylesheet that
     // draws its surface: that file only rounds the taskbar's corners, and the bar's
     // colour is painted by dash-to-panel from its own opacity setting. So glass
@@ -540,7 +552,7 @@ pub fn apply(id: &str) -> Result<&'static Look, String> {
         look.gtk
     };
     set(INTERFACE_SCHEMA, "gtk-theme", gtk)?;
-    link_libadwaita(gtk)?;
+    link_libadwaita(gtk, finish().ends_with("dark"))?;
     // The colour scheme is the person's own choice, with its own control on the
     // same page. A look that wrote it would undo a light desktop every time the
     // look changed.
