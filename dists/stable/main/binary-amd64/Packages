@@ -560,9 +560,9 @@ Description: Settings for Moalgebry OS
  exact action, runs it and writes it to the operation log. It also carries
  moalgebry-look, the program that sets the desktop's look.
 Filename: packages/moalgebry-settings_0.5.3_amd64.deb
-Size: 859510
-MD5sum: e57418d2fa57c231042b2ea9a969308c
-SHA256: 7018144d84f5a44e0e10faebe58ed28a7b078fd4bed905b0eeffb9271a9c95ba
+Size: 859522
+MD5sum: 625468e57e7d88391f4449772d203b51
+SHA256: dfff34f30a245d669abed151c7b62ec37b421107ec3efd7a74b38b290c02eb8c
 
 Package: moalgebry-shell-theme
 Version: 1.1.0
