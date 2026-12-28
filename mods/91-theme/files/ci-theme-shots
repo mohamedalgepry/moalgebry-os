@@ -339,6 +339,25 @@ done
 # the dock running, and a bar is what those two frames measure.
 as_live moalgebry-settings --look ours >/dev/null 2>&1 || true
 
+# One question, two frames: does an open window follow a change of the theme *name*?
+# Run 52291751165 showed it does not follow a change of finish, because the colours reach
+# a window through the user's own gtk.css, which GTK reads once at startup. A theme name
+# is something GTK watches. So: open a window under our theme, take the link to the user's
+# stylesheet away so only the named theme is left, change the name to Adwaita, and
+# photograph the same window. If it turns Adwaita, a name change is reloaded live and each
+# look can be installed as a theme of its own instead.
+apply_look glass-dark
+open_window /home/live 60
+say "live repaint: before name=[$(read_back org.gnome.desktop.interface gtk-theme)]"
+shot theme-23-live-repaint-before
+rm -f "/home/$account/.config/gtk-4.0/gtk.css"
+as_live gsettings set org.gnome.desktop.interface gtk-theme Adwaita
+sleep 15
+say "live repaint: after name=[$(read_back org.gnome.desktop.interface gtk-theme)]"
+shot theme-24-live-repaint-after
+close_window nautilus
+apply_look glass-dark
+
 # Two measurement frames, not look frames: a glass bar over this image's dark
 # wallpaper is nearly the same colour as a solid one, so a brightness comparison there
 # proves nothing either way. Over white it does. These are named for what they are.
