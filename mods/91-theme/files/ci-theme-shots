@@ -338,7 +338,7 @@ for look in ours win11 win10 mac win11-theme fluent mac-simple; do
     if ! applied_look=$(as_live moalgebry-settings --look "$look" 2>&1); then
         say "theme-fail: look $look [$applied_look]"
     fi
-    say "applied look: $look [$applied_look]"
+    say "applied look: $look [$applied_look] favourites=$(as_live gsettings get org.gnome.shell favorite-apps 2>&1 | tr -d "'" | tr '\n' ' ')"
     # A look can turn the panel off and on again, and the bar fills its icons some time
     # after it comes back: run 52316791379 photographed an empty bar under the Windows 11
     # look. Forty seconds is that wait.
