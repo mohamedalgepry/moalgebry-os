@@ -377,6 +377,24 @@ sleep "$settle_repaint"
 shot theme-30-diag-menu-theme
 close_window nautilus
 
+# Three frames that separate re-applying a look from changing the icon set. Run
+# 52348452124 had the bar full after the first look and empty after the second, and the
+# five panel keys were all innocent, so the difference is either that a look was applied
+# twice or that the second look brings a different icon set. Same look twice first, then
+# the look that changes the icons.
+apply_look glass-dark
+open_window /home/live 90
+as_live moalgebry-settings --look ours >/dev/null 2>&1 || true
+sleep "$settle_repaint"
+shot theme-31-apply-ours-first
+as_live moalgebry-settings --look ours >/dev/null 2>&1 || true
+sleep "$settle_repaint"
+shot theme-32-apply-ours-again
+as_live moalgebry-settings --look win11 >/dev/null 2>&1 || true
+sleep "$settle_repaint"
+shot theme-33-apply-win11-after
+close_window nautilus
+
 number=16
 for look in ours win11 win10 mac win11-theme fluent mac-simple; do
     if ! applied_look=$(as_live moalgebry-settings --look "$look" 2>&1); then
