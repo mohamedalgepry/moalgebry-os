@@ -245,30 +245,31 @@ say "portal: answered after ${portal_waited}s"
 
 # The three frames a person judges: the bar itself under glass, Files under glass,
 # and our own window under glass. The panel frames carry no window on purpose.
+#
+# One window, four finishes. Run 52269833971 opened Files eleven times and had a window
+# on two frames: a window takes minutes to appear on this machine, and eleven cold starts
+# spent the run's whole budget waiting for windows that arrived after their frame. The
+# window now opens once, stays open, and the finish changes under it - which is also what
+# a person does when they compare two looks. A finish change repaints a window that is
+# already drawn, so each frame gets twenty seconds to repaint before it is taken.
+settle_repaint=20
+
 apply_look glass-dark
 shot theme-01-glass-dark-panel
-open_window /home/live
+open_window /home/live 240
 shot theme-02-glass-dark-files
-open_window /usr/share/applications/moalgebry-settings.desktop 180
-shot theme-03-glass-dark-our-settings
-close_window moalgebry-settings
-close_window nautilus
 
 apply_look solid-dark
-open_window /home/live
+sleep "$settle_repaint"
 shot theme-04-solid-dark-files
-close_window nautilus
 
 apply_look glass-light
-shot theme-05-glass-light-panel
-open_window /home/live
+sleep "$settle_repaint"
 shot theme-06-glass-light-files
-close_window nautilus
 
 apply_look solid-light
-open_window /home/live
+sleep "$settle_repaint"
 shot theme-07-solid-light-files
-close_window nautilus
 
 # One frame per icon set, same window, so the sets are compared with each other and
 # not with a description.
@@ -279,11 +280,25 @@ for set in Moalgebry-Clear Moalgebry-Fluent Moalgebry-Win11 Moalgebry-Win10 Moal
     fi
     say "applied icons: $set [$icons_set]"
     apply_look glass-dark
-    open_window /home/live
+    sleep "$settle_repaint"
     shot "theme-$(printf '%02d' "$number")-icons-$(echo "$set" | tr 'A-Z' 'a-z' | sed 's/^moalgebry-//')"
-    close_window nautilus
     number=$((number + 1))
 done
+
+# The bar with no window on it, under the light finish.
+apply_look glass-light
+close_window nautilus
+sleep "$settle_repaint"
+shot theme-05-glass-light-panel
+
+# Our own window, opened once, under the finish that matters and then the solid one.
+apply_look glass-dark
+open_window /usr/share/applications/moalgebry-settings.desktop 240
+shot theme-03-glass-dark-our-settings
+apply_look solid-dark
+sleep "$settle_repaint"
+shot theme-03b-solid-dark-our-settings
+close_window moalgebry-settings
 
 # Two measurement frames, not look frames: a glass bar over this image's dark
 # wallpaper is nearly the same colour as a solid one, so a brightness comparison there
@@ -299,8 +314,10 @@ white_background() {
 }
 white_background
 apply_look glass-dark
+sleep "$settle_repaint"
 shot theme-14-measure-glass-on-white
 apply_look solid-dark
+sleep "$settle_repaint"
 shot theme-15-measure-solid-on-white
 apply_look glass-dark
 
