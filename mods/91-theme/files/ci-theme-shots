@@ -126,6 +126,10 @@ window_count() {
 
 open_window() {
     desktop="$1"
+    # How long to give the window to draw once the program runs. A folder opens in
+    # seconds; our own window imports GTK and libadwaita first, and run 52237485437 needed
+    # more than forty-five seconds for it while the portal was still warming up.
+    settle="${2:-60}"
     # Through the session's own launcher, not by running the binary: an app started
     # from here needs the session's display and bus, and in run 52103839698 the frames
     # that should have had Files and our window on them showed the bare desktop.
@@ -140,7 +144,12 @@ open_window() {
     : >"$open_log"
     if [ -d "$desktop" ]; then
         pattern=nautilus
-        start() { as_live xdg-open "$desktop" >>"$open_log" 2>&1 & }
+        # The launcher, not xdg-open. Run 52251001583 asked xdg-open for /home/live eleven
+        # times: it returned without an error, left nautilus running, and opened no window
+        # on any frame - the folder frames were pictures of the desktop. The launcher is
+        # what put Files on theme-02 of run 52216417810, and it is what a person's dock
+        # click does.
+        start() { as_live gio launch /usr/share/applications/org.gnome.Nautilus.desktop >>"$open_log" 2>&1 & }
     else
         pattern=$(basename "${desktop%.desktop}" | cut -d. -f1)
         start() { as_live gio launch "$desktop" >>"$open_log" 2>&1 & }
@@ -155,9 +164,9 @@ open_window() {
     # which left two windows of the same program on the same screen.
     waited=0
     running=0
-    while [ "$waited" -lt 180 ]; do
+    while [ "$waited" -lt $((settle + 60)) ]; do
         running=$(pgrep -u "$account" -f "$pattern" 2>/dev/null | wc -l)
-        if [ "$running" -ge 1 ] && [ "$waited" -ge 45 ]; then
+        if [ "$running" -ge 1 ] && [ "$waited" -ge "$settle" ]; then
             break
         fi
         sleep 5
@@ -239,7 +248,7 @@ apply_look glass-dark
 shot theme-01-glass-dark-panel
 open_window /home/live
 shot theme-02-glass-dark-files
-open_window /usr/share/applications/moalgebry-settings.desktop
+open_window /usr/share/applications/moalgebry-settings.desktop 120
 shot theme-03-glass-dark-our-settings
 close_window moalgebry-settings
 close_window nautilus
