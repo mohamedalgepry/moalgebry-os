@@ -145,12 +145,12 @@ open_window() {
     : >"$open_log"
     if [ -d "$desktop" ]; then
         pattern=nautilus
-        # The launcher, not xdg-open. Run 52251001583 asked xdg-open for /home/live eleven
-        # times: it returned without an error, left nautilus running, and opened no window
-        # on any frame - the folder frames were pictures of the desktop. The launcher is
-        # what put Files on theme-02 of run 52216417810, and it is what a person's dock
-        # click does.
-        start() { as_live gio launch /usr/share/applications/org.gnome.Nautilus.desktop >>"$open_log" 2>&1 & }
+        # Nautilus, given the folder. Not xdg-open, which waited and opened nothing in run
+        # 52251001583, and not the bare desktop entry, which left nautilus running with no
+        # window on every frame of run 52282901957. The session's own default handler for a
+        # folder is org.gnome.Nautilus.desktop (printed at the end of every run), so this is
+        # the same program a double-click reaches, asked to open the folder it was given.
+        start() { as_live nautilus "$desktop" >>"$open_log" 2>&1 & }
     else
         pattern=$(basename "${desktop%.desktop}" | cut -d. -f1)
         start() { as_live gio launch "$desktop" >>"$open_log" 2>&1 & }
