@@ -10,4 +10,5 @@ Terminal=false
 Categories=Settings;DesktopSettings;GTK;
 Keywords=settings;look;theme;zram;memory;
 Keywords[ar]=إعدادات;شكل;ذاكرة;
+StartupWMClass=org.moalgebry.Settings
 StartupNotify=true
