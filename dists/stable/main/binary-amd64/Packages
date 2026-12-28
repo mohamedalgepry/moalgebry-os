@@ -660,6 +660,22 @@ Size: 272172
 MD5sum: cec5e8c91738b09205f678a7dcc2cac5
 SHA256: c35e2afc1cf24b1ce59a9b2ac78c6ef89a18df9216e2d846f0d7286246064b71
 
+Package: moalgebry-translations-ar
+Version: 1.0.0
+Architecture: all
+Maintainer: Moalgebry <moalgebry@users.noreply.github.com>
+Section: localization
+Priority: optional
+Depends: gnome-software-common
+Description: Arabic strings GNOME Software's catalogue is missing
+ GNOME Software's Arabic catalogue does not translate its update reminder, so an
+ Arabic desktop shows it in English. This package installs that catalogue with
+ those strings translated and every existing translation kept.
+Filename: packages/moalgebry-translations-ar_1.0.0_all.deb
+Size: 19300
+MD5sum: 631dfed05697615a11eef9c8a1181fa3
+SHA256: f5644091a958e5b212a00af73b0107a794d5a50745e7e61bc2112d17a230a0b8
+
 Package: moalgebry-wallpapers
 Version: 1.1.0
 Architecture: all
