@@ -1486,6 +1486,41 @@ fn main() -> ExitCode {
             }
         };
     }
+    // A whole look, the same call the window makes when a person picks one from its
+    // list: the icon set, the GTK theme it brings, the shell theme, and the desktop's
+    // shape. The theme run photographs every look the image offers, and a frame of a
+    // look applied by hand-written keys would show a state the program cannot reach.
+    if let Some(index) = arguments.iter().position(|value| value == "--look") {
+        let Some(id) = arguments.get(index + 1) else {
+            eprintln!("--look needs a look id, one of the ids in look::LOOKS");
+            return ExitCode::FAILURE;
+        };
+        return match look::apply(id) {
+            Ok(look) => {
+                look::flush(&[
+                    look::INTERFACE_SCHEMA,
+                    look::USER_THEME_SCHEMA,
+                    look::DASH_TO_PANEL_SCHEMA,
+                    look::ARCMENU_SCHEMA,
+                    look::DOCK_SCHEMA,
+                    look::SHELL_SCHEMA,
+                ]);
+                println!(
+                    "look: {} gtk={} icons={} shell={} finish={}",
+                    look.id,
+                    look.gtk,
+                    look.icons,
+                    look.shell,
+                    look::finish()
+                );
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("look: {id} failed: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if let Some(index) = arguments.iter().position(|value| value == "--icons") {
         let Some(name) = arguments.get(index + 1) else {
             eprintln!("--icons needs an icon set name");
