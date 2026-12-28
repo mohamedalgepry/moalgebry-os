@@ -333,6 +333,50 @@ close_window moalgebry-settings
 # makes when a person picks one from the list - and photographed on one window, so the
 # list can be compared with itself instead of with a description. Two of them bring a
 # dock and take the panel away; that is the look, not a fault.
+# The Flat icon set once more, on a window of its own: the frame in the loop came out
+# with the desktop on it, and it is the only set without a picture.
+apply_look glass-dark
+if ! flat=$(as_live moalgebry-settings --icons Moalgebry-Flat 2>&1); then
+    say "theme-fail: icons Moalgebry-Flat [$flat]"
+fi
+say "applied icons: Moalgebry-Flat [$flat]"
+sleep "$settle_repaint"
+open_window /home/live 90
+shot theme-13b-icons-flat
+close_window nautilus
+
+# One key at a time, one frame each. Changing the look emptied the bar and it never
+# filled again (0.005 of bright pixels against 0.05 before), the extension list turned
+# out not to be the cause, and what is left in that path is these five writes. Each is
+# written here on its own, with the same value the program writes, and a frame after it:
+# a key that changes nothing leaves the bar alone, a key that empties it is the culprit.
+# The control frame first, so the bar is known to be full before any of them.
+panel_schema_dir=/usr/share/gnome-shell/extensions/dash-to-panel@jderose9.github.com/schemas
+menu_schema_dir=/usr/share/gnome-shell/extensions/arcmenu@arcmenu.com/schemas
+diag_set() {
+    as_live env GSETTINGS_SCHEMA_DIR="$1" gsettings set "$2" "$3" "$4" 2>&1 | tr '\n' ' '
+}
+apply_look glass-dark
+open_window /home/live 90
+say "diagnostic: control favourites=$(as_live gsettings get org.gnome.shell favorite-apps 2>&1 | tr -d "'" | tr '\n' ' ')"
+shot theme-25-diag-control
+say "diagnostic: panel-position [$(diag_set "$panel_schema_dir" org.gnome.shell.extensions.dash-to-panel panel-position "'BOTTOM'")]"
+sleep "$settle_repaint"
+shot theme-26-diag-panel-position
+say "diagnostic: panel-element-positions [$(diag_set "$panel_schema_dir" org.gnome.shell.extensions.dash-to-panel panel-element-positions "$(as_live env GSETTINGS_SCHEMA_DIR="$panel_schema_dir" gsettings get org.gnome.shell.extensions.dash-to-panel panel-element-positions)")]"
+sleep "$settle_repaint"
+shot theme-27-diag-element-positions
+say "diagnostic: position-in-panel [$(diag_set "$menu_schema_dir" org.gnome.shell.extensions.arcmenu position-in-panel "'Center'")]"
+sleep "$settle_repaint"
+shot theme-28-diag-menu-position
+say "diagnostic: menu-layout [$(diag_set "$menu_schema_dir" org.gnome.shell.extensions.arcmenu menu-layout "'redmond'")]"
+sleep "$settle_repaint"
+shot theme-29-diag-menu-layout
+say "diagnostic: override-menu-theme [$(diag_set "$menu_schema_dir" org.gnome.shell.extensions.arcmenu override-menu-theme true)]"
+sleep "$settle_repaint"
+shot theme-30-diag-menu-theme
+close_window nautilus
+
 number=16
 for look in ours win11 win10 mac win11-theme fluent mac-simple; do
     if ! applied_look=$(as_live moalgebry-settings --look "$look" 2>&1); then
