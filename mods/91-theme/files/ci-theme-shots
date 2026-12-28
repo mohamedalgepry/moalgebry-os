@@ -146,29 +146,26 @@ open_window() {
         start() { as_live gio launch "$desktop" >>"$open_log" 2>&1 & }
     fi
     start
-    # Waited for, not guessed. A fixed ninety seconds was a guess about a machine whose
-    # own numbers move by the minute: run 52224637510 imported GTK in 57.67 s where the
-    # run before it took 39.47 s, and both windows this frame needed missed the guess -
-    # Files answered "gio: file:///home/live: timed out" and our window was still behind
-    # the portal when the picture was taken. The count comes from the shell, so it is a
-    # window on this screen and not a process that might draw one later.
+    # The portal gate above is what makes a window appear; this waits for the program to
+    # be running and gives it time to draw, instead of guessing one number for a machine
+    # whose own numbers move. The previous version asked the shell for its window count,
+    # and that call answered nothing on this image (nine frames, every one "windows=0"
+    # while two of them plainly had a window), so it is printed as a diagnostic and not
+    # used as the signal. Run 52237485437 also asked a second time after ninety seconds,
+    # which left two windows of the same program on the same screen.
     waited=0
-    restarted=no
-    windows=0
-    while [ "$waited" -lt 300 ]; do
-        windows=$(window_count)
-        [ "$windows" -ge 1 ] && break
+    running=0
+    while [ "$waited" -lt 180 ]; do
+        running=$(pgrep -u "$account" -f "$pattern" 2>/dev/null | wc -l)
+        if [ "$running" -ge 1 ] && [ "$waited" -ge 45 ]; then
+            break
+        fi
         sleep 5
         waited=$((waited + 5))
-        if [ "$waited" -ge 90 ] && [ "$restarted" = no ]; then
-            say "open: $desktop shows no window after ${waited}s, asking again"
-            start
-            restarted=yes
-        fi
     done
     opened=$(tr '\n' ' ' <"$open_log" 2>/dev/null || true)
     # A window that never appeared is a frame of the desktop with a window's name on it.
-    say "opened: $desktop [$opened] waited=${waited}s windows=$windows $pattern=$(pgrep -u "$account" -f "$pattern" 2>/dev/null | wc -l)"
+    say "opened: $desktop [$opened] waited=${waited}s $pattern=$running shell-windows=$(window_count)"
 }
 
 close_window() {
