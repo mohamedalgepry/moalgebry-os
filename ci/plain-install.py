@@ -291,7 +291,7 @@ try:
                     "theme-07-solid-light-files"] + [
             f"theme-{number:02d}-icons-{name}" for number, name in
             enumerate(("clear", "fluent", "win11", "win10", "mac", "flat"), start=8)]
-        wait_seconds = int(os.environ.get("THEME_WAIT_SECONDS", "1800"))
+        wait_seconds = int(os.environ.get("THEME_WAIT_SECONDS", "3600"))
         deadline = time.monotonic() + wait_seconds
         started = time.monotonic()
         last_tick = started
