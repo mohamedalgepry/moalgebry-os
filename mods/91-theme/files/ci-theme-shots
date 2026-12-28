@@ -304,4 +304,12 @@ shot theme-15-measure-solid-on-white
 apply_look glass-dark
 
 say "theme-done: $((number - 1)) frames"
+# What the session thinks opens a folder, and why the launcher is the route the frames
+# use. Run 52251001583 asked xdg-open for /home/live eleven times: it returned without an
+# error, left nautilus running and opened no window. This prints the handler the session
+# would use and whether it is asked for over D-Bus, which is where a launch can wait.
+say "folder handler: [$(as_live xdg-mime query default inode/directory 2>&1 | tr '\n' ' ')]"
+say "folder mime: [$(as_live gio mime inode/directory 2>&1 | tr '\n' ' ' | cut -c1-200)]"
+say "nautilus entry: [$(grep -E '^(DBusActivatable|StartupNotify|Exec)=' /usr/share/applications/org.gnome.Nautilus.desktop 2>/dev/null | tr '\n' ' ')]"
+
 say "=== end ci-theme ==="
