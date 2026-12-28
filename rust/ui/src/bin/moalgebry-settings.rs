@@ -1450,6 +1450,33 @@ fn build_window(app: &adw::Application) {
     window.present();
 }
 
+
+/// The two lists that decide whether the bar has its applications: the extensions that
+/// draw the desktop, and the applications pinned to it.
+fn desktop_state() -> String {
+    let mut parts = Vec::new();
+    for (schema, key) in [
+        ("org.gnome.shell", "enabled-extensions"),
+        ("org.gnome.shell", "favorite-apps"),
+    ] {
+        match gtk::gio::Settings::new(schema) {
+            Ok(settings) => {
+                let value = settings.strv(key);
+                parts.push(format!(
+                    "{key}=[{}]",
+                    value
+                        .iter()
+                        .map(|item| item.to_string())
+                        .collect::<Vec<String>>()
+                        .join(", ")
+                ));
+            }
+            Err(error) => parts.push(format!("{key}=unreadable ({error})")),
+        }
+    }
+    parts.join(" ")
+}
+
 fn main() -> ExitCode {
     // One question, answered on the command line and without a window: is the bar
     // actually translucent right now? The theme run asks it next to every frame, so a
@@ -1495,6 +1522,10 @@ fn main() -> ExitCode {
             eprintln!("--look needs a look id, one of the ids in look::LOOKS");
             return ExitCode::FAILURE;
         };
+        // What the desktop looks like before and after, printed on the command line: a
+        // look that leaves the bar without its applications is invisible from the
+        // outside, and the log is where it has to show. Only this path prints it.
+        println!("look: before {}", desktop_state());
         return match look::apply(id) {
             Ok(look) => {
                 look::flush(&[
@@ -1513,6 +1544,7 @@ fn main() -> ExitCode {
                     look.shell,
                     look::finish()
                 );
+                println!("look: after {}", desktop_state());
                 ExitCode::SUCCESS
             }
             Err(error) => {

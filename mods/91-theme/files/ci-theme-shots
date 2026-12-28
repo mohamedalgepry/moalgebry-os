@@ -395,6 +395,30 @@ sleep "$settle_repaint"
 shot theme-33-apply-win11-after
 close_window nautilus
 
+# The look that kills the bar, then the bar rebuilt by restarting the extension: if the
+# applications come back, that is a workaround we can ship while the cause waits, and the
+# frames three, eight and fifteen seconds after the restart say how long the bar is away
+# while it happens - a flicker on every look change is its own defect.
+apply_look glass-dark
+open_window /home/live 90
+as_live moalgebry-settings --look win11
+sleep "$settle_repaint"
+shot theme-34-look-win11-bar-dead
+extensions=$(as_live gsettings get org.gnome.shell enabled-extensions | tr -d "'")
+without=$(printf '%s' "$extensions" | sed -e 's/, dash-to-panel@jderose9\.github\.com//' -e 's/dash-to-panel@jderose9\.github\.com, //')
+say "toggle: off extensions=[$without]"
+as_live gsettings set org.gnome.shell enabled-extensions "[$without]" 2>&1 | tr '\n' ' '
+sleep 3
+say "toggle: on extensions=[$extensions]"
+as_live gsettings set org.gnome.shell enabled-extensions "[$extensions]" 2>&1 | tr '\n' ' '
+sleep 3
+shot theme-35-after-toggle-3s
+sleep 5
+shot theme-36-after-toggle-8s
+sleep 7
+shot theme-37-after-toggle-15s
+close_window nautilus
+
 number=16
 for look in ours win11 win10 mac win11-theme fluent mac-simple; do
     if ! applied_look=$(as_live moalgebry-settings --look "$look" 2>&1); then
