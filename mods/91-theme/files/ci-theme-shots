@@ -300,6 +300,27 @@ sleep "$settle_repaint"
 shot theme-03b-solid-dark-our-settings
 close_window moalgebry-settings
 
+# Every look the image offers, applied by the program itself - the same call its window
+# makes when a person picks one from the list - and photographed on one window, so the
+# list can be compared with itself instead of with a description. Two of them bring a
+# dock and take the panel away; that is the look, not a fault.
+apply_look glass-dark
+open_window /home/live 240
+number=16
+for look in ours win11 win10 mac win11-theme fluent mac-simple; do
+    if ! applied_look=$(as_live moalgebry-settings --look "$look" 2>&1); then
+        say "theme-fail: look $look [$applied_look]"
+    fi
+    say "applied look: $look [$applied_look]"
+    sleep "$settle_repaint"
+    shot "theme-$(printf '%02d' "$number")-look-$look"
+    number=$((number + 1))
+done
+close_window nautilus
+# Back to our own desktop for the measurement frames: the last look photographed leaves
+# the dock running, and a bar is what those two frames measure.
+as_live moalgebry-settings --look ours >/dev/null 2>&1 || true
+
 # Two measurement frames, not look frames: a glass bar over this image's dark
 # wallpaper is nearly the same colour as a solid one, so a brightness comparison there
 # proves nothing either way. Over white it does. These are named for what they are.
