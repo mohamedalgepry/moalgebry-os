@@ -150,7 +150,10 @@ open_window() {
         # window on every frame of run 52282901957. The session's own default handler for a
         # folder is org.gnome.Nautilus.desktop (printed at the end of every run), so this is
         # the same program a double-click reaches, asked to open the folder it was given.
-        start() { as_live nautilus "$desktop" >>"$open_log" 2>&1 & }
+        # Without DISPLAY: this session is Wayland, and the value as_live passes for X is
+        # the wayland socket's name, which is not an X display. Nautilus said so itself in
+        # run 52291751165 - "Failed to initialize display" - and never drew a window.
+        start() { as_live env -u DISPLAY nautilus "$desktop" >>"$open_log" 2>&1 & }
     else
         pattern=$(basename "${desktop%.desktop}" | cut -d. -f1)
         start() { as_live gio launch "$desktop" >>"$open_log" 2>&1 & }
@@ -256,34 +259,45 @@ settle_repaint=20
 
 apply_look glass-dark
 shot theme-01-glass-dark-panel
-open_window /home/live 240
+open_window /home/live 60
 shot theme-02-glass-dark-files
+close_window nautilus
 
 apply_look solid-dark
 sleep "$settle_repaint"
+open_window /home/live 60
 shot theme-04-solid-dark-files
+close_window nautilus
 
 apply_look glass-light
 sleep "$settle_repaint"
+open_window /home/live 60
 shot theme-06-glass-light-files
+close_window nautilus
 
 apply_look solid-light
 sleep "$settle_repaint"
+open_window /home/live 60
 shot theme-07-solid-light-files
+close_window nautilus
 
-# One frame per icon set, same window, so the sets are compared with each other and
-# not with a description.
+# One window for the icon sets, which do apply to a window that is already open: the
+# icon theme is read again whenever it changes, unlike the colours, which come from the
+# user's own stylesheet and are read once at startup.
+apply_look glass-dark
+sleep "$settle_repaint"
+open_window /home/live 60
 number=8
 for set in Moalgebry-Clear Moalgebry-Fluent Moalgebry-Win11 Moalgebry-Win10 Moalgebry-Mac Moalgebry-Flat; do
     if ! icons_set=$(as_live moalgebry-settings --icons "$set" 2>&1); then
         say "theme-fail: icons $set [$icons_set]"
     fi
     say "applied icons: $set [$icons_set]"
-    apply_look glass-dark
     sleep "$settle_repaint"
     shot "theme-$(printf '%02d' "$number")-icons-$(echo "$set" | tr 'A-Z' 'a-z' | sed 's/^moalgebry-//')"
     number=$((number + 1))
 done
+close_window nautilus
 
 # The bar with no window on it, under the light finish.
 apply_look glass-light
@@ -291,12 +305,17 @@ close_window nautilus
 sleep "$settle_repaint"
 shot theme-05-glass-light-panel
 
-# Our own window, opened once, under the finish that matters and then the solid one.
+# Our own window, a fresh one per finish: an open window keeps the stylesheet it read at
+# startup, so run 52291751165 photographed the same dark window four times while the
+# finish changed underneath it.
 apply_look glass-dark
-open_window /usr/share/applications/moalgebry-settings.desktop 240
+open_window /usr/share/applications/moalgebry-settings.desktop 180
 shot theme-03-glass-dark-our-settings
+close_window moalgebry-settings
+
 apply_look solid-dark
 sleep "$settle_repaint"
+open_window /usr/share/applications/moalgebry-settings.desktop 180
 shot theme-03b-solid-dark-our-settings
 close_window moalgebry-settings
 
@@ -304,8 +323,6 @@ close_window moalgebry-settings
 # makes when a person picks one from the list - and photographed on one window, so the
 # list can be compared with itself instead of with a description. Two of them bring a
 # dock and take the panel away; that is the look, not a fault.
-apply_look glass-dark
-open_window /home/live 240
 number=16
 for look in ours win11 win10 mac win11-theme fluent mac-simple; do
     if ! applied_look=$(as_live moalgebry-settings --look "$look" 2>&1); then
@@ -313,10 +330,11 @@ for look in ours win11 win10 mac win11-theme fluent mac-simple; do
     fi
     say "applied look: $look [$applied_look]"
     sleep "$settle_repaint"
+    open_window /home/live 60
     shot "theme-$(printf '%02d' "$number")-look-$look"
+    close_window nautilus
     number=$((number + 1))
 done
-close_window nautilus
 # Back to our own desktop for the measurement frames: the last look photographed leaves
 # the dock running, and a bar is what those two frames measure.
 as_live moalgebry-settings --look ours >/dev/null 2>&1 || true
@@ -335,10 +353,10 @@ white_background() {
 }
 white_background
 apply_look glass-dark
-sleep "$settle_repaint"
+sleep 40
 shot theme-14-measure-glass-on-white
 apply_look solid-dark
-sleep "$settle_repaint"
+sleep 40
 shot theme-15-measure-solid-on-white
 apply_look glass-dark
 
