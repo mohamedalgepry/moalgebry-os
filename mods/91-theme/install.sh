@@ -990,8 +990,17 @@ while [ "$tries" -lt 180 ]; do
             # Whether the portal answers at all by the time this report runs, and how
             # long it takes: a client that gave up thirty seconds after the session
             # started proves nothing about a portal that became ready a minute later.
-            echo "portal Settings call now: $(/usr/bin/time -f '%e s' runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 40 gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.DBus.Properties.Get org.freedesktop.portal.Settings version 2>&1 | tr '\n' ' ')"
-            echo "portal host registry call now: $(/usr/bin/time -f '%e s' runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 40 gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.DBus.Properties.Get org.freedesktop.host.portal.Registry version 2>&1 | tr '\n' ' ')"
+            # Timed by the shell, not by /usr/bin/time: that binary is not installed
+            # here, and the line said so instead of giving the number the whole question
+            # is about - how long a portal call takes.
+            portal_start=$(date +%s%N)
+            portal_answer=$(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 40 gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.DBus.Properties.Get org.freedesktop.portal.Settings version 2>&1 | tr '\n' ' ')
+            portal_end=$(date +%s%N)
+            echo "portal Settings call now: $(( (portal_end - portal_start) / 1000000 )) ms [$portal_answer]"
+            registry_start=$(date +%s%N)
+            registry_answer=$(runuser -u "$name" -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 40 gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.DBus.Properties.Get org.freedesktop.host.portal.Registry version 2>&1 | tr '\n' ' ')
+            registry_end=$(date +%s%N)
+            echo "portal host registry call now: $(( (registry_end - registry_start) / 1000000 )) ms [$registry_answer]"
             # Two service files for one name is how a D-Bus activation ends up waiting
             # instead of starting: the shell owns org.gnome.Settings.GlobalShortcutsProvider,
             # and a second .service file for it makes the activation ambiguous.
