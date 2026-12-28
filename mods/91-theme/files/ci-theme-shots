@@ -178,6 +178,14 @@ open_window() {
         sleep 5
         waited=$((waited + 5))
     done
+    if [ "$running" -eq 0 ]; then
+        # Nothing started at all, which is different from starting and not drawing: ask
+        # once more before the frame is taken with the desktop on it.
+        say "open: $desktop started nothing after ${waited}s, asking again"
+        start
+        sleep "$settle"
+        running=$(pgrep -u "$account" -f "$pattern" 2>/dev/null | wc -l)
+    fi
     opened=$(tr '\n' ' ' <"$open_log" 2>/dev/null || true)
     # A window that never appeared is a frame of the desktop with a window's name on it.
     say "opened: $desktop [$opened] waited=${waited}s $pattern=$running shell-windows=$(window_count)"
@@ -288,7 +296,7 @@ close_window nautilus
 # user's own stylesheet and are read once at startup.
 apply_look glass-dark
 sleep "$settle_repaint"
-open_window /home/live 60
+open_window /home/live 90
 number=8
 for set in Moalgebry-Clear Moalgebry-Fluent Moalgebry-Win11 Moalgebry-Win10 Moalgebry-Mac Moalgebry-Flat; do
     if ! icons_set=$(as_live moalgebry-settings --icons "$set" 2>&1); then
@@ -331,7 +339,10 @@ for look in ours win11 win10 mac win11-theme fluent mac-simple; do
         say "theme-fail: look $look [$applied_look]"
     fi
     say "applied look: $look [$applied_look]"
-    sleep "$settle_repaint"
+    # A look can turn the panel off and on again, and the bar fills its icons some time
+    # after it comes back: run 52316791379 photographed an empty bar under the Windows 11
+    # look. Forty seconds is that wait.
+    sleep 40
     open_window /home/live 60
     shot "theme-$(printf '%02d' "$number")-look-$look"
     close_window nautilus
