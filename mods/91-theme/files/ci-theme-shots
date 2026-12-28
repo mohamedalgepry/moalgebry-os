@@ -126,10 +126,11 @@ window_count() {
 
 open_window() {
     desktop="$1"
-    # How long to give the window to draw once the program runs. A folder opens in
-    # seconds; our own window imports GTK and libadwaita first, and run 52237485437 needed
-    # more than forty-five seconds for it while the portal was still warming up.
-    settle="${2:-60}"
+    # How long to give the window to draw once the program runs. Sixty seconds was not
+    # enough on this machine: run 52260032669 counted nautilus running on eleven frames and
+    # found a window on three of them. Our own window gets longer again - it imports GTK
+    # and libadwaita before it draws anything.
+    settle="${2:-150}"
     # Through the session's own launcher, not by running the binary: an app started
     # from here needs the session's display and bus, and in run 52103839698 the frames
     # that should have had Files and our window on them showed the bare desktop.
@@ -248,7 +249,7 @@ apply_look glass-dark
 shot theme-01-glass-dark-panel
 open_window /home/live
 shot theme-02-glass-dark-files
-open_window /usr/share/applications/moalgebry-settings.desktop 120
+open_window /usr/share/applications/moalgebry-settings.desktop 180
 shot theme-03-glass-dark-our-settings
 close_window moalgebry-settings
 close_window nautilus
