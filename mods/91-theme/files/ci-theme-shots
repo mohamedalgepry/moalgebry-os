@@ -125,7 +125,13 @@ open_window() {
     # run at that line.
     open_log=/tmp/theme-open.log
     : >"$open_log"
-    as_live gio launch "$desktop" >>"$open_log" 2>&1 &
+    # xdg-open for a folder, the launcher for an application: with the portal answering
+    # again, xdg-open is the route a person's double-click takes.
+    if [ -d "$desktop" ]; then
+        as_live xdg-open "$desktop" >>"$open_log" 2>&1 &
+    else
+        as_live gio launch "$desktop" >>"$open_log" 2>&1 &
+    fi
     # Two minutes, not forty-five seconds: the portal in this session does not answer,
     # and every GTK program waits out its timeout before it draws anything - the guest's
     # own report times a bare GTK+libadwaita import at 62.74 s, and a second one at
@@ -174,7 +180,7 @@ apply_look() {
 # and our own window under glass. The panel frames carry no window on purpose.
 apply_look glass-dark
 shot theme-01-glass-dark-panel
-open_window /usr/share/applications/org.gnome.Nautilus.desktop
+open_window /home/live
 shot theme-02-glass-dark-files
 open_window /usr/share/applications/moalgebry-settings.desktop
 shot theme-03-glass-dark-our-settings
@@ -182,18 +188,18 @@ close_window moalgebry-settings
 close_window nautilus
 
 apply_look solid-dark
-open_window /usr/share/applications/org.gnome.Nautilus.desktop
+open_window /home/live
 shot theme-04-solid-dark-files
 close_window nautilus
 
 apply_look glass-light
 shot theme-05-glass-light-panel
-open_window /usr/share/applications/org.gnome.Nautilus.desktop
+open_window /home/live
 shot theme-06-glass-light-files
 close_window nautilus
 
 apply_look solid-light
-open_window /usr/share/applications/org.gnome.Nautilus.desktop
+open_window /home/live
 shot theme-07-solid-light-files
 close_window nautilus
 
@@ -206,7 +212,7 @@ for set in Moalgebry-Clear Moalgebry-Fluent Moalgebry-Win11 Moalgebry-Win10 Moal
     fi
     say "applied icons: $set [$icons_set]"
     apply_look glass-dark
-    open_window /usr/share/applications/org.gnome.Nautilus.desktop
+    open_window /home/live
     shot "theme-$(printf '%02d' "$number")-icons-$(echo "$set" | tr 'A-Z' 'a-z' | sed 's/^moalgebry-//')"
     close_window nautilus
     number=$((number + 1))
