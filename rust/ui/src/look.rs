@@ -339,6 +339,23 @@ fn restore_favourites() -> Result<(), String> {
     Ok(())
 }
 
+
+/// Which desktop shape the session is running: "dock" when GNOME's own dock draws it,
+/// "panel" when the Windows-shaped panel does. Read from the extension list, because
+/// that is what decides it.
+fn shell_shape() -> &'static str {
+    let Ok(settings) = settings(SHELL_SCHEMA) else {
+        return "panel";
+    };
+    let names = settings.strv("enabled-extensions");
+    let enabled = |name: &str| names.iter().any(|item| item == name);
+    if enabled(DASH_TO_DOCK) && !enabled(DASH_TO_PANEL) {
+        "dock"
+    } else {
+        "panel"
+    }
+}
+
 /// Point libadwaita at the look's own gtk-4.0, in the variant the colour scheme asks for.
 ///
 /// Files and the settings app are libadwaita applications: they do not read the GTK
@@ -568,7 +585,14 @@ pub fn apply(id: &str) -> Result<&'static Look, String> {
         // extensions that draw the Windows-shaped desktop are turned off, because
         // a look that left the other one's panel running would be two desktops at
         // once.
-        set_extensions(&[DASH_TO_DOCK], &[DOCK, DASH_TO_PANEL, ARCMENU])?;
+        //
+        // Only when the desktop is not already a dock. Writing the extension list
+        // again reloads the extensions, and a reloaded dash-to-panel came back with
+        // an empty bar: run 52316791379 measured the panel at 0.05 of bright pixels
+        // before the first look change and 0.005 after it, for the rest of the run.
+        if shell_shape() != "dock" {
+            set_extensions(&[DASH_TO_DOCK], &[DOCK, DASH_TO_PANEL, ARCMENU])?;
+        }
         set(DOCK_SCHEMA, "dock-position", "BOTTOM")?;
         // Hidden until the pointer comes near it, which is the whole reason this
         // look carries the extension rather than the image's own dock.
@@ -585,9 +609,15 @@ pub fn apply(id: &str) -> Result<&'static Look, String> {
     } else {
         // Back to the Windows-shaped desktop, in the other direction: the dock goes
         // and the panel and menu come back, so switching either way leaves exactly
-        // one desktop behind.
-        set_extensions(&[DASH_TO_PANEL, ARCMENU], &[DOCK, DASH_TO_DOCK])?;
-        restore_favourites()?;
+        // one desktop behind. As above, only when the shape actually changes: five of
+        // the seven looks are this same panel, and reloading it between them emptied
+        // the bar every time.
+        if shell_shape() != "panel" {
+            // The pinned applications go back before the panel starts, not after: the
+            // panel reads them when it builds its taskbar.
+            restore_favourites()?;
+            set_extensions(&[DASH_TO_PANEL, ARCMENU], &[DOCK, DASH_TO_DOCK])?;
+        }
         set(DASH_TO_PANEL_SCHEMA, "panel-position", "BOTTOM")?;
         set(DASH_TO_PANEL_SCHEMA, "panel-element-positions", look.panel)?;
         set(ARCMENU_SCHEMA, "position-in-panel", look.menu_position)?;
