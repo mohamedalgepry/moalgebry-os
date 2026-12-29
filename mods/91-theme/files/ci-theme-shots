@@ -272,14 +272,19 @@ say "portal: answered after ${portal_waited}s"
 # look after that turns it back on: run 52591966919 framed ours, win11 and mac, then the
 # look that brought the panel back had an empty bar - the extension reload that empties it,
 # seen in run 52316791379. So every panel look is framed before any dock look starts.
-looks="ours win11 win10 win11-theme fluent mac mac-simple"
+panel_looks="ours win11 win10 win11-theme fluent"
+dock_looks="mac mac-simple"
 panel_schema_dir=/usr/share/gnome-shell/extensions/dash-to-panel@jderose9.github.com/schemas
 user_theme_dir=/usr/share/gnome-shell/extensions/user-theme@gnome-shell-extensions.gcampax.github.com/schemas
 panel_centred='[{"element":"showAppsButton","visible":false,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"stackedTL"},{"element":"centerBox","visible":true,"position":"centerMonitor"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":true,"position":"stackedBR"}]'
 panel_left='[{"element":"showAppsButton","visible":false,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"stackedTL"},{"element":"centerBox","visible":true,"position":"stackedTL"},{"element":"taskbar","visible":true,"position":"stackedTL"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":true,"position":"stackedBR"}]'
 
 number=16
-for look in $looks; do
+
+# One look, applied in the steps that are each proven safe, then framed. Called once per
+# look, in two passes: every panel look, then the two that bring a dock.
+frame_look() {
+    look="$1"
     case "$look" in
         ours)         finish=glass-dark; icons=Moalgebry-Clear;  panel=centred; shell_theme="" ;;
         win11)        finish=glass-dark; icons=Moalgebry-Win11;  panel=centred; shell_theme="" ;;
@@ -295,7 +300,7 @@ for look in $looks; do
         # this look with the bar in its usual place would be a picture of a different
         # look. Named here rather than silently missing.
         say "look steps: $look skipped - its panel layout write is one of the ones that empties the bar"
-        continue
+        return
     fi
     if [ "$panel" = dock ]; then
         # The dock looks are applied the whole way: switching the desktop's shape is what
@@ -328,10 +333,15 @@ for look in $looks; do
     shot "theme-$(printf '%02d' "$number")-look-$look"
     close_window nautilus
     number=$((number + 1))
+}
+
+# Every panel look first, and nothing switched by hand afterwards: turning dash-to-panel
+# back on mid-session is the extension reload that empties the bar (run 52316791379), and
+# the frames below need a bar. The pass ends on a panel look, so the panel is still the
+# desktop's shape when they start.
+for look in $panel_looks; do
+    frame_look "$look"
 done
-# Back to our own desktop: the last look leaves the dock running and a bar is what the
-# measurement frames measure.
-as_live moalgebry-settings --look ours >/dev/null 2>&1 || true
 
 # The three frames a person judges: the bar itself under glass, Files under glass,
 # and our own window under glass. The panel frames carry no window on purpose.
@@ -422,6 +432,12 @@ open_window /home/live 90
 shot theme-13b-icons-flat
 close_window nautilus
 
+# The two dock looks last: the dock is what the look is, and nothing after them asks for
+# the bar back, so dash-to-panel is never switched back on in this session.
+for look in $dock_looks; do
+    frame_look "$look"
+done
+
 
 # What the session thinks opens a folder, and why the launcher is the route the frames
 # use. Run 52251001583 asked xdg-open for /home/live eleven times: it returned without an
@@ -430,56 +446,6 @@ close_window nautilus
 say "folder handler: [$(as_live xdg-mime query default inode/directory 2>&1 | tr '\n' ' ')]"
 say "folder mime: [$(as_live gio mime inode/directory 2>&1 | tr '\n' ' ' | cut -c1-200)]"
 say "nautilus entry: [$(grep -E '^(DBusActivatable|StartupNotify|Exec)=' /usr/share/applications/org.gnome.Nautilus.desktop 2>/dev/null | tr '\n' ' ')]"
-
-# The restart question, and the last thing this session does.
-#
-# A person who picks a look should not have to log out for it to come back intact, and
-# the settings window cannot ask the shell to reload itself unless the shell will do it
-# in place. So: apply a look the proven-safe way, photograph the bar, ask the shell to
-# replace itself, photograph the same screen again. Two frames, before and after, on one
-# desktop.
-#
-# Nothing here writes panel-element-positions or the shell theme: those two writes are
-# the ones that empty the bar in a live session (runs 52563471703 and 52551863698), and
-# the question is the restart, not them.
-#
-# It goes last because a shell that dies takes the rest of the session with it. Every
-# frame before it is already taken and already on the report channel.
-apply_look solid-dark
-if ! restart_icons=$(as_live moalgebry-settings --icons Moalgebry-Clear 2>&1); then
-    say "theme-fail: icons Moalgebry-Clear [$restart_icons]"
-fi
-say "restart: look before the restart finish=solid-dark icons=[$restart_icons]"
-sleep "$settle_repaint"
-shot theme-22-restart-before
-
-shell_before=$(pgrep -u "$account" -x gnome-shell | head -1)
-replace_log=/tmp/gnome-shell-replace.log
-: >"$replace_log"
-chmod 666 "$replace_log" 2>/dev/null || true
-say "restart: gnome-shell --replace, shell pid before=${shell_before:-none}"
-as_live bash -c "setsid gnome-shell --replace >>$replace_log 2>&1 </dev/null &" || say "restart: the launch itself failed"
-replaced_after=""
-waited=0
-while [ "$waited" -lt 90 ]; do
-    sleep 5
-    waited=$((waited + 5))
-    shell_now=$(pgrep -u "$account" -x gnome-shell | head -1)
-    if [ -z "$shell_now" ]; then
-        say "restart: no gnome-shell process at all after ${waited}s"
-        break
-    fi
-    if [ "$shell_now" != "$shell_before" ]; then
-        replaced_after="$waited"
-        break
-    fi
-done
-shell_now=$(pgrep -u "$account" -x gnome-shell | head -1)
-say "restart: shell pid after=${shell_now:-none} replaced_after=${replaced_after:-never}s"
-say "restart: the replace said [$(tr '\n' ' ' <"$replace_log" 2>/dev/null | cut -c1-400)]"
-sleep "$settle_repaint"
-shot theme-23-restart-after
-say "restart: after the restart gtk=[$(read_back org.gnome.desktop.interface gtk-theme)] icons=[$(read_back org.gnome.desktop.interface icon-theme)]"
 
 say "theme-done: $((number - 1)) frames"
 
