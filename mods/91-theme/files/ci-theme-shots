@@ -255,74 +255,67 @@ until portal_ready; do
 done
 say "portal: answered after ${portal_waited}s"
 
-# One look per session, and the look is written by the session *before* the one that
+# One look per session, and each look is written by the session before the one that
 # photographs it.
 #
 # A look applied to a session that is already drawing its panel empties the bar of its
 # applications: the taskbar keeps its place, the clock and the start button still draw,
 # and everything the shell paints from an icon theme stops being painted - the
-# applications and the system indicator with them. Every write in apply() was
-# photographed on its own and left the bar full (run 52444613503), so the kill is in
-# something the writes do together, and that is not a thing this harness can fix. What a
-# person sees is a look they chose, then the next login: that path is what these frames
-# take. So each look costs two sessions - one writes it and logs out, the next one logs
-# in with it already written and is photographed - and the state file says which of the
-# two comes next.
+# applications and the system indicator with them. Every write in apply() was photographed
+# on its own and left the bar full (run 52444613503), so the kill is in something the
+# writes do together, and that is not a thing this harness can fix. What a person sees is
+# a look they chose and then the next login, and that is the path these frames take: the
+# session photographs the look the session before it wrote, writes the next one, and
+# reboots, so every frame is of a session that started with its look already in place.
 #
-# Nothing is retried silently: each phase gets two attempts, and a phase that does not
-# advance stops the run and names the look.
+# A reboot rather than a logout: this machine logs itself in at boot every time, and a
+# logout that stopped at a login screen would stall the run with nothing to say.
 looks="ours win11 win10 mac win11-theme fluent mac-simple"
 look_count=$(printf '%s\n' $looks | wc -l)
 state_file="/home/$account/.ci-theme-state"
-logout_session() {
-    as_live sudo -n loginctl terminate-user "$account" >/dev/null 2>&1 ||
-        as_live loginctl terminate-user "$account" >/dev/null 2>&1 ||
-        pkill -u "$account" -f gnome-shell >/dev/null 2>&1 || true
+next_session() {
+    say "session: rebooting so the next session draws the look that is written"
+    sync
+    sleep 6
+    as_live sudo -n systemctl reboot >/dev/null 2>&1 ||
+        as_live sudo -n shutdown -r now >/dev/null 2>&1 || true
 }
 if [ -f "$state_file" ]; then
-    read -r look_index look_phase look_attempts < "$state_file" 2>/dev/null || true
+    read -r look_index look_attempts < "$state_file" 2>/dev/null || true
     look_index="${look_index:-0}"
-    look_phase="${look_phase:-write}"
     look_attempts="${look_attempts:-0}"
     if [ "$look_index" -ge "$look_count" ]; then
-        say "theme-done: $look_count looks, each written before the session that framed it"
+        say "theme-done: $look_count looks, each written by the session before it was framed"
         exit 0
     fi
     look=$(printf '%s\n' $looks | sed -n "$((look_index + 1))p")
-    frame_name="theme-$(printf '%02d' "$((16 + look_index))")-look-$look"
     if [ "$look_attempts" -ge 2 ]; then
-        say "theme-fail: look $look did not finish its $look_phase step after two attempts; stopping instead of logging in again"
-        say "theme-done: stopped at $look ($look_phase)"
+        say "theme-fail: look $look did not frame itself after two attempts; stopping instead of rebooting again"
+        say "theme-done: stopped at $look"
         exit 0
     fi
-    if [ "$look_phase" = write ]; then
-        echo "$look_index write $((look_attempts + 1))" > "$state_file"
-        if ! applied_look=$(as_live moalgebry-settings --look "$look" 2>&1); then
-            say "theme-fail: look $look [$applied_look]"
-        fi
-        say "applied look: $look [$applied_look] written for the next session favourites=$(as_live gsettings get org.gnome.shell favorite-apps 2>&1 | tr -d "'" | tr '\n' ' ')"
-        echo "$look_index frame 0" > "$state_file"
-        say "session: $look written, logging out so the next login draws it"
-        sleep 10
-        logout_session
-        exit 0
-    fi
-    echo "$look_index frame $((look_attempts + 1))" > "$state_file"
+    # The attempt is written before the work: a session that dies on its way to the frame
+    # leaves the count raised, and a look that fails twice stops the run.
+    echo "$look_index $((look_attempts + 1))" > "$state_file"
     # A look can turn the panel off and on again, and the bar fills its icons some time
     # after the panel is back: run 52316791379 photographed an empty bar under the
     # Windows 11 look. Forty seconds is that wait.
     sleep 40
     open_window /home/live 60
-    shot "$frame_name"
+    shot "theme-$(printf '%02d' "$((16 + look_index))")-look-$look"
     close_window nautilus
-    echo "$((look_index + 1)) write 0" > "$state_file"
-    if [ $((look_index + 1)) -lt "$look_count" ]; then
-        say "session: $look framed, logging out for the next look"
-        sleep 10
-        logout_session
+    next_index=$((look_index + 1))
+    echo "$next_index 0" > "$state_file"
+    if [ "$next_index" -lt "$look_count" ]; then
+        next_look=$(printf '%s\n' $looks | sed -n "$((next_index + 1))p")
+        if ! written=$(as_live moalgebry-settings --look "$next_look" 2>&1); then
+            say "theme-fail: look $next_look [$written]"
+        fi
+        say "applied look: $next_look [$written] written for the session after this one"
+        next_session
         exit 0
     fi
-    say "theme-done: $look_count looks, each written before the session that framed it"
+    say "theme-done: $look_count looks, each written by the session before it was framed"
     exit 0
 fi
 
@@ -425,12 +418,15 @@ say "folder handler: [$(as_live xdg-mime query default inode/directory 2>&1 | tr
 say "folder mime: [$(as_live gio mime inode/directory 2>&1 | tr '\n' ' ' | cut -c1-200)]"
 say "nautilus entry: [$(grep -E '^(DBusActivatable|StartupNotify|Exec)=' /usr/share/applications/org.gnome.Nautilus.desktop 2>/dev/null | tr '\n' ' ')]"
 
-# The finishes and the icon sets are framed. The looks need a session each, and each one
-# is written by the session before it, so this session writes the first look index and
-# ends: the login that follows reads it.
-echo "0 write 0" > "$state_file"
-say "session: finishes and icon sets framed, logging out for the first look"
-sleep 10
-logout_session
+# The finishes and the icon sets are framed. The looks need a session each, so this
+# session writes the first one and reboots: the session after it starts with that look
+# already in place, which is the path a person takes when they choose a look.
+if ! written=$(as_live moalgebry-settings --look ours 2>&1); then
+    say "theme-fail: look ours [$written]"
+fi
+say "applied look: ours [$written] written for the session after this one"
+echo "0 0" > "$state_file"
+next_session
+exit 0
 
 say "=== end ci-theme ==="

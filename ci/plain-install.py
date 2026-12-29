@@ -387,8 +387,16 @@ try:
                                       f"rather than photographing the rest of the looks in the "
                                       f"same state", flush=True)
                                 return False
-                    elif line.startswith("theme-done:") or line == "=== end ci-theme ===":
+                    elif line.startswith("theme-done:"):
                         finished = True
+                    elif line == "=== end ci-theme ===":
+                        # The session's own script reached its last line. With the looks
+                        # taking a session each, that can arrive in the middle of the
+                        # run: run 52499993951 stopped here and reported success with the
+                        # look frames never taken. Only theme-done ends the run.
+                        print("theme live: the session's script reached its end without "
+                              "saying theme-done; waiting for the rest of the run",
+                              flush=True)
             if not finished:
                 if time.monotonic() - last_tick >= 30:
                     last_tick = time.monotonic()
