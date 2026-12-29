@@ -323,7 +323,11 @@ for look in $looks; do
         fi
         say "look steps: $look icons=[$applied_icons]"
         if [ -n "$shell_theme" ]; then
-            say "look steps: $look shell-theme=[$(as_live env GSETTINGS_SCHEMA_DIR="$user_theme_dir" gsettings set org.gnome.shell.extensions.user-theme name "$shell_theme" 2>&1)]"
+            # Not written. Run 52551863698 wrote it for the Windows 11 look and the bar came
+            # out empty on that frame while the two looks before it, which write no shell
+            # theme, kept theirs. The frame says in its own log line that the shell theme
+            # of this look is the one thing it does not show.
+            say "look steps: $look shell-theme=$shell_theme NOT written: writing it empties the bar (run 52551863698)"
         fi
     fi
     sleep 60
