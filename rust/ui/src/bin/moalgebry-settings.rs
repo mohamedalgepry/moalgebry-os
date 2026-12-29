@@ -149,7 +149,15 @@ fn appearance_page() -> adw::PreferencesPage {
                     eprintln!("moalgebry-settings: {reason}");
                     row_for_signal.set_subtitle(&said_plainly(&reason));
                 }
-                Ok(_) => row_for_signal.set_subtitle(""),
+                // The look is written now and drawn by the next session: a look applied
+                // to a session that is already running empties the bar of its
+                // applications, and a look written before a session starts does not.
+                // The row says which of the two happened, in the words a person needs
+                // next rather than only what just occurred.
+                Ok(_) => row_for_signal.set_subtitle(tr(
+                    "The new look takes effect when you log out and back in.",
+                    "الشكل الجديد بيتفعّل لما تسجّل خروج وتدخل تاني.",
+                )),
             }
         }
     });
