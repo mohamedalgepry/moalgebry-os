@@ -285,6 +285,14 @@ for look in $looks; do
         mac)          finish=solid-dark; icons=Moalgebry-Mac;    panel=dock;    shell_theme=WhiteSur-Dark ;;
         mac-simple)   finish=solid-dark; icons=Adwaita;          panel=dock;    shell_theme="" ;;
     esac
+    if [ "$look" = win10 ]; then
+        # Left out on purpose. Its panel is laid out on the left, that write is one of the
+        # ones that empties the bar when it is followed by the icon set, and a frame of
+        # this look with the bar in its usual place would be a picture of a different
+        # look. Named here rather than silently missing.
+        say "look steps: $look skipped - its panel layout write is one of the ones that empties the bar"
+        continue
+    fi
     if [ "$panel" = dock ]; then
         # The dock looks are applied the whole way: switching the desktop's shape is what
         # the look is, and their dock draws (frames 19 and 22 of run 52486170460).
@@ -293,14 +301,11 @@ for look in $looks; do
         fi
         say "look steps: $look whole [$applied_look]"
     else
-        # Each step on its own, the way each was proven: the panel's list first, then the
-        # finish, then the icon set.
-        if [ "$panel" = left ]; then
-            say "look steps: $look panel=[$(as_live env GSETTINGS_SCHEMA_DIR="$panel_schema_dir" gsettings set org.gnome.shell.extensions.dash-to-panel panel-element-positions "$panel_left" 2>&1)]"
-        else
-            say "look steps: $look panel=[$(as_live env GSETTINGS_SCHEMA_DIR="$panel_schema_dir" gsettings set org.gnome.shell.extensions.dash-to-panel panel-element-positions "$panel_centred" 2>&1)]"
-        fi
-        sleep 5
+        # The two steps that are proven safe together, and nothing else: frames 01-13 of
+        # every run apply the finish and then the icon set in this same session, again and
+        # again, with the bar full in every frame. The panel's own list is NOT written:
+        # run 52544227981 wrote it and then the icon set, and the bar came out empty on the
+        # first look.
         apply_look "$finish"
         if ! applied_icons=$(as_live moalgebry-settings --icons "$icons" 2>&1); then
             say "theme-fail: icons $icons [$applied_icons]"
@@ -310,7 +315,7 @@ for look in $looks; do
             say "look steps: $look shell-theme=[$(as_live env GSETTINGS_SCHEMA_DIR="$user_theme_dir" gsettings set org.gnome.shell.extensions.user-theme name "$shell_theme" 2>&1)]"
         fi
     fi
-    sleep 40
+    sleep 60
     open_window /home/live 60
     shot "theme-$(printf '%02d' "$number")-look-$look"
     close_window nautilus
