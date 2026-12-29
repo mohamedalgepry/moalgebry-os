@@ -129,11 +129,27 @@ fn appearance_page() -> adw::PreferencesPage {
     row.connect_selected_notify(move |row| {
         let index = row.selected() as usize;
         if let Some(id) = ids.get(index) {
-            if let Err(reason) = look::apply(id) {
-                // A look that could not be set says so, instead of leaving the
-                // window showing a choice the desktop did not take.
-                eprintln!("moalgebry-settings: {reason}");
-                row_for_signal.set_subtitle(&said_plainly(&reason));
+            // The row says what it is doing while it does it. Applying a look waits for
+            // the panel to settle before it writes the icon theme - a look written in
+            // one burst with the panel's own keys left the bar without its applications
+            // - and a window that stops responding with no sign of why is a window that
+            // looks hung. The line is cleared below whether the look lands or fails.
+            row_for_signal.set_subtitle(tr("Applying...", "جاري التطبيق..."));
+            row_for_signal.set_sensitive(false);
+            // Let the window draw that line before apply() holds the main loop. The
+            // same pump the command line uses to deliver its writes, with nothing to
+            // deliver here.
+            look::flush(&[]);
+            let applied = look::apply(id);
+            row_for_signal.set_sensitive(true);
+            match applied {
+                Err(reason) => {
+                    // A look that could not be set says so, instead of leaving the
+                    // window showing a choice the desktop did not take.
+                    eprintln!("moalgebry-settings: {reason}");
+                    row_for_signal.set_subtitle(&said_plainly(&reason));
+                }
+                Ok(_) => row_for_signal.set_subtitle(""),
             }
         }
     });
