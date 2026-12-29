@@ -25,25 +25,54 @@ done
 judge "Install the fingerprint stack"
 
 # GDM asks for a fingerprint on its own once fprintd is running and the account has
-# an enrolled print; there is no greeter setting to turn on. What has to exist is
-# the PAM profile, and pam-auth-update is what writes it into common-auth.
+# an enrolled print; there is no greeter setting to turn on. What has to exist is the
+# PAM line, and the line is written here as a block this image owns:
+#
+#   # moalgebry-biometric begin
+#   auth	[success=end default=ignore]	pam_fprintd.so max-tries=3 timeout=10
+#   # moalgebry-biometric end
+#
+# The same block is what /usr/local/bin/moalgebry-biometric-autoconfig writes at boot
+# from the hardware it finds, and it replaces this one rather than adding a second.
+# pam-auth-update is not used: it writes its own unmarked line, and then the machine
+# has two fingerprint entries - one the hardware-driven step cannot take away when the
+# reader is unplugged, and one it can. One owner, one block.
 print_ok "Putting fingerprint in front of the password in PAM..."
-DEBIAN_FRONTEND=noninteractive pam-auth-update --enable fprintd >/dev/null 2>&1 || true
-if ! grep -qs 'pam_fprintd' /etc/pam.d/common-auth; then
-    # pam-auth-update runs here inside a chroot with no debconf front end, and it
-    # can decline to do anything. The line it would have written is written here
-    # instead, above the password module, so a reader on a real machine is offered
-    # before the password rather than never.
-    print_warn "pam-auth-update did not write the fprintd entry; writing it directly"
-    if grep -q '^auth.*pam_unix\.so' /etc/pam.d/common-auth; then
-        sed -i '0,/^\(auth[[:space:]].*pam_unix\.so\)/s//auth\t[success=end default=ignore]\tpam_fprintd.so max-tries=3 timeout=10\n\1/' \
-            /etc/pam.d/common-auth
-    else
-        print_error "common-auth has no pam_unix line: this is not the PAM stack expected"
-        exit 1
-    fi
+pam_file=/etc/pam.d/common-auth
+if [ ! -f "$pam_file" ]; then
+    print_error "$pam_file does not exist: this is not the PAM stack expected"
+    exit 1
 fi
-if grep -qs 'pam_fprintd' /etc/pam.d/common-auth; then
+if ! grep -q 'pam_unix' "$pam_file"; then
+    print_error "$pam_file has no pam_unix line: this is not the PAM stack expected"
+    exit 1
+fi
+cp -f "$pam_file" "$pam_file.moalgebry-backup" 2>/dev/null || true
+# Anything an earlier version left behind is taken out first, so this runs on an
+# image that already has the stack and on one that has never had it.
+awk '/^# moalgebry-biometric begin$/{skip=1} skip&&/^# moalgebry-biometric end$/{skip=0;next} !skip' \
+    "$pam_file" > "$pam_file.moalgebry-tmp"
+awk '
+    BEGIN { done = 0 }
+    !done && /^auth/ {
+        print "# moalgebry-biometric begin"
+        print "auth\t[success=end default=ignore]\tpam_fprintd.so max-tries=3 timeout=10"
+        print "# moalgebry-biometric end"
+        done = 1
+    }
+    { print }
+' "$pam_file.moalgebry-tmp" > "$pam_file.moalgebry-new"
+# The password has to survive this. If the edited stack lost pam_unix, the edit is
+# thrown away and the original file is left exactly as it was.
+if grep -q 'pam_unix' "$pam_file.moalgebry-new" && grep -q 'pam_fprintd' "$pam_file.moalgebry-new"; then
+    mv "$pam_file.moalgebry-new" "$pam_file"
+else
+    print_error "the edited stack lost the password module or the fingerprint line; leaving $pam_file alone"
+    rm -f "$pam_file.moalgebry-new" "$pam_file.moalgebry-tmp"
+    exit 1
+fi
+rm -f "$pam_file.moalgebry-tmp"
+if grep -qs 'pam_fprintd' "$pam_file"; then
     print_ok "pam_fprintd is in common-auth"
 else
     print_error "pam_fprintd is not in common-auth: fingerprint sign-in would never be offered"
@@ -51,11 +80,11 @@ else
 fi
 # The order is the whole point: the biometric module has to be tried before the
 # password prompt, and the password module has to still be there after it.
-if awk '/pam_fprintd/{f=NR} /pam_unix/{u=NR} END{exit !(f && u && f < u)}' /etc/pam.d/common-auth; then
+if awk '/pam_fprintd/{f=NR} /pam_unix/{u=NR} END{exit !(f && u && f < u)}' "$pam_file"; then
     print_ok "order is fingerprint first, password after"
 else
     print_error "the PAM stack does not try the fingerprint before the password, or the password is gone"
-    grep -v '^#' /etc/pam.d/common-auth | grep -v '^$' >&2
+    grep -v '^#' "$pam_file" | grep -v '^$' >&2
     exit 1
 fi
 judge "Put fingerprint in front of the password in PAM"
