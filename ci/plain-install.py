@@ -345,6 +345,7 @@ try:
         seen = {str(serial): 0, str(report_log): 0}
         last_announcement = time.monotonic()
         frames = []
+        handoffs = 0
         failed = []
         finished = False
         fell_behind = []
@@ -389,6 +390,41 @@ try:
                                       f"rather than photographing the rest of the looks in the "
                                       f"same state", flush=True)
                                 return False
+                    elif line.startswith("theme-logout: "):
+                        # The session has written the look a person chose and asked to log
+                        # out, so the login that applies it is the thing being tested.
+                        # Nothing in the guest can type at the greeter: the live account
+                        # has no password, so the tile is clicked and Enter is sent, and
+                        # the session that comes back says so itself on the console.
+                        handoffs += 1
+                        asked = line[len("theme-logout: "):].strip()
+                        print(f"theme live: the session asked to log out ({asked})", flush=True)
+                        time.sleep(25)
+                        frame_to(out_dir / f"handoff-{handoffs}-greeter.png")
+                        came_back = False
+                        for spot in ("0.499,0.457", "0.5,0.50", "0.5,0.55"):
+                            print(f"theme live: clicking {spot} on the greeter and "
+                                  f"pressing Enter", flush=True)
+                            click_at(sender, spot)
+                            time.sleep(2)
+                            sender({"execute": "send-key",
+                                    "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
+                            back_deadline = time.monotonic() + 300
+                            while time.monotonic() < back_deadline:
+                                if f"handoff: stage={handoffs}" in serial_text():
+                                    came_back = True
+                                    break
+                                time.sleep(5)
+                            if came_back:
+                                print(f"theme live: a session came back after clicking "
+                                      f"{spot}", flush=True)
+                                break
+                        if not came_back:
+                            frame_to(out_dir / f"handoff-{handoffs}-no-session.png")
+                            print("theme live: no session came back after the logout, so "
+                                  "nothing after it is proven", flush=True)
+                            return False
+                        last_announcement = time.monotonic()
                     elif line.startswith("theme-done:"):
                         finished = True
                     elif line == "=== end ci-theme ===":

@@ -244,6 +244,72 @@ portal_ready() {
         --method org.freedesktop.portal.Settings.Read \
         org.freedesktop.appearance color-scheme >/dev/null 2>&1
 }
+# ---------------------------------------------------------------------------
+# The handoff. A look a person chooses is written for the next login, and the login is
+# what draws it: nothing is written into the running session, because a look applied to
+# one that is already running empties the bar of its applications. So this session writes
+# the choice, frames the session it did not change, and logs out. The sessions that come
+# after the logout run this same script with a stage number and verify what the login
+# unit did, instead of framing the looks again.
+stage_file=/home/$account/.moalgebry-ci-stage
+stage=$(tr -d '\n' <"$stage_file" 2>/dev/null || true)
+[ -n "$stage" ] || stage=0
+say "handoff: stage=$stage"
+
+pending_file="/home/$account/.config/moalgebry/pending-look"
+
+# What the login left behind, said in numbers: how long the look took to appear, what
+# the unit that applied it reports, and whether the file it read is gone.
+handoff_session() {
+    stage="$1"
+    case "$stage" in
+        1) want=Moalgebry-Win11; name=win11; next=mac ;;
+        2) want=Adwaita;         name=mac;   next="" ;;
+        *) say "handoff: stage $stage is not a stage this script knows"; return 1 ;;
+    esac
+    waited=0
+    while [ "$waited" -lt 150 ]; do
+        [ "$(read_back org.gnome.desktop.interface icon-theme)" = "$want" ] && break
+        sleep 5
+        waited=$((waited + 5))
+    done
+    say "handoff: stage $stage icons=[$(read_back org.gnome.desktop.interface icon-theme)] gtk=[$(read_back org.gnome.desktop.interface gtk-theme)] looked_for=$want waited=${waited}s"
+    say "handoff: unit active=[$(as_live systemctl --user is-active moalgebry-pending-look.service 2>&1 | tr '\n' ' ')] result=[$(as_live systemctl --user show -p Result --value moalgebry-pending-look.service 2>&1 | tr '\n' ' ')]"
+    if [ -f "$pending_file" ]; then
+        say "handoff: the pending file is still there: [$(tr -d '\n' <"$pending_file")]"
+    else
+        say "handoff: the pending file is gone, so the login applied it once"
+    fi
+    say "handoff: the unit said [$(as_live journalctl --user -u moalgebry-pending-look.service -b -o cat --no-pager 2>&1 | tr '\n' ' ' | cut -c1-500)]"
+    # settle_repaint is set further down, after the frames that need it; this runs
+    # before that line, so it carries its own default rather than an unbound variable.
+    sleep "${settle_repaint:-20}"
+    shot "theme-3${stage}-pending-${name}"
+    if [ -n "$next" ]; then
+        # The next choice, written the way a person writes it from the window, and this
+        # session is framed again afterwards to show that it changed nothing here.
+        say "handoff: choosing $next for the next login"
+        say "handoff: $next said [$(as_live moalgebry-settings --look "$next" 2>&1 | tr '\n' ' ')]"
+        say "handoff: live session after the write icons=[$(read_back org.gnome.desktop.interface icon-theme)] gtk=[$(read_back org.gnome.desktop.interface gtk-theme)]"
+        sleep 10
+        shot "theme-3${stage}b-pending-${next}-written"
+        echo $((stage + 1)) >"$stage_file"
+        say "theme-logout: stage=$((stage + 1)) look=$next"
+        as_live gnome-session-quit --logout --no-prompt >/dev/null 2>&1 \
+            || as_live loginctl terminate-session "$session_id" >/dev/null 2>&1 || true
+        say "theme-fail: the logout did not end the session, so the next stage was never reached"
+        say "handoff: the logout did not end this script"
+    fi
+}
+
+if [ "$stage" != 0 ]; then
+    say "handoff: this session exists to verify the look the last one chose"
+    handoff_session "$stage"
+    say "theme-done: handoff stage $stage"
+    say "=== end ci-theme ==="
+    exit 0
+fi
+
 portal_waited=0
 until portal_ready; do
     if [ "$portal_waited" -ge 300 ]; then
@@ -448,6 +514,23 @@ done
 say "folder handler: [$(as_live xdg-mime query default inode/directory 2>&1 | tr '\n' ' ')]"
 say "folder mime: [$(as_live gio mime inode/directory 2>&1 | tr '\n' ' ' | cut -c1-200)]"
 say "nautilus entry: [$(grep -E '^(DBusActivatable|StartupNotify|Exec)=' /usr/share/applications/org.gnome.Nautilus.desktop 2>/dev/null | tr '\n' ' ')]"
+
+# What a person does when they choose a look, and what the window does: the choice is
+# written for the next login and nothing is written into this session. The frame after
+# the write is the evidence for "nothing changed here", and the sessions after the logout
+# are the evidence for what the login does with it.
+say "handoff: choosing win11 for the next login"
+say "handoff: win11 said [$(as_live moalgebry-settings --look win11 2>&1 | tr '\n' ' ')]"
+say "handoff: live session after the write gtk=[$(read_back org.gnome.desktop.interface gtk-theme)] icons=[$(read_back org.gnome.desktop.interface icon-theme)]"
+say "handoff: the pending file now says [$(tr -d '\n' <"$pending_file" 2>/dev/null)]"
+sleep 10
+shot theme-30-pending-written
+echo 1 >"$stage_file"
+say "theme-logout: stage=1 look=win11"
+as_live gnome-session-quit --logout --no-prompt >/dev/null 2>&1 \
+    || as_live loginctl terminate-session "$session_id" >/dev/null 2>&1 || true
+say "theme-fail: the logout did not end the session, so no login was tested"
+say "handoff: the logout did not end this script"
 
 say "theme-done: $((number - 1)) frames"
 
