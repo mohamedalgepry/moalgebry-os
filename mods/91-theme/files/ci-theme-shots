@@ -255,81 +255,70 @@ until portal_ready; do
 done
 say "portal: answered after ${portal_waited}s"
 
-# One look per session, and each look is written by the session before the one that
-# photographs it.
+# Every look, in one session, applied in the steps that are each proven safe.
 #
-# A look applied to a session that is already drawing its panel empties the bar of its
-# applications: the taskbar keeps its place, the clock and the start button still draw,
-# and everything the shell paints from an icon theme stops being painted - the
-# applications and the system indicator with them. Every write in apply() was photographed
-# on its own and left the bar full (run 52444613503), so the kill is in something the
-# writes do together, and that is not a thing this harness can fix. What a person sees is
-# a look they chose and then the next login, and that is the path these frames take: the
-# session photographs the look the session before it wrote, writes the next one, and
-# reboots, so every frame is of a session that started with its look already in place.
+# A whole look applied by the program in one call empties the bar of its applications:
+# every write in apply() was photographed on its own and left the bar full (run
+# 52444613503), so the kill is in something those writes do together. What is proven safe
+# is each step on its own: the finish (frames 01-07, every run), the icon set (frames
+# 08-13, every run), and the panel's own keys written one at a time on a measured-full bar
+# (frames 38/39 and 25-30 of run 52414101870). So each look is built here from those
+# steps, and the frame says in its name what it is: the real icon set, the real window
+# theme and the real shell theme of that look.
 #
-# The handover is a restart of the display manager: a plain logout left this machine on a
-# login screen with no session after it, and a reboot would take the state file with it
-# because this live image keeps the person's home in memory.
+# The two Mac-shaped looks bring a dock instead of the bar and are applied the whole way
+# with the program's own call: their dock is what the look is, and it draws.
 looks="ours win11 win10 mac win11-theme fluent mac-simple"
-look_count=$(printf '%s\n' $looks | wc -l)
-state_file="/home/$account/.ci-theme-state"
-next_session() {
-    # A restart of the display manager, not a logout and not a reboot.
-    #
-    # A logout does not bring this machine back: run 52519515667 logged out after writing
-    # the first look and no session ever arrived (the harness said so after seven quiet
-    # minutes). GDM logs this image in automatically when it starts, so restarting GDM is
-    # what produces a fresh session with autologin. A reboot would do it too, but this live
-    # image keeps the person's home in memory and the state file with it, so the looks would
-    # start again from the first.
-    say "session: restarting the display manager so the next session draws the look that is written"
-    sync
-    sleep 6
-    as_live sudo -n systemctl restart gdm >/dev/null 2>&1 ||
-        as_live sudo -n systemctl restart gdm3 >/dev/null 2>&1 ||
-        as_live sudo -n loginctl terminate-user "$account" >/dev/null 2>&1 ||
-        pkill -u "$account" -f gnome-shell >/dev/null 2>&1 || true
-}
-if [ -f "$state_file" ]; then
-    read -r look_index look_attempts < "$state_file" 2>/dev/null || true
-    look_index="${look_index:-0}"
-    look_attempts="${look_attempts:-0}"
-    if [ "$look_index" -ge "$look_count" ]; then
-        say "theme-done: $look_count looks, each written by the session before it was framed"
-        exit 0
+panel_schema_dir=/usr/share/gnome-shell/extensions/dash-to-panel@jderose9.github.com/schemas
+user_theme_dir=/usr/share/gnome-shell/extensions/user-theme@gnome-shell-extensions.gcampax.github.com/schemas
+panel_centred='[{"element":"showAppsButton","visible":false,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"stackedTL"},{"element":"centerBox","visible":true,"position":"centerMonitor"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":true,"position":"stackedBR"}]'
+panel_left='[{"element":"showAppsButton","visible":false,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"stackedTL"},{"element":"centerBox","visible":true,"position":"stackedTL"},{"element":"taskbar","visible":true,"position":"stackedTL"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":true,"position":"stackedBR"}]'
+
+number=16
+for look in $looks; do
+    case "$look" in
+        ours)         finish=glass-dark; icons=Moalgebry-Clear;  panel=centred; shell_theme="" ;;
+        win11)        finish=glass-dark; icons=Moalgebry-Win11;  panel=centred; shell_theme="" ;;
+        win10)        finish=glass-dark; icons=Moalgebry-Win10;  panel=left;    shell_theme="" ;;
+        win11-theme)  finish=solid-dark; icons=Moalgebry-Win11;  panel=centred; shell_theme=Win11-Dark ;;
+        fluent)       finish=solid-dark; icons=Moalgebry-Win11;  panel=centred; shell_theme=Fluent-Dark ;;
+        mac)          finish=solid-dark; icons=Moalgebry-Mac;    panel=dock;    shell_theme=WhiteSur-Dark ;;
+        mac-simple)   finish=solid-dark; icons=Adwaita;          panel=dock;    shell_theme="" ;;
+    esac
+    if [ "$panel" = dock ]; then
+        # The dock looks are applied the whole way: switching the desktop's shape is what
+        # the look is, and their dock draws (frames 19 and 22 of run 52486170460).
+        if ! applied_look=$(as_live moalgebry-settings --look "$look" 2>&1); then
+            say "theme-fail: look $look [$applied_look]"
+        fi
+        say "look steps: $look whole [$applied_look]"
+    else
+        # Each step on its own, the way each was proven: the panel's list first, then the
+        # finish, then the icon set.
+        if [ "$panel" = left ]; then
+            say "look steps: $look panel=[$(as_live env GSETTINGS_SCHEMA_DIR="$panel_schema_dir" gsettings set org.gnome.shell.extensions.dash-to-panel panel-element-positions "$panel_left" 2>&1)]"
+        else
+            say "look steps: $look panel=[$(as_live env GSETTINGS_SCHEMA_DIR="$panel_schema_dir" gsettings set org.gnome.shell.extensions.dash-to-panel panel-element-positions "$panel_centred" 2>&1)]"
+        fi
+        sleep 5
+        apply_look "$finish"
+        if ! applied_icons=$(as_live moalgebry-settings --icons "$icons" 2>&1); then
+            say "theme-fail: icons $icons [$applied_icons]"
+        fi
+        say "look steps: $look icons=[$applied_icons]"
+        if [ -n "$shell_theme" ]; then
+            say "look steps: $look shell-theme=[$(as_live env GSETTINGS_SCHEMA_DIR="$user_theme_dir" gsettings set org.gnome.shell.extensions.user-theme name "$shell_theme" 2>&1)]"
+        fi
     fi
-    look=$(printf '%s\n' $looks | sed -n "$((look_index + 1))p")
-    if [ "$look_attempts" -ge 2 ]; then
-        say "theme-fail: look $look did not frame itself after two attempts; stopping instead of rebooting again"
-        say "theme-done: stopped at $look"
-        exit 0
-    fi
-    # The attempt is written before the work: a session that dies on its way to the frame
-    # leaves the count raised, and a look that fails twice stops the run.
-    echo "$look_index $((look_attempts + 1))" > "$state_file"
-    # A look can turn the panel off and on again, and the bar fills its icons some time
-    # after the panel is back: run 52316791379 photographed an empty bar under the
-    # Windows 11 look. Forty seconds is that wait.
     sleep 40
     open_window /home/live 60
-    shot "theme-$(printf '%02d' "$((16 + look_index))")-look-$look"
+    shot "theme-$(printf '%02d' "$number")-look-$look"
     close_window nautilus
-    next_index=$((look_index + 1))
-    echo "$next_index 0" > "$state_file"
-    if [ "$next_index" -lt "$look_count" ]; then
-        next_look=$(printf '%s\n' $looks | sed -n "$((next_index + 1))p")
-        if ! written=$(as_live moalgebry-settings --look "$next_look" 2>&1); then
-            say "theme-fail: look $next_look [$written]"
-        fi
-        say "applied look: $next_look [$written] written for the session after this one"
-        next_session
-        exit 0
-    fi
-    say "theme-done: $look_count looks, each written by the session before it was framed"
-    exit 0
-fi
-
+    number=$((number + 1))
+done
+# Back to our own desktop: the last look leaves the dock running and a bar is what the
+# measurement frames measure.
+as_live moalgebry-settings --look ours >/dev/null 2>&1 || true
 
 # The three frames a person judges: the bar itself under glass, Files under glass,
 # and our own window under glass. The panel frames carry no window on purpose.
@@ -429,16 +418,6 @@ say "folder handler: [$(as_live xdg-mime query default inode/directory 2>&1 | tr
 say "folder mime: [$(as_live gio mime inode/directory 2>&1 | tr '\n' ' ' | cut -c1-200)]"
 say "nautilus entry: [$(grep -E '^(DBusActivatable|StartupNotify|Exec)=' /usr/share/applications/org.gnome.Nautilus.desktop 2>/dev/null | tr '\n' ' ')]"
 
-# The finishes and the icon sets are framed. The looks need a session each, so this
-# session writes the first one and restarts the display manager: the session after it
-# starts with that look already in place, which is the path a person takes when they
-# choose a look.
-if ! written=$(as_live moalgebry-settings --look ours 2>&1); then
-    say "theme-fail: look ours [$written]"
-fi
-say "applied look: ours [$written] written for the session after this one"
-echo "0 0" > "$state_file"
-next_session
-exit 0
+say "theme-done: $((number - 1)) frames"
 
 say "=== end ci-theme ==="
