@@ -141,8 +141,8 @@ fn appearance_page() -> adw::PreferencesPage {
                     row_for_signal.set_subtitle(&said_plainly(&reason));
                 }
                 Ok(()) => row_for_signal.set_subtitle(tr(
-                    "The new look takes effect when you log out and back in.",
-                    "الشكل الجديد بيتفعّل لما تسجّل خروج وتدخل تاني.",
+                    look::PENDING_NOTICE_EN,
+                    look::PENDING_NOTICE_AR,
                 )),
             }
         }
@@ -1527,9 +1527,16 @@ fn main() -> ExitCode {
     // list: the icon set, the GTK theme it brings, the shell theme, and the desktop's
     // shape. The theme run photographs every look the image offers, and a frame of a
     // look applied by hand-written keys would show a state the program cannot reach.
-    if let Some(index) = arguments.iter().position(|value| value == "--look") {
+    //
+    // This is the live apply, and the only path left that writes a running session.
+    // Nothing a person can reach calls it any more: the window writes the pending look
+    // instead, because a look applied to a session that is already running empties the
+    // bar of its applications (panel-element-positions in look::apply, and the extension
+    // reload when the desktop's shape changes). The theme run still needs the live path
+    // to photograph a look, so it keeps a flag of its own and says so in the log.
+    if let Some(index) = arguments.iter().position(|value| value == "--look-now") {
         let Some(id) = arguments.get(index + 1) else {
-            eprintln!("--look needs a look id, one of the ids in look::LOOKS");
+            eprintln!("--look-now needs a look id, one of the ids in look::LOOKS");
             return ExitCode::FAILURE;
         };
         // What the desktop looks like before and after, printed on the command line: a
@@ -1555,6 +1562,27 @@ fn main() -> ExitCode {
                     look::finish()
                 );
                 println!("look: after {}", desktop_state());
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("look: {id} failed: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    // A whole look from the command line, the way the window does it: written for the
+    // next login, and nothing written into this session. moalgebry-look apply says the
+    // same words.
+    if let Some(index) = arguments.iter().position(|value| value == "--look") {
+        let Some(id) = arguments.get(index + 1) else {
+            eprintln!("--look needs a look id, one of the ids in look::LOOKS");
+            return ExitCode::FAILURE;
+        };
+        return match look::write_pending(id) {
+            Ok(()) => {
+                println!("look: pending {id}");
+                println!("{}", look::PENDING_NOTICE_EN);
+                println!("{}", look::PENDING_NOTICE_AR);
                 ExitCode::SUCCESS
             }
             Err(error) => {

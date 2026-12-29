@@ -409,6 +409,11 @@ pub fn pending_path() -> std::path::PathBuf {
         .join("pending-look")
 }
 
+/// What a person is told when they choose a look. One pair of strings for the window and
+/// for the command line, so a look set from a terminal says exactly what the row says.
+pub const PENDING_NOTICE_EN: &str = "The new look takes effect when you log out and back in.";
+pub const PENDING_NOTICE_AR: &str = "الشكل الجديد بيتفعّل لما تسجّل خروج وتدخل تاني.";
+
 /// Remember a look for the next login, changing nothing now.
 pub fn write_pending(id: &str) -> Result<(), String> {
     if by_id(id).is_none() {
