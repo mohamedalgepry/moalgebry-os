@@ -274,6 +274,17 @@ user_theme_dir=/usr/share/gnome-shell/extensions/user-theme@gnome-shell-extensio
 panel_centred='[{"element":"showAppsButton","visible":false,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"stackedTL"},{"element":"centerBox","visible":true,"position":"centerMonitor"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":true,"position":"stackedBR"}]'
 panel_left='[{"element":"showAppsButton","visible":false,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"stackedTL"},{"element":"centerBox","visible":true,"position":"stackedTL"},{"element":"taskbar","visible":true,"position":"stackedTL"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":true,"position":"stackedBR"}]'
 
+# One frame, one question, and it is the order. Panel keys and then the icon set emptied
+# the bar in run 52544227981; the icon set and then the panel keys has never been tried.
+# If this frame has its applications, the Windows 10 look comes back and the mid-session
+# defect has a fix rather than a workaround. If it is empty too, the order is not it and
+# this stops being investigated.
+as_live moalgebry-settings --icons Moalgebry-Win10 >/dev/null 2>&1 || true
+sleep 10
+say "order test: panel=[$(as_live env GSETTINGS_SCHEMA_DIR="$panel_schema_dir" gsettings set org.gnome.shell.extensions.dash-to-panel panel-element-positions "$panel_centred" 2>&1)]"
+sleep 30
+shot theme-15b-order-icons-then-panel
+
 number=16
 for look in $looks; do
     case "$look" in
