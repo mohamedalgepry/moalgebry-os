@@ -444,9 +444,11 @@ user_theme_dir=/usr/share/gnome-shell/extensions/user-theme@gnome-shell-extensio
 apply_look glass-dark
 open_window /home/live 90
 shot theme-40-bar-full-control
+say "restore: before look icons=[$(read_back org.gnome.desktop.interface icon-theme)] icon-dir=$([ -d "/usr/share/icons/$(read_back org.gnome.desktop.interface icon-theme)" ] && echo present || echo MISSING) shell-theme=[$(as_live env GSETTINGS_SCHEMA_DIR="$user_theme_dir" gsettings get org.gnome.shell.extensions.user-theme name)]"
 as_live moalgebry-settings --look ours >/dev/null 2>&1 || true
 sleep "$settle_repaint"
 shot theme-41-bar-after-look
+say "restore: after look icons=[$(read_back org.gnome.desktop.interface icon-theme)] icon-dir=$([ -d "/usr/share/icons/$(read_back org.gnome.desktop.interface icon-theme)" ] && echo present || echo MISSING) shell-theme=[$(as_live env GSETTINGS_SCHEMA_DIR="$user_theme_dir" gsettings get org.gnome.shell.extensions.user-theme name)]"
 say "restore: dead bar icons=[$(read_back org.gnome.desktop.interface icon-theme)] shell-theme=[$(as_live env GSETTINGS_SCHEMA_DIR="$user_theme_dir" gsettings get org.gnome.shell.extensions.user-theme name)] positions=[$(as_live env GSETTINGS_SCHEMA_DIR="$panel_schema_dir" gsettings get org.gnome.shell.extensions.dash-to-panel panel-element-positions | cut -c1-120)] favourites=[$(as_live gsettings get org.gnome.shell favorite-apps 2>&1 | tr -d "'" | tr '\n' ' ')]"
 as_live gsettings set org.gnome.desktop.interface icon-theme Adwaita
 sleep "$settle_repaint"
