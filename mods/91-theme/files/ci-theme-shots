@@ -267,30 +267,6 @@ say "portal: answered after ${portal_waited}s"
 # already drawn, so each frame gets twenty seconds to repaint before it is taken.
 settle_repaint=20
 
-# The one pair of writes the look makes that no earlier frame made together. Every write
-# in apply() has been photographed on its own and left the bar full: the icon theme by
-# --icons, the theme name and the libadwaita link by --finish, the five panel keys one at
-# a time, and the program's own panel-element-positions list on a measured-full bar. What
-# no frame has done is write the icon theme and then the theme name in that order, which
-# is the first thing apply() does, and the bar has been empty after every look since run
-# 52368056958. Two pairs: one with seconds between the two writes, one with nothing
-# between them. A spaced pair that is harmless next to a tight pair that is not puts the
-# cause in the timing of the two writes and the fix is a pause in apply().
-shot theme-45-pair-control
-say "pair: control icons=[$(read_back org.gnome.desktop.interface icon-theme)] theme=[$(read_back org.gnome.desktop.interface gtk-theme)]"
-as_live moalgebry-settings --icons Moalgebry-Clear >/dev/null 2>&1 || true
-sleep 5
-shot theme-46-pair-icons-only
-as_live gsettings set org.gnome.desktop.interface gtk-theme Moalgebry-Glass >/dev/null 2>&1 || true
-sleep 8
-say "pair: spaced icons=[$(read_back org.gnome.desktop.interface icon-theme)] theme=[$(read_back org.gnome.desktop.interface gtk-theme)]"
-shot theme-47-pair-spaced
-as_live moalgebry-settings --icons Moalgebry-Win10 >/dev/null 2>&1 || true
-as_live gsettings set org.gnome.desktop.interface gtk-theme Moalgebry >/dev/null 2>&1 || true
-sleep 8
-say "pair: tight icons=[$(read_back org.gnome.desktop.interface icon-theme)] theme=[$(read_back org.gnome.desktop.interface gtk-theme)]"
-shot theme-48-pair-tight
-
 apply_look glass-dark
 shot theme-01-glass-dark-panel
 open_window /home/live 60
