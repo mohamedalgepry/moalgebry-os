@@ -431,6 +431,56 @@ say "folder handler: [$(as_live xdg-mime query default inode/directory 2>&1 | tr
 say "folder mime: [$(as_live gio mime inode/directory 2>&1 | tr '\n' ' ' | cut -c1-200)]"
 say "nautilus entry: [$(grep -E '^(DBusActivatable|StartupNotify|Exec)=' /usr/share/applications/org.gnome.Nautilus.desktop 2>/dev/null | tr '\n' ' ')]"
 
+# The restart question, and the last thing this session does.
+#
+# A person who picks a look should not have to log out for it to come back intact, and
+# the settings window cannot ask the shell to reload itself unless the shell will do it
+# in place. So: apply a look the proven-safe way, photograph the bar, ask the shell to
+# replace itself, photograph the same screen again. Two frames, before and after, on one
+# desktop.
+#
+# Nothing here writes panel-element-positions or the shell theme: those two writes are
+# the ones that empty the bar in a live session (runs 52563471703 and 52551863698), and
+# the question is the restart, not them.
+#
+# It goes last because a shell that dies takes the rest of the session with it. Every
+# frame before it is already taken and already on the report channel.
+apply_look solid-dark
+if ! restart_icons=$(as_live moalgebry-settings --icons Moalgebry-Clear 2>&1); then
+    say "theme-fail: icons Moalgebry-Clear [$restart_icons]"
+fi
+say "restart: look before the restart finish=solid-dark icons=[$restart_icons]"
+sleep "$settle_repaint"
+shot theme-22-restart-before
+
+shell_before=$(pgrep -u "$account" -x gnome-shell | head -1)
+replace_log=/tmp/gnome-shell-replace.log
+: >"$replace_log"
+chmod 666 "$replace_log" 2>/dev/null || true
+say "restart: gnome-shell --replace, shell pid before=${shell_before:-none}"
+as_live bash -c "setsid gnome-shell --replace >>$replace_log 2>&1 </dev/null &" || say "restart: the launch itself failed"
+replaced_after=""
+waited=0
+while [ "$waited" -lt 90 ]; do
+    sleep 5
+    waited=$((waited + 5))
+    shell_now=$(pgrep -u "$account" -x gnome-shell | head -1)
+    if [ -z "$shell_now" ]; then
+        say "restart: no gnome-shell process at all after ${waited}s"
+        break
+    fi
+    if [ "$shell_now" != "$shell_before" ]; then
+        replaced_after="$waited"
+        break
+    fi
+done
+shell_now=$(pgrep -u "$account" -x gnome-shell | head -1)
+say "restart: shell pid after=${shell_now:-none} replaced_after=${replaced_after:-never}s"
+say "restart: the replace said [$(tr '\n' ' ' <"$replace_log" 2>/dev/null | cut -c1-400)]"
+sleep "$settle_repaint"
+shot theme-23-restart-after
+say "restart: after the restart gtk=[$(read_back org.gnome.desktop.interface gtk-theme)] icons=[$(read_back org.gnome.desktop.interface icon-theme)]"
+
 say "theme-done: $((number - 1)) frames"
 
 say "=== end ci-theme ==="
