@@ -255,6 +255,77 @@ until portal_ready; do
 done
 say "portal: answered after ${portal_waited}s"
 
+# One look per session, and the look is written by the session *before* the one that
+# photographs it.
+#
+# A look applied to a session that is already drawing its panel empties the bar of its
+# applications: the taskbar keeps its place, the clock and the start button still draw,
+# and everything the shell paints from an icon theme stops being painted - the
+# applications and the system indicator with them. Every write in apply() was
+# photographed on its own and left the bar full (run 52444613503), so the kill is in
+# something the writes do together, and that is not a thing this harness can fix. What a
+# person sees is a look they chose, then the next login: that path is what these frames
+# take. So each look costs two sessions - one writes it and logs out, the next one logs
+# in with it already written and is photographed - and the state file says which of the
+# two comes next.
+#
+# Nothing is retried silently: each phase gets two attempts, and a phase that does not
+# advance stops the run and names the look.
+looks="ours win11 win10 mac win11-theme fluent mac-simple"
+look_count=$(printf '%s\n' $looks | wc -l)
+state_file="/home/$account/.ci-theme-state"
+logout_session() {
+    as_live sudo -n loginctl terminate-user "$account" >/dev/null 2>&1 ||
+        as_live loginctl terminate-user "$account" >/dev/null 2>&1 ||
+        pkill -u "$account" -f gnome-shell >/dev/null 2>&1 || true
+}
+if [ -f "$state_file" ]; then
+    read -r look_index look_phase look_attempts < "$state_file" 2>/dev/null || true
+    look_index="${look_index:-0}"
+    look_phase="${look_phase:-write}"
+    look_attempts="${look_attempts:-0}"
+    if [ "$look_index" -ge "$look_count" ]; then
+        say "theme-done: $look_count looks, each written before the session that framed it"
+        exit 0
+    fi
+    look=$(printf '%s\n' $looks | sed -n "$((look_index + 1))p")
+    frame_name="theme-$(printf '%02d' "$((16 + look_index))")-look-$look"
+    if [ "$look_attempts" -ge 2 ]; then
+        say "theme-fail: look $look did not finish its $look_phase step after two attempts; stopping instead of logging in again"
+        say "theme-done: stopped at $look ($look_phase)"
+        exit 0
+    fi
+    if [ "$look_phase" = write ]; then
+        echo "$look_index write $((look_attempts + 1))" > "$state_file"
+        if ! applied_look=$(as_live moalgebry-settings --look "$look" 2>&1); then
+            say "theme-fail: look $look [$applied_look]"
+        fi
+        say "applied look: $look [$applied_look] written for the next session favourites=$(as_live gsettings get org.gnome.shell favorite-apps 2>&1 | tr -d "'" | tr '\n' ' ')"
+        echo "$look_index frame 0" > "$state_file"
+        say "session: $look written, logging out so the next login draws it"
+        sleep 10
+        logout_session
+        exit 0
+    fi
+    echo "$look_index frame $((look_attempts + 1))" > "$state_file"
+    # A look can turn the panel off and on again, and the bar fills its icons some time
+    # after the panel is back: run 52316791379 photographed an empty bar under the
+    # Windows 11 look. Forty seconds is that wait.
+    sleep 40
+    open_window /home/live 60
+    shot "$frame_name"
+    close_window nautilus
+    echo "$((look_index + 1)) write 0" > "$state_file"
+    if [ $((look_index + 1)) -lt "$look_count" ]; then
+        say "session: $look framed, logging out for the next look"
+        sleep 10
+        logout_session
+        exit 0
+    fi
+    say "theme-done: $look_count looks, each written before the session that framed it"
+    exit 0
+fi
+
 
 # The three frames a person judges: the bar itself under glass, Files under glass,
 # and our own window under glass. The panel frames carry no window on purpose.
@@ -346,49 +417,6 @@ shot theme-13b-icons-flat
 close_window nautilus
 
 
-number=16
-for look in ours win11 win10 mac win11-theme fluent mac-simple; do
-    if ! applied_look=$(as_live moalgebry-settings --look "$look" 2>&1); then
-        say "theme-fail: look $look [$applied_look]"
-    fi
-    say "applied look: $look [$applied_look] favourites=$(as_live gsettings get org.gnome.shell favorite-apps 2>&1 | tr -d "'" | tr '\n' ' ')"
-    # A look can turn the panel off and on again, and the bar fills its icons some time
-    # after it comes back: run 52316791379 photographed an empty bar under the Windows 11
-    # look. Forty seconds is that wait.
-    sleep 40
-    open_window /home/live 60
-    shot "theme-$(printf '%02d' "$number")-look-$look"
-    close_window nautilus
-    number=$((number + 1))
-done
-# Back to our own desktop for the measurement frames: the last look photographed leaves
-# the dock running, and a bar is what those two frames measure.
-as_live moalgebry-settings --look ours >/dev/null 2>&1 || true
-
-apply_look glass-dark
-
-# Two measurement frames, not look frames: a glass bar over this image's dark
-# wallpaper is nearly the same colour as a solid one, so a brightness comparison there
-# proves nothing either way. Over white it does. These are named for what they are.
-white_background() {
-    for key in picture-uri picture-uri-dark; do
-        as_live gsettings set org.gnome.desktop.background "$key" '' >/dev/null 2>&1 || true
-    done
-    as_live gsettings set org.gnome.desktop.background color-shading-type 'solid' >/dev/null 2>&1 || true
-    as_live gsettings set org.gnome.desktop.background primary-color '#ffffff' >/dev/null 2>&1 || true
-    as_live gsettings set org.gnome.desktop.background secondary-color '#ffffff' >/dev/null 2>&1 || true
-    sleep 5
-}
-white_background
-apply_look glass-dark
-sleep 40
-shot theme-14-measure-glass-on-white
-apply_look solid-dark
-sleep 40
-shot theme-15-measure-solid-on-white
-apply_look glass-dark
-
-say "theme-done: $((number - 1)) frames"
 # What the session thinks opens a folder, and why the launcher is the route the frames
 # use. Run 52251001583 asked xdg-open for /home/live eleven times: it returned without an
 # error, left nautilus running and opened no window. This prints the handler the session
@@ -396,5 +424,13 @@ say "theme-done: $((number - 1)) frames"
 say "folder handler: [$(as_live xdg-mime query default inode/directory 2>&1 | tr '\n' ' ')]"
 say "folder mime: [$(as_live gio mime inode/directory 2>&1 | tr '\n' ' ' | cut -c1-200)]"
 say "nautilus entry: [$(grep -E '^(DBusActivatable|StartupNotify|Exec)=' /usr/share/applications/org.gnome.Nautilus.desktop 2>/dev/null | tr '\n' ' ')]"
+
+# The finishes and the icon sets are framed. The looks need a session each, and each one
+# is written by the session before it, so this session writes the first look index and
+# ends: the login that follows reads it.
+echo "0 write 0" > "$state_file"
+say "session: finishes and icon sets framed, logging out for the first look"
+sleep 10
+logout_session
 
 say "=== end ci-theme ==="
