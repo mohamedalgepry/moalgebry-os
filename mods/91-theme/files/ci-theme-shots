@@ -268,21 +268,27 @@ say "portal: answered after ${portal_waited}s"
 # session photographs the look the session before it wrote, writes the next one, and
 # reboots, so every frame is of a session that started with its look already in place.
 #
-# The handover is a logout rather than a reboot: this live image keeps the person's home
-# in memory, and a reboot would take the state file with it.
+# The handover is a restart of the display manager: a plain logout left this machine on a
+# login screen with no session after it, and a reboot would take the state file with it
+# because this live image keeps the person's home in memory.
 looks="ours win11 win10 mac win11-theme fluent mac-simple"
 look_count=$(printf '%s\n' $looks | wc -l)
 state_file="/home/$account/.ci-theme-state"
 next_session() {
-    # A logout, not a reboot: this live image keeps the person's home in memory, so a
-    # reboot would take the state file with it and start the looks again from the first.
-    # The session that follows logs itself in (this machine autologins at every boot and
-    # at every logout), reads the state file and photographs the look the last session
-    # wrote. The script dies with its session here, which is what a logout is.
-    say "session: logging out so the next session draws the look that is written"
+    # A restart of the display manager, not a logout and not a reboot.
+    #
+    # A logout does not bring this machine back: run 52519515667 logged out after writing
+    # the first look and no session ever arrived (the harness said so after seven quiet
+    # minutes). GDM logs this image in automatically when it starts, so restarting GDM is
+    # what produces a fresh session with autologin. A reboot would do it too, but this live
+    # image keeps the person's home in memory and the state file with it, so the looks would
+    # start again from the first.
+    say "session: restarting the display manager so the next session draws the look that is written"
+    sync
     sleep 6
-    as_live sudo -n loginctl terminate-user "$account" >/dev/null 2>&1 ||
-        as_live loginctl terminate-user "$account" >/dev/null 2>&1 ||
+    as_live sudo -n systemctl restart gdm >/dev/null 2>&1 ||
+        as_live sudo -n systemctl restart gdm3 >/dev/null 2>&1 ||
+        as_live sudo -n loginctl terminate-user "$account" >/dev/null 2>&1 ||
         pkill -u "$account" -f gnome-shell >/dev/null 2>&1 || true
 }
 if [ -f "$state_file" ]; then
@@ -424,8 +430,9 @@ say "folder mime: [$(as_live gio mime inode/directory 2>&1 | tr '\n' ' ' | cut -
 say "nautilus entry: [$(grep -E '^(DBusActivatable|StartupNotify|Exec)=' /usr/share/applications/org.gnome.Nautilus.desktop 2>/dev/null | tr '\n' ' ')]"
 
 # The finishes and the icon sets are framed. The looks need a session each, so this
-# session writes the first one and reboots: the session after it starts with that look
-# already in place, which is the path a person takes when they choose a look.
+# session writes the first one and restarts the display manager: the session after it
+# starts with that look already in place, which is the path a person takes when they
+# choose a look.
 if ! written=$(as_live moalgebry-settings --look ours 2>&1); then
     say "theme-fail: look ours [$written]"
 fi
