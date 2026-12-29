@@ -129,32 +129,18 @@ fn appearance_page() -> adw::PreferencesPage {
     row.connect_selected_notify(move |row| {
         let index = row.selected() as usize;
         if let Some(id) = ids.get(index) {
-            // The row says what it is doing while it does it. Applying a look waits for
-            // the panel to settle before it writes the icon theme - a look written in
-            // one burst with the panel's own keys left the bar without its applications
-            // - and a window that stops responding with no sign of why is a window that
-            // looks hung. The line is cleared below whether the look lands or fails.
-            row_for_signal.set_subtitle(tr("Applying...", "جاري التطبيق..."));
-            row_for_signal.set_sensitive(false);
-            // Let the window draw that line before apply() holds the main loop. The
-            // same pump the command line uses to deliver its writes, with nothing to
-            // deliver here.
-            look::flush(&[]);
-            let applied = look::apply(id);
-            row_for_signal.set_sensitive(true);
-            match applied {
+            // Nothing in this session changes. A look applied to a session that is
+            // already running empties the bar of its applications, and every write in
+            // apply() was photographed on its own and left the bar full, so the kill is
+            // in something the writes do together and it is not fixed. What a person can
+            // act on is the choice: it is written here and drawn by the next session.
+            // The row says so in the words a person needs next, not only what happened.
+            match look::write_pending(id) {
                 Err(reason) => {
-                    // A look that could not be set says so, instead of leaving the
-                    // window showing a choice the desktop did not take.
                     eprintln!("moalgebry-settings: {reason}");
                     row_for_signal.set_subtitle(&said_plainly(&reason));
                 }
-                // The look is written now and drawn by the next session: a look applied
-                // to a session that is already running empties the bar of its
-                // applications, and a look written before a session starts does not.
-                // The row says which of the two happened, in the words a person needs
-                // next rather than only what just occurred.
-                Ok(_) => row_for_signal.set_subtitle(tr(
+                Ok(()) => row_for_signal.set_subtitle(tr(
                     "The new look takes effect when you log out and back in.",
                     "الشكل الجديد بيتفعّل لما تسجّل خروج وتدخل تاني.",
                 )),
@@ -1575,6 +1561,57 @@ fn main() -> ExitCode {
                 eprintln!("look: {id} failed: {error}");
                 ExitCode::FAILURE
             }
+        };
+    }
+    // The look a person chose, waiting for the next login. Written by the window and by
+    // the theme run, and applied by --apply-pending below.
+    if let Some(index) = arguments.iter().position(|value| value == "--pending") {
+        let Some(id) = arguments.get(index + 1) else {
+            eprintln!("--pending needs a look id, one of the ids in look::LOOKS");
+            return ExitCode::FAILURE;
+        };
+        return match look::write_pending(id) {
+            Ok(()) => {
+                println!("pending: written {id}");
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("pending: {id} failed: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    // What the login runs, as early as the session allows: the look chosen before this
+    // login, applied once and then forgotten. A look that fails says so and is not put
+    // back, because a failure that retries on every login is a failure nobody can see.
+    if arguments.iter().any(|value| value == "--apply-pending") {
+        return match look::take_pending() {
+            None => {
+                println!("pending: nothing waiting");
+                ExitCode::SUCCESS
+            }
+            Some(id) => match look::apply(&id) {
+                Ok(look) => {
+                    look::flush(&[
+                        look::INTERFACE_SCHEMA,
+                        look::USER_THEME_SCHEMA,
+                        look::DASH_TO_PANEL_SCHEMA,
+                        look::ARCMENU_SCHEMA,
+                        look::DOCK_SCHEMA,
+                        look::SHELL_SCHEMA,
+                    ]);
+                    println!(
+                        "pending: applied {} gtk={} icons={} shell={}",
+                        look.id, look.gtk, look.icons, look.shell
+                    );
+                    println!("pending: after {}", desktop_state());
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("pending: {id} failed: {error}");
+                    ExitCode::FAILURE
+                }
+            },
         };
     }
     if let Some(index) = arguments.iter().position(|value| value == "--icons") {

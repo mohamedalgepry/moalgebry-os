@@ -11,6 +11,28 @@ set -u
 
 print_ok "Installing Moalgebry settings..."
 
+# The look a person chooses is written down and drawn by the next session, and this is
+# the step that draws it: a look applied to a session that is already running empties the
+# bar of its applications (the taskbar keeps its place and the clock and start button
+# still draw, but everything the shell paints from an icon theme stops being painted),
+# while a look written before a session starts is drawn correctly. The window therefore
+# changes nothing in the running session and this runs once at login, before the shell
+# builds the bar.
+print_ok "Installing the login step that applies a chosen look..."
+install -d -m 0755 /usr/lib/systemd/user
+cat > /usr/lib/systemd/user/moalgebry-pending-look.service <<'UNIT'
+[Unit]
+Description=Apply the look chosen before this login
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/moalgebry-settings --apply-pending
+[Install]
+WantedBy=default.target
+UNIT
+install -d -m 0755 /etc/systemd/user/default.target.wants
+ln -sf /usr/lib/systemd/user/moalgebry-pending-look.service \
+    /etc/systemd/user/default.target.wants/moalgebry-pending-look.service
+
 packages=(/root/packages/moalgebry-settings_*_all.deb /root/packages/moalgebry-settings_*_amd64.deb)
 shopt -s nullglob
 found=()

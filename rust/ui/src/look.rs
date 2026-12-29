@@ -395,6 +395,52 @@ fn link_libadwaita(gtk_theme: &str, dark: bool) -> Result<(), String> {
     std::os::unix::fs::symlink(&source, &target).map_err(|error| error.to_string())
 }
 
+/// Where a look chosen in the window waits for the next login.
+///
+/// A look applied to a session that is already running empties the bar of its
+/// applications, and every write in apply() was photographed on its own and left the bar
+/// full, so the kill is in something the writes do together and it is not fixed. What is
+/// true, and what a person can act on, is that the choice is written now and drawn by the
+/// next session. So the window writes this file and changes nothing in the running
+/// session at all.
+pub fn pending_path() -> std::path::PathBuf {
+    gtk::glib::user_config_dir()
+        .join("moalgebry")
+        .join("pending-look")
+}
+
+/// Remember a look for the next login, changing nothing now.
+pub fn write_pending(id: &str) -> Result<(), String> {
+    if by_id(id).is_none() {
+        return Err(format!("there is no look called {id}"));
+    }
+    let path = pending_path();
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|error| error.to_string())?;
+    }
+    // Written beside the file and renamed over it: a login that reads while this is being
+    // written gets one whole name or the old one, never half of a name.
+    let temporary = path.with_extension("writing");
+    fs::write(&temporary, format!("{id}\n")).map_err(|error| error.to_string())?;
+    fs::rename(&temporary, &path).map_err(|error| error.to_string())
+}
+
+/// The look waiting for this login, if one is waiting. Nothing is removed here.
+pub fn pending() -> Option<String> {
+    let text = fs::read_to_string(pending_path()).ok()?;
+    let id = text.trim().to_string();
+    if id.is_empty() { None } else { Some(id) }
+}
+
+/// Take the look waiting for this login. The file goes before the look is applied, so a
+/// choice made today cannot come back over a later one, and a look that fails to apply is
+/// reported once rather than retried on every login.
+pub fn take_pending() -> Option<String> {
+    let id = pending()?;
+    let _ = fs::remove_file(pending_path());
+    Some(id)
+}
+
 /// The look the session is showing, judged by the icon theme it uses.
 pub fn current() -> Option<&'static Look> {
     let settings = settings(INTERFACE_SCHEMA).ok()?;
