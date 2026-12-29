@@ -291,6 +291,37 @@ try:
                     "theme-07-solid-light-files"] + [
             f"theme-{number:02d}-icons-{name}" for number, name in
             enumerate(("clear", "fluent", "win11", "win10", "mac", "flat"), start=8)]
+        # The package the image actually installed, against the one this tree builds.
+        # Run 52460140845 went green while the image carried settings 0.5.9 and the fix
+        # under test was 0.6.0: the image takes the package from our archive, not from
+        # the branch, and nothing compared the two. A theme run now says which version it
+        # is testing, and fails instead of photographing another version's behaviour.
+        expected_settings = ""
+        try:
+            for line in (Path(__file__).resolve().parent.parent / "rust" / "Cargo.toml").read_text().splitlines():
+                if line.startswith("version = "):
+                    expected_settings = line.split('"')[1]
+                    break
+        except OSError:
+            expected_settings = ""
+        installed_settings = ""
+        waited_for_version = 0
+        while waited_for_version < 240 and not installed_settings:
+            for line in serial_text().splitlines():
+                if line.startswith("settings package: "):
+                    installed_settings = line.split(": ", 1)[1].strip()
+            if not installed_settings:
+                time.sleep(5)
+                waited_for_version += 5
+        print(f"theme live: image installed moalgebry-settings "
+              f"{installed_settings or 'unknown'}, this tree builds "
+              f"{expected_settings or 'unknown'}", flush=True)
+        if expected_settings and installed_settings != expected_settings:
+            print("theme live: the image is not carrying the package this run is "
+                  f"testing ({installed_settings or 'unknown'} installed, "
+                  f"{expected_settings} expected), so these frames say nothing about "
+                  "this tree's code", flush=True)
+            return False
         wait_seconds = int(os.environ.get("THEME_WAIT_SECONDS", "3600"))
         deadline = time.monotonic() + wait_seconds
         started = time.monotonic()

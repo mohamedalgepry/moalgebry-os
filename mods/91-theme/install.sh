@@ -605,6 +605,10 @@ echo "gdm enabled: $(systemctl is-enabled gdm.service 2>/dev/null || echo unknow
 echo "gdm active now: $(systemctl is-active gdm.service 2>/dev/null)"
 echo "graphical target now: $(systemctl is-active graphical.target 2>/dev/null)"
 echo "system state: ${state:-unknown}"
+# The settings package this image is carrying, printed where the harness reads it:
+# a theme run compares it with the version the branch builds and fails when the
+# image is carrying another one, so a green run cannot be a run of older code.
+echo "settings package: $(dpkg-query -W -f='${Version}' moalgebry-settings 2>/dev/null || echo missing)"
 echo "--- uptime at report ---"
 cat /proc/uptime
 echo "=== end ci-bootreport ==="

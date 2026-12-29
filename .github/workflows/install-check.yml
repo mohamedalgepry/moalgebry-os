@@ -125,6 +125,19 @@ jobs:
         run: |
           python3 -m py_compile ci/*.py
           python3 ci/preflight.py
+      - name: Build the settings package this image will install
+        # The image installs the newest deb in packages/, so a run that did not build one
+        # here tested whatever the tree happened to carry: run 52460140845 went green
+        # while the image installed settings 0.5.9 and the fix under test was 0.6.0, and
+        # the frames it took were another program's behaviour. This builds the package
+        # from this checkout first, and the boot report prints the version it installed so
+        # a mismatch fails the run instead of passing quietly.
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            cargo rustc libgtk-4-dev libadwaita-1-dev pkg-config build-essential
+          bash ci/build-settings-package.sh
+          ls -1 packages/moalgebry-settings_*.deb | sort -V | tail -1
       - name: Build the image
         run: bash ci/plain-build.sh --build-only
       - name: Install onto a disposable disk and boot it
