@@ -558,7 +558,6 @@ pub fn panel_glass() -> bool {
 /// on, rather than a silent no-op.
 pub fn apply(id: &str) -> Result<&'static Look, String> {
     let look = by_id(id).ok_or_else(|| format!("there is no look called {id}"))?;
-    set(INTERFACE_SCHEMA, "icon-theme", look.icons)?;
     // A look that brings its own theme (the Mac and the Fluent ones) keeps it. Our
     // own looks are drawn by the Moalgebry theme, and whether that theme is the
     // solid or the glass cut is the person's own choice on the same page: a look
@@ -635,5 +634,31 @@ pub fn apply(id: &str) -> Result<&'static Look, String> {
         // The palette itself is the image's default and stays as it shipped; what
         // changes with the look is only whether the menu uses it.
     }
+    // The icon theme goes last, and on its own.
+    //
+    // Written first, as it used to be, it reached the shell in the same burst as the
+    // panel's own keys: dash-to-panel rebuilt the bar for those keys while the shell was
+    // reloading the icon theme, and the bar came back with its applications unpainted.
+    // The taskbar kept its place, the clock and the start button still drew, and
+    // everything the shell takes from an icon theme stopped being painted - the
+    // applications and the system indicator with them - until the session ended. Each of
+    // the two writes is harmless alone: the icon theme on its own is what the icon-set
+    // row writes on every change, and the panel keys on their own were written one at a
+    // time on a measured-full bar. What was never harmless was the two together in one
+    // burst. Run 52444613503 says so from both firmwares: the look that changed the icon
+    // theme emptied the bar, and the look that left the icon theme alone kept it full.
+    //
+    // So the panel's writes are delivered and given a moment to settle before the icon
+    // theme is written, and the icon theme is flushed on its own.
+    flush(&[
+        INTERFACE_SCHEMA,
+        SHELL_SCHEMA,
+        DASH_TO_PANEL_SCHEMA,
+        ARCMENU_SCHEMA,
+        DOCK_SCHEMA,
+    ]);
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    set(INTERFACE_SCHEMA, "icon-theme", look.icons)?;
+    flush(&[INTERFACE_SCHEMA]);
     Ok(look)
 }
