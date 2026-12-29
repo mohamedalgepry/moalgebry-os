@@ -434,6 +434,32 @@ sleep 7
 shot theme-37-after-toggle-15s
 close_window nautilus
 
+# What the empty bar is missing, and what brings it back. Restarting dash-to-panel did not
+# bring the applications back (frames 35-37), so the broken state is not inside the
+# extension: a rebuilt panel reads its settings again and still draws no applications, so
+# what is left is the shell's icon theme or the shell theme's own stylesheet. One write at
+# a time on the dead bar, a frame after each, and both put back at the end so the frames
+# after this one show the image's own state.
+user_theme_dir=/usr/share/gnome-shell/extensions/user-theme@gnome-shell-extensions.gcampax.github.com/schemas
+apply_look glass-dark
+open_window /home/live 90
+shot theme-40-bar-full-control
+as_live moalgebry-settings --look ours >/dev/null 2>&1 || true
+sleep "$settle_repaint"
+shot theme-41-bar-after-look
+say "restore: dead bar icons=[$(read_back org.gnome.desktop.interface icon-theme)] shell-theme=[$(as_live env GSETTINGS_SCHEMA_DIR="$user_theme_dir" gsettings get org.gnome.shell.extensions.user-theme name)] positions=[$(as_live env GSETTINGS_SCHEMA_DIR="$panel_schema_dir" gsettings get org.gnome.shell.extensions.dash-to-panel panel-element-positions | cut -c1-120)] favourites=[$(as_live gsettings get org.gnome.shell favorite-apps 2>&1 | tr -d "'" | tr '\n' ' ')]"
+as_live gsettings set org.gnome.desktop.interface icon-theme Adwaita
+sleep "$settle_repaint"
+shot theme-42-dead-icons-adwaita
+as_live env GSETTINGS_SCHEMA_DIR="$user_theme_dir" gsettings set org.gnome.shell.extensions.user-theme name ''
+sleep 30
+shot theme-43-dead-no-shell-theme
+as_live gsettings set org.gnome.desktop.interface icon-theme Moalgebry-Clear
+as_live env GSETTINGS_SCHEMA_DIR="$user_theme_dir" gsettings set org.gnome.shell.extensions.user-theme name Moalgebry
+sleep "$settle_repaint"
+shot theme-44-dead-after-restore
+close_window nautilus
+
 number=16
 for look in ours win11 win10 mac win11-theme fluent mac-simple; do
     if ! applied_look=$(as_live moalgebry-settings --look "$look" 2>&1); then
