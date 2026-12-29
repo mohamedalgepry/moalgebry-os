@@ -322,6 +322,17 @@ try:
                   f"{expected_settings} expected), so these frames say nothing about "
                   "this tree's code", flush=True)
             return False
+        def panel_bright_fraction(path):
+            """The share of bright pixels in the bar's own band.
+
+            This is the measure that caught the empty bar in every run since 52368056958:
+            about 0.04 to 0.07 while the applications are drawn, 0.00 to 0.03 when the
+            shell has stopped painting everything it takes from an icon theme. The band is
+            the bottom of the screen, the same one the frames were measured in by hand.
+            """
+            return pngcheck.region_fraction(
+                str(path), (0.0, 0.957, 1.0, 0.998), lambda r, g, b: (r + g + b) / 3 > 90)
+
         wait_seconds = int(os.environ.get("THEME_WAIT_SECONDS", "3600"))
         deadline = time.monotonic() + wait_seconds
         started = time.monotonic()
@@ -362,6 +373,20 @@ try:
                         frame_to(out_dir / f"{name}.png")
                         announced_in_this_read += 1
                         print(f"theme live: took {name} from this machine", flush=True)
+                        # A look whose bar comes out empty is the failure this hunt is
+                        # about, and every look after it photographs the same broken
+                        # state: stop at the first one and name it, instead of handing
+                        # back seven dead frames an hour later. The two Mac-shaped looks
+                        # bring a dock that hides itself, so their band is not a bar:
+                        # they are measured and printed but do not stop the run.
+                        if "-look-" in name:
+                            bright = panel_bright_fraction(out_dir / f"{name}.png")
+                            print(f"theme live: {name} panel bright {bright:.3f}", flush=True)
+                            if bright < 0.035 and not name.endswith(("-look-mac", "-look-mac-simple")):
+                                print(f"theme live: the bar is empty on {name}: stopping here "
+                                      f"rather than photographing the rest of the looks in the "
+                                      f"same state", flush=True)
+                                return False
                     elif line.startswith("theme-done:") or line == "=== end ci-theme ===":
                         finished = True
             if not finished:
