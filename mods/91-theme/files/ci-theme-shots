@@ -377,6 +377,21 @@ sleep "$settle_repaint"
 shot theme-30-diag-menu-theme
 close_window nautilus
 
+# The program's own panel-element-positions list, written on a bar that is known to be full
+# and BEFORE any look has been applied. The earlier version of this ran after a look had
+# already written that key, so "before" and "after" were the same value and the frame could
+# not tell anything: in run 52398888046 the bar was already empty when it started.
+program_positions='[{"element":"showAppsButton","visible":false,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"stackedTL"},{"element":"centerBox","visible":true,"position":"centerMonitor"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":true,"position":"stackedBR"}]'
+apply_look glass-dark
+open_window /home/live 90
+say "positions: before [$(as_live env GSETTINGS_SCHEMA_DIR="$panel_schema_dir" gsettings get org.gnome.shell.extensions.dash-to-panel panel-element-positions | cut -c1-300)]"
+shot theme-38-positions-before
+say "positions: writing the program's own list [$(diag_set "$panel_schema_dir" org.gnome.shell.extensions.dash-to-panel panel-element-positions "$program_positions")]"
+sleep "$settle_repaint"
+say "positions: after [$(as_live env GSETTINGS_SCHEMA_DIR="$panel_schema_dir" gsettings get org.gnome.shell.extensions.dash-to-panel panel-element-positions | cut -c1-300)]"
+shot theme-39-positions-program-list
+close_window nautilus
+
 # Three frames that separate re-applying a look from changing the icon set. Run
 # 52348452124 had the bar full after the first look and empty after the second, and the
 # five panel keys were all innocent, so the difference is either that a look was applied
@@ -417,21 +432,6 @@ sleep 5
 shot theme-36-after-toggle-8s
 sleep 7
 shot theme-37-after-toggle-15s
-close_window nautilus
-
-# The one write the look makes that the per-key frames did not reproduce: they wrote back
-# the value already set, which changes nothing. This writes the exact list the program
-# writes, and photographs the bar. If the applications disappear here, that key is the
-# cause and the fix is in what it contains, not in when it is written.
-program_positions='[{"element":"showAppsButton","visible":false,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"stackedTL"},{"element":"centerBox","visible":true,"position":"centerMonitor"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":true,"position":"stackedBR"}]'
-apply_look glass-dark
-open_window /home/live 90
-say "positions: before [$(as_live env GSETTINGS_SCHEMA_DIR="$panel_schema_dir" gsettings get org.gnome.shell.extensions.dash-to-panel panel-element-positions | cut -c1-300)]"
-shot theme-38-positions-before
-say "positions: writing the program's own list [$(diag_set "$panel_schema_dir" org.gnome.shell.extensions.dash-to-panel panel-element-positions "$program_positions")]"
-sleep "$settle_repaint"
-say "positions: after [$(as_live env GSETTINGS_SCHEMA_DIR="$panel_schema_dir" gsettings get org.gnome.shell.extensions.dash-to-panel panel-element-positions | cut -c1-300)]"
-shot theme-39-positions-program-list
 close_window nautilus
 
 number=16
