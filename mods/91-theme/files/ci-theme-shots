@@ -268,17 +268,22 @@ say "portal: answered after ${portal_waited}s"
 # session photographs the look the session before it wrote, writes the next one, and
 # reboots, so every frame is of a session that started with its look already in place.
 #
-# A reboot rather than a logout: this machine logs itself in at boot every time, and a
-# logout that stopped at a login screen would stall the run with nothing to say.
+# The handover is a logout rather than a reboot: this live image keeps the person's home
+# in memory, and a reboot would take the state file with it.
 looks="ours win11 win10 mac win11-theme fluent mac-simple"
 look_count=$(printf '%s\n' $looks | wc -l)
 state_file="/home/$account/.ci-theme-state"
 next_session() {
-    say "session: rebooting so the next session draws the look that is written"
-    sync
+    # A logout, not a reboot: this live image keeps the person's home in memory, so a
+    # reboot would take the state file with it and start the looks again from the first.
+    # The session that follows logs itself in (this machine autologins at every boot and
+    # at every logout), reads the state file and photographs the look the last session
+    # wrote. The script dies with its session here, which is what a logout is.
+    say "session: logging out so the next session draws the look that is written"
     sleep 6
-    as_live sudo -n systemctl reboot >/dev/null 2>&1 ||
-        as_live sudo -n shutdown -r now >/dev/null 2>&1 || true
+    as_live sudo -n loginctl terminate-user "$account" >/dev/null 2>&1 ||
+        as_live loginctl terminate-user "$account" >/dev/null 2>&1 ||
+        pkill -u "$account" -f gnome-shell >/dev/null 2>&1 || true
 }
 if [ -f "$state_file" ]; then
     read -r look_index look_attempts < "$state_file" 2>/dev/null || true

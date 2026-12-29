@@ -343,6 +343,7 @@ try:
         # at all. That is why six frames of run 52099087084 were "never announced"
         # while all thirteen were sitting in the files.
         seen = {str(serial): 0, str(report_log): 0}
+        last_announcement = time.monotonic()
         frames = []
         failed = []
         finished = False
@@ -364,6 +365,7 @@ try:
                         failed.append(line)
                         print(f"theme live: {line}", flush=True)
                     elif line.startswith("theme-marker: "):
+                        last_announcement = time.monotonic()
                         name = line[len("theme-marker: "):].strip()
                         if not name or name in frames:
                             continue
@@ -398,6 +400,16 @@ try:
                               "saying theme-done; waiting for the rest of the run",
                               flush=True)
             if not finished:
+                # A session that hands over to the next one and a machine that never comes
+                # back look the same from here: silence. Rather than wait out the hour,
+                # say so after seven quiet minutes - longer than the slowest frame this
+                # run takes, a window that needs three minutes to draw.
+                quiet = time.monotonic() - last_announcement
+                if quiet > 420:
+                    print(f"theme live: nothing has been announced for {int(quiet)}s; "
+                          f"the session that should follow did not arrive", flush=True)
+                    print(serial_text()[-4000:], flush=True)
+                    return False
                 if time.monotonic() - last_tick >= 30:
                     last_tick = time.monotonic()
                     frame_to(out_dir / f"theme-tick-{int(time.monotonic() - started)}.png")
