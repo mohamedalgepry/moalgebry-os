@@ -362,9 +362,16 @@ window_probe() {
     open_window /usr/share/applications/moalgebry-settings.desktop 180
     sleep 20
     say "theme-marker: theme-40-settings-window"
-    say "theme-click: theme-41-look-row 0.5,0.300"
-    sleep 4
-    say "theme-click: theme-42-look-item 0.5,0.345"
+    # The pointer does not reach this window: two runs sent clicks at the look row and the
+    # frames came back unchanged (runs 52703570891 and 52712291581). The keyboard goes to
+    # whichever window has the focus, so the row is reached with Tab, opened with Enter,
+    # moved with Down and taken with Enter - and every step is framed, so the focus ring in
+    # the frame says whether it landed on the row.
+    say "theme-key: theme-41-tab tab"
+    say "theme-key: theme-42-tab tab"
+    say "theme-key: theme-43-enter ret"
+    say "theme-key: theme-44-down down"
+    say "theme-key: theme-45-enter ret"
     sleep 6
     say "window-check: after the choice icons=[$(read_back org.gnome.desktop.interface icon-theme)] gtk=[$(read_back org.gnome.desktop.interface gtk-theme)]"
     say "theme-marker: theme-43-after-the-choice"

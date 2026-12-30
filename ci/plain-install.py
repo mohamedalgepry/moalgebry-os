@@ -393,6 +393,23 @@ try:
                                       f"rather than photographing the rest of the looks in the "
                                       f"same state", flush=True)
                                 return False
+                    elif line.startswith("theme-key: "):
+                        # One key, then a frame: the window under the pointer does not take
+                        # clicks on this machine, and the focus ring in the frame is what
+                        # says where the keyboard went.
+                        rest = line[len("theme-key: "):].strip()
+                        parts = rest.split()
+                        if len(parts) == 2:
+                            key_name, qcode = parts
+                            print(f"theme live: pressing {qcode} for {key_name}", flush=True)
+                            sender({"execute": "send-key",
+                                    "arguments": {"keys": [{"type": "qcode", "data": qcode}]}})
+                            time.sleep(2)
+                            if key_name not in frames:
+                                frames.append(key_name)
+                                frame_to(out_dir / f"{key_name}.png")
+                                print(f"theme live: took {key_name} from this machine",
+                                      flush=True)
                     elif line.startswith("theme-click: "):
                         # The pointer goes where the session says, and the frame is taken
                         # straight after: the choice is made by clicking the window, the
