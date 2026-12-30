@@ -129,21 +129,40 @@ fn appearance_page() -> adw::PreferencesPage {
     row.connect_selected_notify(move |row| {
         let index = row.selected() as usize;
         if let Some(id) = ids.get(index) {
-            // Nothing in this session changes. A look applied to a session that is
-            // already running empties the bar of its applications, and every write in
-            // apply() was photographed on its own and left the bar full, so the kill is
-            // in something the writes do together and it is not fixed. What a person can
-            // act on is the choice: it is written here and drawn by the next session.
-            // The row says so in the words a person needs next, not only what happened.
-            match look::write_pending(id) {
+            // The look changes now. It was written for the next login while a live apply
+            // emptied the bar, and that fault was one wrong value in the panel's element
+            // positions rather than the write itself: run 52673599756 kept a full bar
+            // through the same call once the value was the shape dash-to-panel reads. So
+            // the window applies it, and only a failure falls back to the login path -
+            // and says so, rather than looking as if nothing happened.
+            match look::apply(id) {
+                Ok(_) => {
+                    look::flush(&[
+                        look::INTERFACE_SCHEMA,
+                        look::USER_THEME_SCHEMA,
+                        look::DASH_TO_PANEL_SCHEMA,
+                        look::ARCMENU_SCHEMA,
+                        look::DOCK_SCHEMA,
+                        look::SHELL_SCHEMA,
+                    ]);
+                    row_for_signal.set_subtitle(tr(
+                        look::LOOK_CHANGED_EN,
+                        look::LOOK_CHANGED_AR,
+                    ));
+                }
                 Err(reason) => {
                     eprintln!("moalgebry-settings: {reason}");
-                    row_for_signal.set_subtitle(&said_plainly(&reason));
+                    match look::write_pending(id) {
+                        Ok(()) => row_for_signal.set_subtitle(tr(
+                            look::LOOK_PENDING_EN,
+                            look::LOOK_PENDING_AR,
+                        )),
+                        Err(second) => {
+                            eprintln!("moalgebry-settings: {second}");
+                            row_for_signal.set_subtitle(&said_plainly(&second));
+                        }
+                    }
                 }
-                Ok(()) => row_for_signal.set_subtitle(tr(
-                    look::PENDING_NOTICE_EN,
-                    look::PENDING_NOTICE_AR,
-                )),
             }
         }
     });
@@ -1523,25 +1542,16 @@ fn main() -> ExitCode {
             }
         };
     }
-    // A whole look, the same call the window makes when a person picks one from its
-    // list: the icon set, the GTK theme it brings, the shell theme, and the desktop's
-    // shape. The theme run photographs every look the image offers, and a frame of a
-    // look applied by hand-written keys would show a state the program cannot reach.
-    //
-    // This is the live apply, and the only path left that writes a running session.
-    // Nothing a person can reach calls it any more: the window writes the pending look
-    // instead, because a look applied to a session that is already running empties the
-    // bar of its applications (panel-element-positions in look::apply, and the extension
-    // reload when the desktop's shape changes). The theme run still needs the live path
-    // to photograph a look, so it keeps a flag of its own and says so in the log.
-    if let Some(index) = arguments.iter().position(|value| value == "--look-now") {
+    // A whole look from the command line, the way the window does it: applied to this
+    // session now. moalgebry-look apply says the same words.
+    if let Some(index) = arguments.iter().position(|value| value == "--look") {
         let Some(id) = arguments.get(index + 1) else {
-            eprintln!("--look-now needs a look id, one of the ids in look::LOOKS");
+            eprintln!("--look needs a look id, one of the ids in look::LOOKS");
             return ExitCode::FAILURE;
         };
         // What the desktop looks like before and after, printed on the command line: a
         // look that leaves the bar without its applications is invisible from the
-        // outside, and the log is where it has to show. Only this path prints it.
+        // outside, and the log is where it has to show.
         println!("look: before {}", desktop_state());
         return match look::apply(id) {
             Ok(look) => {
@@ -1553,36 +1563,10 @@ fn main() -> ExitCode {
                     look::DOCK_SCHEMA,
                     look::SHELL_SCHEMA,
                 ]);
-                println!(
-                    "look: {} gtk={} icons={} shell={} finish={}",
-                    look.id,
-                    look.gtk,
-                    look.icons,
-                    look.shell,
-                    look::finish()
-                );
+                println!("look: {} gtk={} icons={} shell={}", look.id, look.gtk, look.icons, look.shell);
                 println!("look: after {}", desktop_state());
-                ExitCode::SUCCESS
-            }
-            Err(error) => {
-                eprintln!("look: {id} failed: {error}");
-                ExitCode::FAILURE
-            }
-        };
-    }
-    // A whole look from the command line, the way the window does it: written for the
-    // next login, and nothing written into this session. moalgebry-look apply says the
-    // same words.
-    if let Some(index) = arguments.iter().position(|value| value == "--look") {
-        let Some(id) = arguments.get(index + 1) else {
-            eprintln!("--look needs a look id, one of the ids in look::LOOKS");
-            return ExitCode::FAILURE;
-        };
-        return match look::write_pending(id) {
-            Ok(()) => {
-                println!("look: pending {id}");
-                println!("{}", look::PENDING_NOTICE_EN);
-                println!("{}", look::PENDING_NOTICE_AR);
+                println!("{}", look::LOOK_CHANGED_EN);
+                println!("{}", look::LOOK_CHANGED_AR);
                 ExitCode::SUCCESS
             }
             Err(error) => {

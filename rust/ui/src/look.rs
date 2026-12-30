@@ -406,22 +406,31 @@ fn link_libadwaita(gtk_theme: &str, dark: bool) -> Result<(), String> {
 
 /// Where a look chosen in the window waits for the next login.
 ///
-/// A look applied to a session that is already running empties the bar of its
-/// applications, and every write in apply() was photographed on its own and left the bar
-/// full, so the kill is in something the writes do together and it is not fixed. What is
-/// true, and what a person can act on, is that the choice is written now and drawn by the
-/// next session. So the window writes this file and changes nothing in the running
-/// session at all.
+/// A look is applied to the running session now. It used to be written here for the next
+/// login, because a look applied to a running session emptied the bar of its applications
+/// - and that turned out to be one wrong value, not a race: panel-element-positions was
+/// written as a bare array where dash-to-panel reads an object keyed by monitor, so the
+/// bar lost its elements and kept them lost (run 52673599756 shows the same call keeping a
+/// full bar once the value was right). The window applies a look and falls back to this
+/// file only when applying it fails, and then it says so.
 pub fn pending_path() -> std::path::PathBuf {
     gtk::glib::user_config_dir()
         .join("moalgebry")
         .join("pending-look")
 }
 
-/// What a person is told when they choose a look. One pair of strings for the window and
-/// for the command line, so a look set from a terminal says exactly what the row says.
-pub const PENDING_NOTICE_EN: &str = "The new look takes effect when you log out and back in.";
-pub const PENDING_NOTICE_AR: &str = "الشكل الجديد بيتفعّل لما تسجّل خروج وتدخل تاني.";
+/// What a person is told when they choose a look, and it changed in front of them. One
+/// pair of strings for the window and for the command line, so a look set from a terminal
+/// says exactly what the row says.
+pub const LOOK_CHANGED_EN: &str = "The look changes straight away, without logging out.";
+pub const LOOK_CHANGED_AR: &str = "الشكل بيتغيّر على طول، من غير ما تسجّل خروج.";
+
+/// What a person is told when the look could not be applied now and is waiting for the
+/// next login. Only ever said when that is true.
+pub const LOOK_PENDING_EN: &str =
+    "The look could not be changed now, so it will be applied after you log out and back in.";
+pub const LOOK_PENDING_AR: &str =
+    "الشكل مش اتغيّر دلوقتي — هيتطبّق لما تسجّل خروج وتدخل تاني.";
 
 /// Remember a look for the next login, changing nothing now.
 pub fn write_pending(id: &str) -> Result<(), String> {
