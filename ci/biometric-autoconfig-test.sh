@@ -131,6 +131,43 @@ if grep -q 'moalgebry-biometric' "$dir/pam/common-auth"; then
     echo "FAIL a marker block was left behind"; failures=$((failures + 1))
 fi
 
+# One block, not two. A second boot runs the same setup again, and an earlier
+# version (212f9b8) wrote the fingerprint line twice; that is counted here rather
+# than assumed from the code.
+echo "=== run twice with a reader present ==="
+dir="$work/twice"
+mkdir -p "$dir/pam" "$dir/var" "$dir/bin"
+printf '#!/bin/sh\nexit 1\n' > "$dir/bin/dpkg"; chmod +x "$dir/bin/dpkg"
+make_pam "$dir/pam/common-auth"
+stub_fprintd "$dir" "Device at /dev/fprintd/0"
+stub_camera "$dir" "" ""
+run_twice() {
+    PATH="$dir/bin:$PATH" MOALGEBRY_PAM_FILE="$dir/pam/common-auth" \
+    MOALGEBRY_STATE_FILE="$dir/var/state.json" MOALGEBRY_FPRINTD_LIST="$dir/fprintd-list" \
+    MOALGEBRY_IR_CAMERA="$dir/ir-camera" MOALGEBRY_ACCOUNT=tester \
+        sh "$autoconfig" > "$dir/log" 2>&1
+}
+run_twice
+run_twice
+begins=$(grep -c '^# moalgebry-biometric begin$' "$dir/pam/common-auth" || true)
+ends=$(grep -c '^# moalgebry-biometric end$' "$dir/pam/common-auth" || true)
+lines=$(grep -c 'pam_fprintd' "$dir/pam/common-auth" || true)
+if [ "$begins" = 1 ] && [ "$ends" = 1 ] && [ "$lines" = 1 ]; then
+    echo "PASS two runs leave one block and one fingerprint line"
+else
+    echo "FAIL two runs left begins=$begins ends=$ends fingerprint-lines=$lines"; failures=$((failures + 1))
+fi
+if grep -q 'pam_unix' "$dir/pam/common-auth"; then
+    echo "PASS the password module survived both runs"
+else
+    echo "FAIL the password module was lost"; failures=$((failures + 1))
+fi
+if awk '/pam_fprintd/{f=NR} /pam_unix/{u=NR} END{exit !(f && u && f < u)}' "$dir/pam/common-auth"; then
+    echo "PASS the fingerprint line is still before the password after both runs"
+else
+    echo "FAIL the fingerprint line is not before the password after both runs"; failures=$((failures + 1))
+fi
+
 # A PAM file that is not the one this expects must be left exactly as it is, and
 # the script must still exit 0: it runs before the greeter, and a machine that cannot
 # be signed into is a worse outcome than a biometric that is not set up.
