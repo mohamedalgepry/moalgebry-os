@@ -1188,12 +1188,16 @@ fi
 # the run waits for it instead of trying to start it. Staged only for CI runs.
 if grep -qs '^MOALGEBRY_CI_SETTINGS=1$' /root/moalgebry-ci.env; then
     install -d -m 0755 /etc/xdg/autostart
+    # Through the wrapper, so the run knows when the window was asked for and can
+    # time the machine instead of guessing: the line it prints goes to the serial
+    # console the run reads.
+    install -m 0755 "$here_files/ci-open-settings" /usr/local/bin/moalgebry-ci-open-settings
     cat > /etc/xdg/autostart/moalgebry-ci-settings.desktop <<'AUTOSTART'
 [Desktop Entry]
 Type=Application
 Name=Moalgebry settings (CI capture)
 Comment=Opens the settings window at login so a run can photograph it without input
-Exec=moalgebry-settings
+Exec=/usr/local/bin/moalgebry-ci-open-settings
 Terminal=false
 X-GNOME-Autostart-enabled=true
 NoDisplay=true

@@ -1,0 +1,13 @@
+#!/bin/sh
+# CI only: open the settings window at login, and say when it was asked for.
+#
+# A run measures the time from this line to the frame that carries the window's
+# seven tabs, so the number belongs to the machine rather than to a guess. Nothing
+# here reaches a shipped image: the autostart that runs it is staged only for a run
+# that photographs the settings window.
+#
+# gio launch is the call the desktop's own icon makes, so what is measured is the
+# path a person takes to this window, not a private shortcut.
+printf 'settings-open: uptime=%s epoch=%s\n' \
+    "$(cut -d' ' -f1 /proc/uptime)" "$(date +%s.%N)" >>/dev/ttyS0 2>/dev/null || true
+exec gio launch /usr/share/applications/moalgebry-settings.desktop
