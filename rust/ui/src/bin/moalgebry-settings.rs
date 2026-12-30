@@ -1507,6 +1507,19 @@ fn desktop_state() -> String {
 }
 
 fn main() -> ExitCode {
+    // The desktop portal is not on the path to this window. GTK asks the portal for
+    // its settings before it draws anything, and on this image the portal takes
+    // minutes to answer at the first login: run 52780572278 has the frontend fail to
+    // start, be retried, and come up 4.5 minutes after login, while the window was
+    // still not on screen (journal: "Cannot get portal org.freedesktop.portal.Settings
+    // version: timed out" from this program, then "xdg-desktop-portal.service: start
+    // operation timed out"). With the portal off, GTK reads the same settings from
+    // gsettings, which is where every key this program writes already lives, and the
+    // file chooser falls back to GTK's own instead of asking a service to draw one.
+    //
+    // Set before GTK is initialised, so it holds however the program is started: the
+    // desktop entry, a terminal, the CI autostart.
+    std::env::set_var("GTK_USE_PORTAL", "0");
     // One question, answered on the command line and without a window: is the bar
     // actually translucent right now? The theme run asks it next to every frame, so a
     // finish that wrote a key nobody can read back says so instead of looking applied.
