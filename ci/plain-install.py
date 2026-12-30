@@ -393,6 +393,23 @@ try:
                                       f"rather than photographing the rest of the looks in the "
                                       f"same state", flush=True)
                                 return False
+                    elif line.startswith("theme-click: "):
+                        # The pointer goes where the session says, and the frame is taken
+                        # straight after: the choice is made by clicking the window, the
+                        # way a person makes it, and the frame says whether the click
+                        # landed where it was meant to.
+                        rest = line[len("theme-click: "):].strip()
+                        parts = rest.split()
+                        if len(parts) == 2:
+                            click_name, spot = parts
+                            print(f"theme live: clicking {spot} for {click_name}", flush=True)
+                            click_at(sender, spot)
+                            time.sleep(2)
+                            if click_name not in frames:
+                                frames.append(click_name)
+                                frame_to(out_dir / f"{click_name}.png")
+                                print(f"theme live: took {click_name} from this machine",
+                                      flush=True)
                     elif line.startswith("theme-logout: "):
                         # The session has written the look a person chose and asked to log
                         # out, so the login that applies it is the thing being tested.
@@ -462,7 +479,9 @@ try:
         # The pending check frames one screen over time and no looks at all, so the look
         # frames it never announces are not missing: run 52666697983 measured its twenty
         # frames and was then failed for thirteen frames the run never asked for.
-        expected = [] if os.environ.get("MOALGEBRY_CI_PENDING_CHECK", "0") == "1" else expected
+        if (os.environ.get("MOALGEBRY_CI_PENDING_CHECK", "0") == "1"
+                or os.environ.get("MOALGEBRY_CI_WINDOW_CHECK", "0") == "1"):
+            expected = []
         missing = [name for name in expected if name not in frames]
         print(f"theme live: {len(frames)} frames taken, {len(missing)} missing, "
               f"{len(failed)} failed steps", flush=True)

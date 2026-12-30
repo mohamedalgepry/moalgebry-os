@@ -1187,6 +1187,9 @@ if grep -qs '^MOALGEBRY_CI_THEME_LIVE=1$' /root/moalgebry-ci.env; then
     if grep -qs '^MOALGEBRY_CI_PENDING_CHECK=1$' /root/moalgebry-ci.env; then
         touch /etc/moalgebry-ci-pending-check
     fi
+    if grep -qs '^MOALGEBRY_CI_WINDOW_CHECK=1$' /root/moalgebry-ci.env; then
+        touch /etc/moalgebry-ci-window-check
+    fi
     cat > /etc/xdg/autostart/moalgebry-ci-theme-shots.desktop <<'AUTOSTART'
 [Desktop Entry]
 Type=Application

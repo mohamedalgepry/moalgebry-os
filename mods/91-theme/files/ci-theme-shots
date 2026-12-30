@@ -353,6 +353,35 @@ else
 fi
 say "pending check: $pending_only"
 
+# The window a person uses, and nothing else: open it, frame it, and let the harness put
+# the pointer on the look row and on one of its items, framing each step, so the choice is
+# made the way a person makes it. The row's position was read from a frame of this same
+# window (frame theme-03 of run 52639961564: the look row sits at 0.300 of the height).
+window_probe() {
+    say "window-check: opening the settings window"
+    open_window /usr/share/applications/moalgebry-settings.desktop 180
+    sleep 20
+    say "theme-marker: theme-40-settings-window"
+    say "theme-click: theme-41-look-row 0.5,0.300"
+    sleep 4
+    say "theme-click: theme-42-look-item 0.5,0.345"
+    sleep 6
+    say "window-check: after the choice icons=[$(read_back org.gnome.desktop.interface icon-theme)] gtk=[$(read_back org.gnome.desktop.interface gtk-theme)]"
+    say "theme-marker: theme-43-after-the-choice"
+    close_window moalgebry-settings
+    sleep 5
+    say "theme-marker: theme-44-desktop-after"
+    say "window-check: finished"
+}
+
+if [ -e /etc/moalgebry-ci-window-check ]; then
+    say "window check: 1"
+    window_probe
+    say "theme-done: window check"
+    say "=== end ci-theme ==="
+    exit 0
+fi
+
 if [ "$stage" != 0 ]; then
     if [ "$pending_only" = 1 ]; then
         pending_probe "$stage"
