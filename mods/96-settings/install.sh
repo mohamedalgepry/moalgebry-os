@@ -23,9 +23,19 @@ install -d -m 0755 /usr/lib/systemd/user
 cat > /usr/lib/systemd/user/moalgebry-pending-look.service <<'UNIT'
 [Unit]
 Description=Apply the look chosen before this login
+# Before the session, not beside it. A look written into a session that is already
+# running empties the bar of its applications: the panel is told its element positions
+# while dash-to-panel is drawing, and the applications stop being painted (runs
+# 52563471703, 52551863698). Ordered here, the shell starts with the values already on
+# disk and never reloads anything - which is what the CI frames of 52600415434 show,
+# where the keys were written before the session that was photographed.
+Before=gnome-session-manager@gnome.service gnome-session@gnome.target
+# A login must never fail because a look did not apply. The dash makes systemd ignore
+# the exit status, and the program itself says in the journal what went wrong; a look
+# that no longer exists is taken out of the pending file and reported once.
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/moalgebry-settings --apply-pending
+ExecStart=-/usr/bin/moalgebry-settings --apply-pending
 [Install]
 WantedBy=default.target
 UNIT

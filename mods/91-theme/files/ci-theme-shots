@@ -307,10 +307,63 @@ handoff_session() {
     fi
 }
 
+# The pending check asks one question and frames nothing else: in the session that
+# follows a login, does the bar have its applications, and how long did the look take to
+# appear. Every fifteen seconds it announces a frame, so the answer has a time in it
+# rather than a yes or a no.
+pending_probe() {
+    stage="$1"
+    say "pending-check: stage $stage starts at uptime [$(cut -d' ' -f1 /proc/uptime)]s"
+    say "pending-check: unit active=[$(as_live systemctl --user is-active moalgebry-pending-look.service 2>&1 | tr '\n' ' ')] result=[$(as_live systemctl --user show -p Result --value moalgebry-pending-look.service 2>&1 | tr '\n' ' ')]"
+    say "pending-check: unit said [$(as_live journalctl --user -u moalgebry-pending-look.service -b -o cat --no-pager 2>&1 | tr '\n' ' ' | cut -c1-600)]"
+    if [ -f "$pending_file" ]; then
+        say "pending-check: the pending file is still there: [$(tr -d '\n' <"$pending_file")]"
+    else
+        say "pending-check: the pending file is gone, so the login applied it once"
+    fi
+    waited=0
+    while [ "$waited" -lt 300 ]; do
+        say "pending-check: ${waited}s icons=[$(read_back org.gnome.desktop.interface icon-theme)] gtk=[$(read_back org.gnome.desktop.interface gtk-theme)] uptime=[$(cut -d' ' -f1 /proc/uptime)]s"
+        say "theme-marker: theme-31-t$(printf '%03d' "$waited")"
+        sleep 15
+        waited=$((waited + 15))
+    done
+    say "pending-check: finished"
+}
+
+if [ -e /etc/moalgebry-ci-pending-check ]; then
+    pending_only=1
+else
+    pending_only=0
+fi
+say "pending check: $pending_only"
+
 if [ "$stage" != 0 ]; then
-    say "handoff: this session exists to verify the look the last one chose"
-    handoff_session "$stage"
-    say "theme-done: handoff stage $stage"
+    if [ "$pending_only" = 1 ]; then
+        pending_probe "$stage"
+        say "theme-done: pending check stage $stage"
+    else
+        say "handoff: this session exists to verify the look the last one chose"
+        handoff_session "$stage"
+        say "theme-done: handoff stage $stage"
+    fi
+    say "=== end ci-theme ==="
+    exit 0
+fi
+
+if [ "$pending_only" = 1 ]; then
+    # The choice, written the way the window writes it, and then a logout with no
+    # dialog: gnome-session-quit asks for confirmation and its default button is the one
+    # that cancels (run 52651883528), so the session is ended through logind instead.
+    say "pending-check: choosing win11 for the next login"
+    say "pending-check: win11 said [$(as_live moalgebry-settings --look win11 2>&1 | tr '\n' ' ')]"
+    say "pending-check: the pending file now says [$(tr -d '\n' <"$pending_file" 2>/dev/null)]"
+    echo 1 >"$stage_file"
+    say "theme-logout: stage=1 look=win11"
+    as_live loginctl terminate-session "$session_id" >/dev/null 2>&1 || true
+    sleep 45
+    say "theme-fail: still in this session 45s after asking logind to end it"
+    say "theme-done: pending check stage 0"
     say "=== end ci-theme ==="
     exit 0
 fi

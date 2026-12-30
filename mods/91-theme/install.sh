@@ -1182,6 +1182,11 @@ fi
 if grep -qs '^MOALGEBRY_CI_THEME_LIVE=1$' /root/moalgebry-ci.env; then
     install -d -m 0755 /etc/xdg/autostart
     install -m 0755 "$here_files/ci-theme-shots" /usr/local/bin/moalgebry-ci-theme-shots
+    # The pending check asks one question and takes no frames of looks: the session
+    # script reads this file and runs the short path instead of the whole sequence.
+    if grep -qs '^MOALGEBRY_CI_PENDING_CHECK=1$' /root/moalgebry-ci.env; then
+        touch /etc/moalgebry-ci-pending-check
+    fi
     cat > /etc/xdg/autostart/moalgebry-ci-theme-shots.desktop <<'AUTOSTART'
 [Desktop Entry]
 Type=Application
