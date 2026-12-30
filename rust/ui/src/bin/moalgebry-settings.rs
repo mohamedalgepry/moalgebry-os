@@ -1519,7 +1519,14 @@ fn main() -> ExitCode {
     //
     // Set before GTK is initialised, so it holds however the program is started: the
     // desktop entry, a terminal, the CI autostart.
+    // The two variables are the ones the run measured, not a guess: with them the
+    // same import took 8.82 s warm and 17.28 s cold, without them 48.58 s and 42.97 s,
+    // each of the slow ones printing "Cannot get portal org.freedesktop.portal.Settings
+    // version: timed out" (run 52789381552, guest report). GTK_USE_PORTAL=0 says the
+    // same thing to GTK itself; the other two are what the measurement used.
     std::env::set_var("GTK_USE_PORTAL", "0");
+    std::env::set_var("GDK_DEBUG", "no-portals");
+    std::env::set_var("ADW_DISABLE_PORTAL", "1");
     // One question, answered on the command line and without a window: is the bar
     // actually translucent right now? The theme run asks it next to every frame, so a
     // finish that wrote a key nobody can read back says so instead of looking applied.
