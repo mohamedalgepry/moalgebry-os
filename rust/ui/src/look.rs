@@ -27,8 +27,16 @@ pub const USER_THEME: &str = "user-theme@gnome-shell-extensions.gcampax.github.c
 pub const USER_THEME_SCHEMA: &str = "org.gnome.shell.extensions.user-theme";
 
 /// The Windows-shaped panel, with its taskbar centred.
+///
+/// The outer object is not decoration: dash-to-panel keeps one entry per monitor and
+/// looks the list up by monitor id (`settings[monitorId]` in its own panelSettings.js).
+/// A bare array parses, and then `["0"]` answers with its first element - the hidden
+/// show-apps button - instead of a list of positions, so the panel draws an empty bar
+/// and never recovers. This is the same string the image ships in
+/// mods/95-startmenu/install.sh, and the one a person's own session starts with.
 pub const PANEL_CENTRED: &str = concat!(
-    r#"[{"element":"showAppsButton","visible":false,"position":"stackedTL"},"#,
+    r#"{"0":["#,
+    r#"{"element":"showAppsButton","visible":false,"position":"stackedTL"},"#,
     r#"{"element":"activitiesButton","visible":false,"position":"stackedTL"},"#,
     r#"{"element":"leftBox","visible":true,"position":"stackedTL"},"#,
     r#"{"element":"centerBox","visible":true,"position":"centerMonitor"},"#,
@@ -36,12 +44,13 @@ pub const PANEL_CENTRED: &str = concat!(
     r#"{"element":"rightBox","visible":true,"position":"stackedBR"},"#,
     r#"{"element":"dateMenu","visible":true,"position":"stackedBR"},"#,
     r#"{"element":"systemMenu","visible":true,"position":"stackedBR"},"#,
-    r#"{"element":"desktopButton","visible":true,"position":"stackedBR"}]"#
+    r#"{"element":"desktopButton","visible":true,"position":"stackedBR"}]}"#
 );
 
 /// The same panel with everything on the left, as the older idiom has it.
 pub const PANEL_LEFT: &str = concat!(
-    r#"[{"element":"showAppsButton","visible":false,"position":"stackedTL"},"#,
+    r#"{"0":["#,
+    r#"{"element":"showAppsButton","visible":false,"position":"stackedTL"},"#,
     r#"{"element":"activitiesButton","visible":false,"position":"stackedTL"},"#,
     r#"{"element":"leftBox","visible":true,"position":"stackedTL"},"#,
     r#"{"element":"centerBox","visible":true,"position":"stackedTL"},"#,
@@ -49,7 +58,7 @@ pub const PANEL_LEFT: &str = concat!(
     r#"{"element":"rightBox","visible":true,"position":"stackedBR"},"#,
     r#"{"element":"dateMenu","visible":true,"position":"stackedBR"},"#,
     r#"{"element":"systemMenu","visible":true,"position":"stackedBR"},"#,
-    r#"{"element":"desktopButton","visible":true,"position":"stackedBR"}]"#
+    r#"{"element":"desktopButton","visible":true,"position":"stackedBR"}]}"#
 );
 
 pub struct Look {

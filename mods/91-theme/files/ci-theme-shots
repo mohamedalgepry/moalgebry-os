@@ -321,10 +321,25 @@ pending_probe() {
     else
         say "pending-check: the pending file is gone, so the login applied it once"
     fi
+    # (a) The session a person gets after choosing a look and logging in.
     waited=0
-    while [ "$waited" -lt 300 ]; do
-        say "pending-check: ${waited}s icons=[$(read_back org.gnome.desktop.interface icon-theme)] gtk=[$(read_back org.gnome.desktop.interface gtk-theme)] uptime=[$(cut -d' ' -f1 /proc/uptime)]s"
+    while [ "$waited" -lt 120 ]; do
+        say "pending-check: after the login ${waited}s icons=[$(read_back org.gnome.desktop.interface icon-theme)] gtk=[$(read_back org.gnome.desktop.interface gtk-theme)] uptime=[$(cut -d' ' -f1 /proc/uptime)]s"
         say "theme-marker: theme-31-t$(printf '%03d' "$waited")"
+        sleep 15
+        waited=$((waited + 15))
+    done
+
+    # (b) The same session, one more look applied live - the call the theme run uses and
+    # the one that used to empty the bar. If the bar keeps its applications here, the
+    # empty bar was never a race: it was the wrong value, and a look can be changed
+    # without a logout.
+    say "pending-check: applying ours live, in this session"
+    say "pending-check: live apply said [$(as_live moalgebry-settings --look-now ours 2>&1 | tr '\n' ' ' | cut -c1-400)]"
+    waited=0
+    while [ "$waited" -lt 120 ]; do
+        say "pending-check: after the live apply ${waited}s icons=[$(read_back org.gnome.desktop.interface icon-theme)] gtk=[$(read_back org.gnome.desktop.interface gtk-theme)] uptime=[$(cut -d' ' -f1 /proc/uptime)]s"
+        say "theme-marker: theme-32-t$(printf '%03d' "$waited")"
         sleep 15
         waited=$((waited + 15))
     done
