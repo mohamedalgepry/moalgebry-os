@@ -772,17 +772,35 @@ while [ "$tries" -lt 180 ]; do
             # login reads, and that the password line is still ahead of it. It is not a
             # fingerprint test: the machine has no reader.
             echo "=== ci-pam ==="
+            # common-auth is the file the block is written into; gdm-password pulls it in
+            # with @include, so reading gdm-password alone answers nothing (run
+            # 52734095387 read it and found no line, while the line lives one include
+            # away). Both files are printed, and the counts come from common-auth.
+            for pam_path in /etc/pam.d/common-auth /etc/pam.d/gdm-password; do
+                if [ -r "$pam_path" ]; then
+                    echo "file: $pam_path present"
+                    echo "$pam_path marked-block-lines: $(grep -c 'moalgebry-biometric' "$pam_path" 2>/dev/null || true)"
+                    echo "$pam_path fingerprint-lines: $(grep -c 'pam_fprintd' "$pam_path" 2>/dev/null || true)"
+                    echo "$pam_path pam_unix-line: $(grep -n 'pam_unix' "$pam_path" 2>/dev/null | head -1)"
+                    echo "$pam_path first-fprintd-line: $(grep -n 'pam_fprintd' "$pam_path" 2>/dev/null | head -1)"
+                else
+                    echo "file: $pam_path MISSING"
+                fi
+            done
+            if [ -r /etc/pam.d/common-auth ]; then
+                echo "--- common-auth ---"
+                cat /etc/pam.d/common-auth
+                echo "--- end common-auth ---"
+            fi
             if [ -r /etc/pam.d/gdm-password ]; then
                 echo "file: /etc/pam.d/gdm-password present"
                 echo "marked-block-lines: $(grep -c 'moalgebry-biometric' /etc/pam.d/gdm-password 2>/dev/null || echo 0)"
                 echo "fingerprint-lines: $(grep -c 'pam_fprintd' /etc/pam.d/gdm-password 2>/dev/null || echo 0)"
                 echo "pam_unix-line: $(grep -n 'pam_unix' /etc/pam.d/gdm-password 2>/dev/null | head -1)"
                 echo "first-fprintd-line: $(grep -n 'pam_fprintd' /etc/pam.d/gdm-password 2>/dev/null | head -1)"
-                echo "--- file ---"
+                echo "--- gdm-password ---"
                 cat /etc/pam.d/gdm-password
-                echo "--- end file ---"
-            else
-                echo "file: /etc/pam.d/gdm-password MISSING"
+                echo "--- end gdm-password ---"
             fi
             echo "=== end ci-pam ==="
             # Which language the installed machine actually runs in, from every place
