@@ -1,13 +1,34 @@
 #!/bin/sh
 # CI only: open the settings window at login, and say when it was asked for.
 #
-# A run measures the time from this line to the frame that carries the window's
-# seven tabs, so the number belongs to the machine rather than to a guess. Nothing
-# here reaches a shipped image: the autostart that runs it is staged only for a run
-# that photographs the settings window.
+# Runs as root (the autostart calls it with sudo -n) so the line reaches the serial
+# console a run reads: /dev/ttyS0 belongs to root, and the first version of this
+# script wrote nothing because the session's user cannot open it. The window itself
+# is opened as the session's own user, with the session's display and bus, through
+# the desktop entry - the call a person's click makes - so what is measured is the
+# path they take.
 #
-# gio launch is the call the desktop's own icon makes, so what is measured is the
-# path a person takes to this window, not a private shortcut.
+# Nothing here reaches a shipped image: the autostart that runs it is staged only for
+# a run that photographs the settings window.
+account=${MOALGEBRY_ACCOUNT:-}
+if [ -z "$account" ]; then
+    account=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 65534 {print $1; exit}')
+fi
+uid=$(id -u "$account" 2>/dev/null || echo 1000)
 printf 'settings-open: uptime=%s epoch=%s\n' \
     "$(cut -d' ' -f1 /proc/uptime)" "$(date +%s.%N)" >>/dev/ttyS0 2>/dev/null || true
-exec gio launch /usr/share/applications/moalgebry-settings.desktop
+
+open_as_session() {
+    sudo -H -u "$account" env \
+        HOME="/home/$account" \
+        XDG_RUNTIME_DIR="/run/user/$uid" \
+        WAYLAND_DISPLAY="${MOALGEBRY_WAYLAND_DISPLAY:-wayland-0}" \
+        DISPLAY=:0 \
+        XDG_SESSION_TYPE=wayland \
+        XDG_CURRENT_DESKTOP=ubuntu:GNOME \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+        "$@"
+}
+
+open_as_session gio launch /usr/share/applications/moalgebry-settings.desktop \
+    || open_as_session moalgebry-settings
