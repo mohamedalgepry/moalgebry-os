@@ -469,18 +469,20 @@ frame_look() {
         mac)          finish=solid-dark; icons=Moalgebry-Mac;    panel=dock;    shell_theme=WhiteSur-Dark ;;
         mac-simple)   finish=solid-dark; icons=Adwaita;          panel=dock;    shell_theme="" ;;
     esac
-    if [ "$look" = win10 ]; then
-        # Left out on purpose. Its panel is laid out on the left, that write is one of the
-        # ones that empties the bar when it is followed by the icon set, and a frame of
-        # this look with the bar in its usual place would be a picture of a different
-        # look. Named here rather than silently missing.
-        say "look steps: $look skipped - its panel layout write is one of the ones that empties the bar"
-        return
-    fi
-    if [ "$panel" = dock ]; then
-        # The dock looks are applied the whole way: switching the desktop's shape is what
-        # the look is, and their dock draws (frames 19 and 22 of run 52486170460).
-        # --look applies the look to this session now, which is what the window does too.
+    if [ "$panel" = dock ] || [ "$look" = win10 ]; then
+        # Applied the whole way, with the program's own call, which is what the window
+        # does too. The dock looks because switching the desktop's shape is what the look
+        # is, and their dock draws (frames 19 and 22 of run 52486170460). win10 because
+        # its panel laid out on the left is part of the look: a frame of it with the bar
+        # in the usual place would be a picture of a different look, which is why it was
+        # left out of the batch before this one.
+        #
+        # It is framable now because the bar no longer empties on a panel layout write.
+        # The reason it did was the value, not the write: apply() wrote the list as a bare
+        # JSON array where dash-to-panel reads it as an object keyed by monitor, so the
+        # panel came out with no elements (fixed in 9f5e000, measured in run 52673599756:
+        # a live look change kept the bar at 0.041). Writing the list here by hand, as
+        # this script used to, is the one thing that still empties it.
         if ! applied_look=$(as_live moalgebry-settings --look "$look" 2>&1); then
             say "theme-fail: look $look [$applied_look]"
         fi
