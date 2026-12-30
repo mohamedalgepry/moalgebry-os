@@ -403,6 +403,13 @@ try:
                         if len(parts) == 2:
                             click_name, spot = parts
                             print(f"theme live: clicking {spot} for {click_name}", flush=True)
+                            # Twice: a window that is not focused takes the first press as
+                            # the focus and does nothing else. The greeter in run
+                            # 52673599756 answered only the second click for the same
+                            # reason, and run 52703570891's four window frames came back
+                            # byte-identical with a single click.
+                            click_at(sender, spot)
+                            time.sleep(1.0)
                             click_at(sender, spot)
                             time.sleep(2)
                             if click_name not in frames:
