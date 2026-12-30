@@ -757,17 +757,43 @@ try:
             time.sleep(2)
             press(sender, ["meta_l", "up"], 3)
 
+        # The machine prints when it asked for the window, so the wait is measured
+        # from that line rather than from when this loop happened to start. The
+        # runner's clock and the machine's can differ by a few seconds, and the
+        # number is printed with that said out loud.
+        launch = None
+        for line in serial_text().splitlines():
+            if line.startswith("settings-open:"):
+                for field in line.split():
+                    if field.startswith("epoch="):
+                        try:
+                            launch = float(field[len("epoch="):])
+                        except ValueError:
+                            launch = None
         first = None
         maximise_now()
-        direct = settings_shot("01-window")
-        direct_labels = pngcheck.tab_centres(direct)
-        if len(direct_labels) == 7:
-            first = 0.0
-            print("settings: the window the image opened at login is up, and its strip "
-                  "carries the seven tabs")
-        else:
-            print(f"settings: the window at login carries {len(direct_labels)} tabs, "
-                  f"not 7; falling back to opening it from the desktop")
+        started = time.monotonic()
+        deadline = started + 300
+        direct_labels = []
+        while True:
+            frame_to(stage / "01-window.png")
+            direct_labels = pngcheck.tab_centres(stage / "01-window.png")
+            if len(direct_labels) == 7:
+                print("settings: 01-window.png")
+                waited = time.monotonic() - started
+                print(f"settings: the window carries the seven tabs, {waited:.1f}s after "
+                      f"this run started watching")
+                if launch is not None:
+                    print(f"settings: the machine asked for the window "
+                          f"{max(0.0, time.time() - launch):.1f}s before this frame "
+                          f"(the runner's clock and the machine's can differ)")
+                first = 0.0
+                break
+            if time.monotonic() > deadline:
+                print(f"settings: the window at login carries {len(direct_labels)} tabs, "
+                      f"not 7, after 300s; falling back to opening it from the desktop")
+                break
+            time.sleep(2)
         # This session takes its input late. The calendar a click opened was still
         # closed in the frame taken four seconds later and open in the next one, and
         # a click that missed its target landed after the overview had opened and
