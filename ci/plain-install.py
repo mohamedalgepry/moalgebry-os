@@ -346,6 +346,9 @@ try:
         last_announcement = time.monotonic()
         frames = []
         handoffs = 0
+        # Every line arrives on two streams, so the same logout is read twice. It is
+        # answered once: the second read would wait for a stage that never comes.
+        handled_logouts = set()
         failed = []
         finished = False
         fell_behind = []
@@ -396,8 +399,11 @@ try:
                         # Nothing in the guest can type at the greeter: the live account
                         # has no password, so the tile is clicked and Enter is sent, and
                         # the session that comes back says so itself on the console.
-                        handoffs += 1
                         asked = line[len("theme-logout: "):].strip()
+                        if asked in handled_logouts:
+                            continue
+                        handled_logouts.add(asked)
+                        handoffs += 1
                         print(f"theme live: the session asked to log out ({asked})", flush=True)
                         time.sleep(25)
                         frame_to(out_dir / f"handoff-{handoffs}-greeter.png")

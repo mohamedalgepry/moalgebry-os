@@ -297,7 +297,12 @@ handoff_session() {
         say "theme-logout: stage=$((stage + 1)) look=$next"
         as_live gnome-session-quit --logout --no-prompt >/dev/null 2>&1 \
             || as_live loginctl terminate-session "$session_id" >/dev/null 2>&1 || true
-        say "theme-fail: the logout did not end the session, so the next stage was never reached"
+        # A logout is a request: the command returns before the session is gone, so the
+        # only way to see a failure is to still be here after it had time to go. Run
+        # 52639961564 printed a failure it had not waited for, while the session behind
+        # it had already handed over to the next one.
+        sleep 45
+        say "theme-fail: still in this session 45s after asking it to log out, so the next stage was never reached"
         say "handoff: the logout did not end this script"
     fi
 }
@@ -529,7 +534,9 @@ echo 1 >"$stage_file"
 say "theme-logout: stage=1 look=win11"
 as_live gnome-session-quit --logout --no-prompt >/dev/null 2>&1 \
     || as_live loginctl terminate-session "$session_id" >/dev/null 2>&1 || true
-say "theme-fail: the logout did not end the session, so no login was tested"
+# As above: the request returns first, and only still being here after 45s is a failure.
+sleep 45
+say "theme-fail: still in this session 45s after asking it to log out, so no login was tested"
 say "handoff: the logout did not end this script"
 
 say "theme-done: $((number - 1)) frames"
