@@ -742,7 +742,32 @@ try:
         # output is visible if it fails. The menu's terminal entry sits at 0.590 of
         # the width and 0.699 of the height in this image's menu; the frame after the
         # click says whether that is still true.
+        # The image opens this window at login for a CI run
+        # (moalgebry-ci-settings.desktop, Exec=moalgebry-settings), so the run does
+        # not start it through the desktop. What it does instead is ask the window on
+        # screen whether it is this program, by counting the seven tabs in its strip,
+        # and only a window that answers yes is photographed as one.
+        #
+        # Run 52774692066 pressed Super, GNOME's overview came up, the harness read
+        # the changed picture as "the launcher is up", and the click that followed
+        # opened GNOME Disks. Its frames show Disks, with no tab strip at all, filed
+        # as settings pages until the label count stopped the run.
+        def maximise_now():
+            click_at(sender, "0.5000,0.4500")
+            time.sleep(2)
+            press(sender, ["meta_l", "up"], 3)
+
         first = None
+        maximise_now()
+        direct = settings_shot("01-window")
+        direct_labels = pngcheck.tab_centres(direct)
+        if len(direct_labels) == 7:
+            first = 0.0
+            print("settings: the window the image opened at login is up, and its strip "
+                  "carries the seven tabs")
+        else:
+            print(f"settings: the window at login carries {len(direct_labels)} tabs, "
+                  f"not 7; falling back to opening it from the desktop")
         # This session takes its input late. The calendar a click opened was still
         # closed in the frame taken four seconds later and open in the next one, and
         # a click that missed its target landed after the overview had opened and
@@ -939,10 +964,14 @@ try:
                     settings_shot("06-terminal-output")
         if first is None:
             raise SystemExit(
-                "the settings window never appeared from the app grid, the run dialog "
-                "or the panel menu; the frames after each attempt are in settings/")
-        timings["window from the desktop"] = first
-        print(f"settings: the window appeared after {first:.1f}s")
+                "no window carrying the seven tabs was found: not the one the image "
+                "opens at login, and not one opened from the desktop either; the frames "
+                "after each attempt are in settings/")
+        if first:
+            timings["window from the desktop"] = first
+            print(f"settings: the window appeared after {first:.1f}s")
+        else:
+            print("settings: the window was already open at login")
         settings_shot("01-window")
 
         # 2. Maximised, so every page's tab is in the header at once instead of
