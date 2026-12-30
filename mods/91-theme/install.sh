@@ -793,11 +793,6 @@ while [ "$tries" -lt 180 ]; do
                 echo "--- end common-auth ---"
             fi
             if [ -r /etc/pam.d/gdm-password ]; then
-                echo "file: /etc/pam.d/gdm-password present"
-                echo "marked-block-lines: $(grep -c 'moalgebry-biometric' /etc/pam.d/gdm-password 2>/dev/null || echo 0)"
-                echo "fingerprint-lines: $(grep -c 'pam_fprintd' /etc/pam.d/gdm-password 2>/dev/null || echo 0)"
-                echo "pam_unix-line: $(grep -n 'pam_unix' /etc/pam.d/gdm-password 2>/dev/null | head -1)"
-                echo "first-fprintd-line: $(grep -n 'pam_fprintd' /etc/pam.d/gdm-password 2>/dev/null | head -1)"
                 echo "--- gdm-password ---"
                 cat /etc/pam.d/gdm-password
                 echo "--- end gdm-password ---"
