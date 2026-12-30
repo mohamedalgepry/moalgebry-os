@@ -766,6 +766,25 @@ while [ "$tries" -lt 180 ]; do
             fi
             echo "desktop: yes"
             echo "=== end ci-session ==="
+            # The fingerprint line in PAM, read off the installed machine itself. The
+            # image writes it in one place and the autoconfig owns the same marked block
+            # (commit 212f9b8); what this proves is what actually landed in the file a
+            # login reads, and that the password line is still ahead of it. It is not a
+            # fingerprint test: the machine has no reader.
+            echo "=== ci-pam ==="
+            if [ -r /etc/pam.d/gdm-password ]; then
+                echo "file: /etc/pam.d/gdm-password present"
+                echo "marked-block-lines: $(grep -c 'moalgebry-biometric' /etc/pam.d/gdm-password 2>/dev/null || echo 0)"
+                echo "fingerprint-lines: $(grep -c 'pam_fprintd' /etc/pam.d/gdm-password 2>/dev/null || echo 0)"
+                echo "pam_unix-line: $(grep -n 'pam_unix' /etc/pam.d/gdm-password 2>/dev/null | head -1)"
+                echo "first-fprintd-line: $(grep -n 'pam_fprintd' /etc/pam.d/gdm-password 2>/dev/null | head -1)"
+                echo "--- file ---"
+                cat /etc/pam.d/gdm-password
+                echo "--- end file ---"
+            else
+                echo "file: /etc/pam.d/gdm-password MISSING"
+            fi
+            echo "=== end ci-pam ==="
             # Which language the installed machine actually runs in, from every place
             # that decides it. The frame of 26 December showed an Arabic window over a
             # panel whose clock read "Sat Dec 26", so the session and the program
