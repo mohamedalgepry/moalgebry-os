@@ -5,10 +5,10 @@ Codename: stable
 Architectures: amd64
 Components: main
 Description: Moalgebry packages
-Date: Mon, 28 Dec 2026 20:50:12 +0000
+Date: Wed, 30 Dec 2026 09:21:51 +0000
 MD5Sum:
- 8481327ca857c85b52b2cfed2d1e3d90 30475 main/binary-amd64/Packages
- 3754890afb8cdf1c8864a5662eec2f6b 6758 main/binary-amd64/Packages.gz
+ b6678941122ea7caf8aa09be7ad1dc90 31947 main/binary-amd64/Packages
+ 67d8257967a24ccfa5def08cd3257d37 6915 main/binary-amd64/Packages.gz
 SHA256:
- 9e0285a1d0cc4096e0475ce855a098b763575bb4a8fd5b68c0f7cba7b70a3eaa 30475 main/binary-amd64/Packages
- 5c0802db4ffa0432d9d26e878ba2610d6b96c6989650f0b8fe2a6c297857dd94 6758 main/binary-amd64/Packages.gz
+ 4e4f8ce42ecd82c0efa069f2f33f82e2616c9629061e344213ba098bd0a10182 31947 main/binary-amd64/Packages
+ 548d81360b349f811e4a836b4c74bbe73f62e1d8d72ca77660534afe0043d8cb 6915 main/binary-amd64/Packages.gz
