@@ -335,7 +335,7 @@ pending_probe() {
     # empty bar was never a race: it was the wrong value, and a look can be changed
     # without a logout.
     say "pending-check: applying ours live, in this session"
-    say "pending-check: live apply said [$(as_live moalgebry-settings --look-now ours 2>&1 | tr '\n' ' ' | cut -c1-400)]"
+    say "pending-check: live apply said [$(as_live moalgebry-settings --look ours 2>&1 | tr '\n' ' ' | cut -c1-400)]"
     waited=0
     while [ "$waited" -lt 120 ]; do
         say "pending-check: after the live apply ${waited}s icons=[$(read_back org.gnome.desktop.interface icon-theme)] gtk=[$(read_back org.gnome.desktop.interface gtk-theme)] uptime=[$(cut -d' ' -f1 /proc/uptime)]s"
@@ -444,9 +444,8 @@ frame_look() {
     if [ "$panel" = dock ]; then
         # The dock looks are applied the whole way: switching the desktop's shape is what
         # the look is, and their dock draws (frames 19 and 22 of run 52486170460).
-        # --look-now is the live path, the only caller of it left; a person choosing a look
-        # writes it for the next login instead.
-        if ! applied_look=$(as_live moalgebry-settings --look-now "$look" 2>&1); then
+        # --look applies the look to this session now, which is what the window does too.
+        if ! applied_look=$(as_live moalgebry-settings --look "$look" 2>&1); then
             say "theme-fail: look $look [$applied_look]"
         fi
         say "look steps: $look whole [$applied_look]"
