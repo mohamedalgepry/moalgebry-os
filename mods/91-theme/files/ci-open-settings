@@ -31,6 +31,7 @@ open_as_session() {
         XDG_SESSION_TYPE=wayland \
         XDG_CURRENT_DESKTOP=ubuntu:GNOME \
         DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+        MOALGEBRY_DEBUG_TIMING=1 \
         "$@"
 }
 
