@@ -1116,6 +1116,15 @@ try:
         # click lands in the page body, not on a tab, so it focuses the window without
         # changing which page is showing.
         def maximise(sender):
+            # Only when it is not already maximised. meta+up on a maximised window
+            # restores it, and this used to press it unconditionally: the window that
+            # was already maximised came back small, the header test said "not
+            # maximised", and the strip was then read off a window whose switcher had
+            # collapsed to one label (run 52975466841, uefi).
+            probe = stage / "02-maximise-probe.png"
+            frame_to(probe)
+            if maximised(probe):
+                return
             click_at(sender, "0.5000,0.4500")
             time.sleep(2)
             press(sender, ["meta_l", "up"], 3)

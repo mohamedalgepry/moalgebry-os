@@ -85,15 +85,6 @@ open_as_session gsettings set org.gnome.desktop.screensaver idle-activation-enab
 # and named "stay", which is the window whose tabs are counted and whose pages are
 # photographed.
 sleep 60
-# The installer's own window is up on this desktop in the live session, and it is the
-# window that ends up in front: run 52969054207 counted the seven tabs, clicked once,
-# and then framed the installer and called it a window with one tab. A run that only
-# photographs pages installs nothing, so the installer is closed first. CI only, and
-# only on that path.
-if [ "${MOALGEBRY_CI_SETTINGS_ONLY:-0}" = "1" ]; then
-    pkill -f calamares >/dev/null 2>&1 || true
-    sleep 5
-fi
 run_once with-fix kill moalgebry-settings
 run_once portal kill MOALGEBRY_CI_PORTAL=1 moalgebry-settings
 if [ "${MOALGEBRY_CI_SETTINGS_TIMING:-0}" = "1" ]; then
