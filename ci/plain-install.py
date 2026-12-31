@@ -757,43 +757,93 @@ try:
             time.sleep(2)
             press(sender, ["meta_l", "up"], 3)
 
-        # The machine prints when it asked for the window, so the wait is measured
-        # from that line rather than from when this loop happened to start. The
-        # runner's clock and the machine's can differ by a few seconds, and the
-        # number is printed with that said out loud.
-        launch = None
-        for line in serial_text().splitlines():
-            if line.startswith("settings-open:"):
-                for field in line.split():
-                    if field.startswith("epoch="):
-                        try:
-                            launch = float(field[len("epoch="):])
-                        except ValueError:
-                            launch = None
+        # Two windows are opened on this machine, back to back, and the run times
+        # each from the line the machine prints when it asks for it: the program as
+        # it ships, then the same program with MOALGEBRY_CI_PORTAL=1, which leaves
+        # the desktop portal alone as it did before the change. The first launch
+        # waits a minute so what is measured is a window appearing on a bare
+        # desktop, not one that was already there. A third window stays open, and
+        # that is the one whose seven tabs are counted before any page is
+        # photographed.
+        def serial_lines():
+            try:
+                return serial_text().splitlines()
+            except OSError:
+                return []
+
+        def wait_for_line(marker, seconds):
+            deadline = time.monotonic() + seconds
+            while time.monotonic() < deadline:
+                for line in serial_lines():
+                    if line.startswith(marker):
+                        return line
+                time.sleep(2)
+            return None
+
+        def wait_for_window(baseline_frame, seconds, name):
+            """Seconds until the desktop is no longer the bare one, or None."""
+            started = time.monotonic()
+            deadline = started + seconds
+            probe = stage / f"00-probe-{name}.png"
+            while time.monotonic() < deadline:
+                frame_to(probe)
+                if pngcheck.changed_fraction(str(baseline_frame), str(probe)) > 0.08:
+                    return time.monotonic() - started
+                time.sleep(2)
+            return None
+
+        bare = settings_shot("00-desktop")
         first = None
-        maximise_now()
+        timings["window with the fix"] = None
+        for label in ("with-fix", "portal"):
+            line = wait_for_line(f"settings-open: run={label}", 420)
+            if line is None:
+                print(f"settings: the machine never asked for the {label} window")
+                continue
+            took = wait_for_window(bare, 260, label)
+            if took is None:
+                print(f"settings: the {label} window did not appear within 260s")
+            else:
+                print(f"settings: {label}: the window appeared {took:.1f}s after the "
+                      f"machine asked for it")
+                timings[f"window {label}"] = took
+            wait_for_line(f"settings-close: run={label}", 300)
+
+        # The window that stays open, and the identity check: seven tabs, counted on
+        # the maximised strip. Nothing is photographed as a page before this.
+        def maximise_now():
+            click_at(sender, "0.5000,0.4500")
+            time.sleep(2)
+            press(sender, ["meta_l", "up"], 3)
+
+        if wait_for_line("settings-open: run=stay", 300) is None:
+            print("settings: the machine never asked for the window that stays open")
+        else:
+            took = wait_for_window(bare, 260, "stay")
+            if took is not None:
+                print(f"settings: stay: the window appeared {took:.1f}s after the "
+                      f"machine asked for it")
+                timings["window stay"] = took
+        first = None
         started = time.monotonic()
         deadline = started + 300
         direct_labels = []
         while True:
+            maximise_now()
             frame_to(stage / "01-window.png")
             direct_labels = pngcheck.tab_centres(stage / "01-window.png")
             if len(direct_labels) == 7:
                 print("settings: 01-window.png")
-                waited = time.monotonic() - started
-                print(f"settings: the window carries the seven tabs, {waited:.1f}s after "
-                      f"this run started watching")
-                if launch is not None:
-                    print(f"settings: the machine asked for the window "
-                          f"{max(0.0, time.time() - launch):.1f}s before this frame "
-                          f"(the runner's clock and the machine's can differ)")
+                print("settings: the window carries the seven tabs, "
+                      f"{time.monotonic() - started:.1f}s after this run started "
+                      "watching, and it is this program")
                 first = 0.0
                 break
             if time.monotonic() > deadline:
-                print(f"settings: the window at login carries {len(direct_labels)} tabs, "
-                      f"not 7, after 300s; falling back to opening it from the desktop")
+                print(f"settings: the window carries {len(direct_labels)} tabs, not 7, "
+                      f"after 300s; falling back to opening it from the desktop")
                 break
-            time.sleep(2)
+            time.sleep(4)
         # This session takes its input late. The calendar a click opened was still
         # closed in the frame taken four seconds later and open in the next one, and
         # a click that missed its target landed after the overview had opened and
@@ -1127,11 +1177,32 @@ try:
                 frame_to(probe)
             shown = None if lit is None else min(
                 range(len(centres)), key=lambda i: abs(centres[i] - lit))
-            if shown is None:
-                print(f"settings: the tab that is lit at {position + 1} could not be read")
-            elif shown != position:
-                print(f"settings: the click at {position + 1} lit tab {shown + 1} instead")
-            name = name_for(position if shown is None else shown)
+            # The lit tab is one opinion and the eye is another, and in run
+            # 52918723602 they disagreed on the same frame: the file called "space"
+            # showed the appearance page while the lit-tab reading said otherwise.
+            # What decides the name here is that the page actually changed and that
+            # it is not a page already filed under another name. A frame that cannot
+            # pass both tests is filed as "unsure", never under a guess.
+            body = (0.30, 0.075, 0.72, 0.55)
+            moved = pngcheck.changed_fraction_in(str(before), str(probe), body)
+            twin = None
+            for earlier_name, earlier_frame in filed:
+                if pngcheck.changed_fraction_in(str(earlier_frame), str(probe), body) < 0.004:
+                    twin = earlier_name
+                    break
+            if moved < 0.004:
+                name = f"unsure-{position + 1}"
+                print(f"settings: the click at {position + 1} did not change the page "
+                      f"({moved:.4f} of the body moved), so the frame is not named")
+            elif twin is not None:
+                name = f"unsure-{position + 1}"
+                print(f"settings: the click at {position + 1} showed the {twin} page "
+                      f"again, so the frame is not named")
+            else:
+                name = name_for(position)
+                if shown is not None and shown != position:
+                    print(f"settings: the click at {position + 1} lit tab {shown + 1}; "
+                          f"the page changed, and it is filed by the tab that was clicked")
             if took is None:
                 print(f"settings: the {name} page did not change from the one before it")
             else:
@@ -1139,12 +1210,18 @@ try:
                 print(f"settings: the {name} page drew in {took:.1f}s")
             final = stage / f"03-page-{position + 1}-{name}.png"
             probe.rename(final)
+            filed.append((name, final))
             print(f"settings: {final.name}")
             return shown
 
+        filed = []
         shown_before = None
         for position in range(len(centres)):
             shown_before = show_tab(position, shown_before)
+        unsure = [name for name, _ in filed if name.startswith("unsure")]
+        if unsure:
+            print("settings: these pages could not be named from the frame: "
+                  + ", ".join(unsure))
 
         # 4. The AppImages page, through the window's own search: the page carries
         #    the word "AppImage" in both languages, so this needs no measured tab

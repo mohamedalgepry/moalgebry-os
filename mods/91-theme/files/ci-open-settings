@@ -1,22 +1,26 @@
 #!/bin/sh
-# CI only: open the settings window at login, and say when it was asked for.
+# CI only: open the settings window twice on one machine and say when each was
+# asked for.
 #
-# Runs as root (the autostart calls it with sudo -n) so the line reaches the serial
-# console a run reads: /dev/ttyS0 belongs to root, and the first version of this
-# script wrote nothing because the session's user cannot open it. The window itself
-# is opened as the session's own user, with the session's display and bus, through
-# the desktop entry - the call a person's click makes - so what is measured is the
-# path they take.
+# Runs as root (the autostart calls it with sudo -n) so its lines reach the serial
+# console a run reads. Each window is opened as the session's own user, with the
+# session's display and bus, so what is measured is the path a person takes.
 #
-# Nothing here reaches a shipped image: the autostart that runs it is staged only for
-# a run that photographs the settings window.
+# The first window is the program as it ships. The second is the same program with
+# MOALGEBRY_CI_PORTAL=1, which leaves the desktop portal alone exactly as it was
+# before the change. Same machine, same session, back to back: the difference
+# between the two numbers is the fix, and nothing else about the machine differs.
+#
+# The first launch waits a minute so the run has a bare desktop to measure from:
+# a window that was already open answers "it appeared" without having appeared.
+# Nothing here reaches a shipped image.
 account=${MOALGEBRY_ACCOUNT:-}
 if [ -z "$account" ]; then
     account=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 65534 {print $1; exit}')
 fi
 uid=$(id -u "$account" 2>/dev/null || echo 1000)
-printf 'settings-open: uptime=%s epoch=%s\n' \
-    "$(cut -d' ' -f1 /proc/uptime)" "$(date +%s.%N)" >>/dev/ttyS0 2>/dev/null || true
+
+say() { printf '%s\n' "$*" >>/dev/ttyS0 2>/dev/null || true; }
 
 open_as_session() {
     sudo -H -u "$account" env \
@@ -30,14 +34,35 @@ open_as_session() {
         "$@"
 }
 
-# Started directly, in the background, with its output kept: a launcher that
-# returns immediately cannot say whether the program behind it drew anything, and
-# the first two versions of this script left a run with no window and no reason.
-# Thirty seconds later the line carries what the program printed and whether it is
-# still running, which is what says "it is slow" apart from "it did not start".
+measure() {
+    label=$1
+    shift
+    : >/tmp/moalgebry-ci-open.log
+    say "settings-open: run=$label uptime=$(cut -d' ' -f1 /proc/uptime) epoch=$(date +%s.%N)"
+    open_as_session "$@" >/tmp/moalgebry-ci-open.log 2>&1 &
+    # Long enough for the slowest case measured so far (two minutes and more when
+    # the portal is stuck) and then closed, so the second measurement starts from a
+    # bare desktop again.
+    waited=0
+    while [ "$waited" -lt 240 ]; do
+        sleep 5
+        waited=$((waited + 5))
+        alive=$(pgrep -u "$account" -f moalgebry-settings 2>/dev/null | wc -l)
+        if [ "$alive" -eq 0 ]; then
+            break
+        fi
+    done
+    say "settings-close: run=$label alive=$(pgrep -u "$account" -f moalgebry-settings 2>/dev/null | wc -l) waited=${waited}s log=[$(tr '\n' ' ' </tmp/moalgebry-ci-open.log 2>/dev/null)]"
+    pkill -u "$account" -f moalgebry-settings >/dev/null 2>&1 || true
+    sleep 8
+}
+
+sleep 60
+measure with-fix moalgebry-settings
+measure portal MOALGEBRY_CI_PORTAL=1 moalgebry-settings
+# The window the run photographs stays open: the two above were closed so the
+# second could start from a bare desktop, and a run with no window on screen has
+# nothing to prove is this program.
 : >/tmp/moalgebry-ci-open.log
+say "settings-open: run=stay uptime=$(cut -d' ' -f1 /proc/uptime) epoch=$(date +%s.%N)"
 open_as_session moalgebry-settings >/tmp/moalgebry-ci-open.log 2>&1 &
-sleep 30
-printf 'settings-open: alive=%s log=[%s]\n' \
-    "$(pgrep -u "$account" -f moalgebry-settings 2>/dev/null | wc -l)" \
-    "$(tr '\n' ' ' </tmp/moalgebry-ci-open.log 2>/dev/null)" >>/dev/ttyS0 2>/dev/null || true
