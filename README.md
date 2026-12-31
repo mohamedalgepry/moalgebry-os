@@ -45,6 +45,23 @@ picture that merely changed says nothing on its own, and both mistakes cost a ru
 December a window was reported missing while it was on screen, and on 31 December a window
 that was already open was timed as if it had just appeared.
 
+## Rust changes are built before they are pushed
+
+The sandbox this repository is worked in cannot compile the settings app: it has no GTK
+4.16 development files and no root to install them, so `cargo check` stops at
+`No package 'glib-2.0' found`. Two things are done instead, and both are cheap:
+
+- the exact construct is compiled on its own with `rustc` (a `static OnceLock`, an
+  `env::var` check, a formatted `eprintln!`), which is what catches a name or a type that
+  does not exist;
+- `rustfmt --check` parses the whole file, which is what catches a syntax error.
+
+Neither replaces a real build, so **no Rust change is pushed before the `Settings shot`
+workflow has built it**: it runs `cargo build --release` and photographs the window in
+about ten minutes, and it publishes nothing. A change that reaches `ubuntu-base` without
+that gate has already cost a run: on 31 December a missing `started` in scope failed the
+build twenty minutes into an install run.
+
 ## Building
 
 The build runs on a disposable Ubuntu 26.04 machine or runner and needs root for `debootstrap`,
