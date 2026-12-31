@@ -861,6 +861,14 @@ try:
                 timings[f"page {name}"] = took
                 print(f"settings: {shot.name} drawn in {took:.1f}s")
                 wait_for_line(f"settings-close: run={label}", 180)
+                # What the program itself said, in the launcher's own words: the line
+                # carries the program's output, and "settings-window: shown after Xs"
+                # is the program saying it put a window on screen. Without it a frame
+                # of the installer and a frame of a window that never opened look the
+                # same in this log (run 53035094277).
+                for line in serial_lines():
+                    if line.startswith(f"settings-log: run={label}"):
+                        print(f"settings: {line}")
             for name, value in timings.items():
                 print(f"settings: {name}: {value:.1f}s")
             if missing:
