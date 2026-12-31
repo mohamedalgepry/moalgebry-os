@@ -37,7 +37,8 @@ open_as_session() {
 
 run_once() {
     label=$1
-    shift
+    keep=$2
+    shift 2
     : >/tmp/moalgebry-ci-open.log
     say "settings-open: run=$label uptime=$(cut -d' ' -f1 /proc/uptime)"
     open_as_session "$@" >/tmp/moalgebry-ci-open.log 2>&1 &
@@ -53,17 +54,42 @@ run_once() {
     # The program prints the number itself; this hands it to the console the run
     # reads, along with anything else it said.
     say "settings-log: run=$label [$(tr '\n' ' ' </tmp/moalgebry-ci-open.log 2>/dev/null)]"
-    pkill -u "$account" -f moalgebry-settings >/dev/null 2>&1 || true
-    sleep 8
+    # The window that stays open is the one a run photographs: killing it and then
+    # asking the machine where the window is left the run looking at a blank screen
+    # for five minutes (run 52959881419, uefi), and a blank screen is not a window
+    # with seven tabs in it.
+    if [ "$keep" != "keep" ]; then
+        pkill -u "$account" -f moalgebry-settings >/dev/null 2>&1 || true
+        sleep 8
+        # The run waits for this line before it launches the next window, so the
+        # number it prints next is a window appearing on a desktop that is bare
+        # again. Without it the run waited out its own seven-minute timeout each time.
+        say "settings-close: run=$label"
+    fi
 }
+
+# The screen has to stay awake for the whole visit. The session blanks after five
+# minutes of no input, which is exactly how long the three launches and their waits
+# take: the run then photographed "Display output is not active." instead of the
+# window, and read it as a window with one tab (run 52959881419). CI only.
+open_as_session gsettings set org.gnome.desktop.session idle-delay 0 >/dev/null 2>&1 || true
+open_as_session gsettings set org.gnome.desktop.screensaver lock-enabled false >/dev/null 2>&1 || true
+open_as_session gsettings set org.gnome.desktop.screensaver idle-activation-enabled false >/dev/null 2>&1 || true
 
 # Three launches, not two: the first one after login pays the cold start, so a
 # comparison of "as it ships" against "with the portal" is really a comparison of
 # cold against warm (run 52935872184 read 63.86 s then 9.86 s, which is not the
 # portal). The third launch is the same program as the first, so a number that
-# matches the first is cold, and a number that matches the second is warm.
+# matches the first is cold, and a number that matches the second is warm. When the
+# run photographs pages instead of only reading numbers, the third one is left open
+# and named "stay", which is the window whose tabs are counted and whose pages are
+# photographed.
 sleep 60
-run_once with-fix moalgebry-settings
-run_once portal MOALGEBRY_CI_PORTAL=1 moalgebry-settings
-run_once with-fix-again moalgebry-settings
+run_once with-fix kill moalgebry-settings
+run_once portal kill MOALGEBRY_CI_PORTAL=1 moalgebry-settings
+if [ "${MOALGEBRY_CI_SETTINGS_TIMING:-0}" = "1" ]; then
+    run_once with-fix-again kill moalgebry-settings
+else
+    run_once stay keep moalgebry-settings
+fi
 say "settings-open: done"
