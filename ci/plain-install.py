@@ -697,6 +697,28 @@ try:
         # polkit prompt the install needs cannot be answered there; the install is
         # proven on the installed system instead.
         pages_only = os.environ.get("MOALGEBRY_CI_SETTINGS_PAGES_ONLY", "0") == "1"
+        # Timing only: no frames, no baseline, no page names. The program prints how
+        # long it took to put its window on screen, and the machine hands that line to
+        # the console; this reads the two of them. A run that measured this from
+        # outside needed a frame before each launch, and produced three numbers that
+        # disagreed (run 52926012715).
+        if os.environ.get("MOALGEBRY_CI_SETTINGS_TIMING") == "1":
+            timings = {}
+            lines = []
+            deadline = time.monotonic() + 900
+            while time.monotonic() < deadline:
+                try:
+                    lines = serial_text().splitlines()
+                except OSError:
+                    lines = []
+                if any(line.startswith("settings-open: done") for line in lines):
+                    break
+                time.sleep(5)
+            for line in lines:
+                if line.startswith("settings-log: run=") or line.startswith("settings-open: run="):
+                    print(f"settings: {line}")
+            return {"phase": "timing"}
+
         staged_name = os.environ.get("MOALGEBRY_CI_APPIMAGE_NAME", "qView-7.1-x86_64.AppImage")
         staged = f"/usr/share/moalgebry/ci/{staged_name}"
         stage = out / "settings"

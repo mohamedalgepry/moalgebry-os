@@ -34,37 +34,29 @@ open_as_session() {
         "$@"
 }
 
-measure() {
+run_once() {
     label=$1
     shift
     : >/tmp/moalgebry-ci-open.log
-    say "settings-open: run=$label uptime=$(cut -d' ' -f1 /proc/uptime) epoch=$(date +%s.%N)"
+    say "settings-open: run=$label uptime=$(cut -d' ' -f1 /proc/uptime)"
     open_as_session "$@" >/tmp/moalgebry-ci-open.log 2>&1 &
-    # Long enough for the slowest case measured so far (two minutes and more when
-    # the portal is stuck), and longer than the run waits for the window: a window
-    # closed at 240 s would be recorded as "did not appear" instead of as the number
-    # it took, which is the mistake that cost run 52789381552. Then it is closed, so
-    # the second measurement starts from a bare desktop again.
+    # Longer than the slowest case seen so far (a window that took two minutes and
+    # more with the portal stuck), so a slow start is printed as the number it took
+    # instead of as nothing at all.
     waited=0
-    while [ "$waited" -lt 320 ]; do
+    while [ "$waited" -lt 240 ]; do
         sleep 5
         waited=$((waited + 5))
-        alive=$(pgrep -u "$account" -f moalgebry-settings 2>/dev/null | wc -l)
-        if [ "$alive" -eq 0 ]; then
-            break
-        fi
+        pgrep -u "$account" -f moalgebry-settings >/dev/null 2>&1 || break
     done
-    say "settings-close: run=$label alive=$(pgrep -u "$account" -f moalgebry-settings 2>/dev/null | wc -l) waited=${waited}s log=[$(tr '\n' ' ' </tmp/moalgebry-ci-open.log 2>/dev/null)]"
+    # The program prints the number itself; this hands it to the console the run
+    # reads, along with anything else it said.
+    say "settings-log: run=$label [$(tr '\n' ' ' </tmp/moalgebry-ci-open.log 2>/dev/null)]"
     pkill -u "$account" -f moalgebry-settings >/dev/null 2>&1 || true
     sleep 8
 }
 
 sleep 60
-measure with-fix moalgebry-settings
-measure portal MOALGEBRY_CI_PORTAL=1 moalgebry-settings
-# The window the run photographs stays open: the two above were closed so the
-# second could start from a bare desktop, and a run with no window on screen has
-# nothing to prove is this program.
-: >/tmp/moalgebry-ci-open.log
-say "settings-open: run=stay uptime=$(cut -d' ' -f1 /proc/uptime) epoch=$(date +%s.%N)"
-open_as_session moalgebry-settings >/tmp/moalgebry-ci-open.log 2>&1 &
+run_once with-fix moalgebry-settings
+run_once portal MOALGEBRY_CI_PORTAL=1 moalgebry-settings
+say "settings-open: done"
