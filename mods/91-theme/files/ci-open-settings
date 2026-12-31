@@ -30,6 +30,18 @@ if [ -f /root/moalgebry-ci.env ]; then
     . /root/moalgebry-ci.env
 fi
 
+# This script runs at login on both the live session and the installed system. On the
+# live session it is in the way of the run that installs: the installer is on that
+# desktop, the run clicks through it, and a settings window opening and closing over it
+# turned a 40-minute install into two hours without a result (run 53010679727). A run
+# that photographs pages drives the live session and needs it; every other run is here
+# for the installed system, so the live session is left alone.
+if [ "$(cat /etc/hostname 2>/dev/null)" = "moalgebry-live" ] \
+    && [ "${MOALGEBRY_CI_SETTINGS_ONLY:-0}" != "1" ]; then
+    say "settings-open: skipped on the live session, this run photographs the installed system"
+    exit 0
+fi
+
 say() { printf '%s\n' "$*" >>/dev/ttyS0 2>/dev/null || true; }
 
 open_as_session() {
