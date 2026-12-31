@@ -4,6 +4,14 @@ name: Settings shot
 # window, not a drawing of one.
 on:
   workflow_dispatch:
+    inputs:
+      # Which commit to build. The gate is used before a Rust change is pushed to
+      # ubuntu-base: the branch is pushed to a scratch ref, this builds that ref, and
+      # only a green build goes on to ubuntu-base. Empty means ubuntu-base.
+      ref:
+        description: Commit or branch to build
+        type: string
+        default: ""
 
 jobs:
   shot:
@@ -12,6 +20,8 @@ jobs:
       image: ubuntu:resolute
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || 'ubuntu-base' }}
       - name: Install the toolchain, the toolkit and a way to photograph it
         shell: bash
         run: |
