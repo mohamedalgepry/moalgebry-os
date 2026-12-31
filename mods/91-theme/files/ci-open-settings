@@ -57,7 +57,13 @@ run_once() {
     sleep 8
 }
 
+# Three launches, not two: the first one after login pays the cold start, so a
+# comparison of "as it ships" against "with the portal" is really a comparison of
+# cold against warm (run 52935872184 read 63.86 s then 9.86 s, which is not the
+# portal). The third launch is the same program as the first, so a number that
+# matches the first is cold, and a number that matches the second is warm.
 sleep 60
 run_once with-fix moalgebry-settings
 run_once portal MOALGEBRY_CI_PORTAL=1 moalgebry-settings
+run_once with-fix-again moalgebry-settings
 say "settings-open: done"
