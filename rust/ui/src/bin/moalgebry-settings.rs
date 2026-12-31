@@ -492,7 +492,6 @@ fn fill_memory(page: &adw::PreferencesPage) {
     group.add(&size_row);
 
     page.add(&group);
-    page
 }
 
 /// What the battery says about itself, read from the kernel's own files.
@@ -713,7 +712,6 @@ fn fill_services(page: &adw::PreferencesPage) {
     }
 
     page.add(&group);
-    page
 }
 
 /// How much is on the disk, and how much of it is something we can hand back.
@@ -881,7 +879,6 @@ fn fill_space(page: &adw::PreferencesPage) {
     }
 
     page.add(&group);
-    page
 }
 
 /// Ask the settings daemon something, and give back what it answered.
@@ -1103,7 +1100,6 @@ fn fill_updates(page: &adw::PreferencesPage) {
         });
     }
 
-    page
 }
 
 /// What the AppImage page shows, read from the daemon.
@@ -1548,7 +1544,6 @@ fn fill_disks(page: &adw::PreferencesPage) {
         .build();
     page.add(&spare);
     fill_disks_group(&group, &spare, &page);
-    page
 }
 
 fn build_window(app: &adw::Application) {
