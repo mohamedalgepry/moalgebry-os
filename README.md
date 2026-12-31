@@ -36,6 +36,15 @@ build system, which is credited in [OSS.md](./OSS.md) along with every other pro
 | `tests/` | Unit tests for the harness and the build's own contracts. |
 | `unshipped/` | Packages we keep but do not ship. |
 
+## A frame is the only evidence
+
+Every check in the harnesses that decides "it appeared" or "it is not there" reads that from
+the screen: a window is this program when its strip carries the seven tabs, a page is named
+after what it draws, the panel is measured in pixels. A process count, a counter, or a
+picture that merely changed says nothing on its own, and both mistakes cost a run: on 30
+December a window was reported missing while it was on screen, and on 31 December a window
+that was already open was timed as if it had just appeared.
+
 ## Building
 
 The build runs on a disposable Ubuntu 26.04 machine or runner and needs root for `debootstrap`,

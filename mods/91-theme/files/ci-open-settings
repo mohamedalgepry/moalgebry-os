@@ -41,10 +41,12 @@ measure() {
     say "settings-open: run=$label uptime=$(cut -d' ' -f1 /proc/uptime) epoch=$(date +%s.%N)"
     open_as_session "$@" >/tmp/moalgebry-ci-open.log 2>&1 &
     # Long enough for the slowest case measured so far (two minutes and more when
-    # the portal is stuck) and then closed, so the second measurement starts from a
-    # bare desktop again.
+    # the portal is stuck), and longer than the run waits for the window: a window
+    # closed at 240 s would be recorded as "did not appear" instead of as the number
+    # it took, which is the mistake that cost run 52789381552. Then it is closed, so
+    # the second measurement starts from a bare desktop again.
     waited=0
-    while [ "$waited" -lt 240 ]; do
+    while [ "$waited" -lt 320 ]; do
         sleep 5
         waited=$((waited + 5))
         alive=$(pgrep -u "$account" -f moalgebry-settings 2>/dev/null | wc -l)

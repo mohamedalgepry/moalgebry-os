@@ -800,14 +800,14 @@ try:
             if line is None:
                 print(f"settings: the machine never asked for the {label} window")
                 continue
-            took = wait_for_window(bare, 260, label)
+            took = wait_for_window(bare, 300, label)
             if took is None:
-                print(f"settings: the {label} window did not appear within 260s")
+                print(f"settings: the {label} window did not appear within 300s")
             else:
                 print(f"settings: {label}: the window appeared {took:.1f}s after the "
                       f"machine asked for it")
                 timings[f"window {label}"] = took
-            wait_for_line(f"settings-close: run={label}", 300)
+            wait_for_line(f"settings-close: run={label}", 420)
 
         # The window that stays open, and the identity check: seven tabs, counted on
         # the maximised strip. Nothing is photographed as a page before this.
@@ -819,7 +819,7 @@ try:
         if wait_for_line("settings-open: run=stay", 300) is None:
             print("settings: the machine never asked for the window that stays open")
         else:
-            took = wait_for_window(bare, 260, "stay")
+            took = wait_for_window(bare, 300, "stay")
             if took is not None:
                 print(f"settings: stay: the window appeared {took:.1f}s after the "
                       f"machine asked for it")
