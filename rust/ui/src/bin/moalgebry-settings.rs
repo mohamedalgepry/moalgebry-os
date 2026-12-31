@@ -12,6 +12,10 @@ use adw::prelude::*;
 use moalgebry_settings::look;
 
 const APP_ID: &str = "org.moalgebry.Settings";
+/// When this process started. Set once at the top of main and read where the
+/// window is presented, which is a different function: a run times the window from
+/// this, so the number covers the import, the pages and the drawing.
+static STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
 /// The privileged half, run through pkexec. Named here so a failure says which
 /// program did not answer.
 const HELPER: &str = "/usr/libexec/moalgebry-settings-helper";
@@ -1488,7 +1492,7 @@ fn build_window(app: &adw::Application) {
     if std::env::var("MOALGEBRY_DEBUG_TIMING").as_deref() == Ok("1") {
         eprintln!(
             "settings-window: shown after {:.2}s",
-            started.elapsed().as_secs_f64()
+            STARTED.get_or_init(std::time::Instant::now).elapsed().as_secs_f64()
         );
     }
 }
@@ -1542,7 +1546,7 @@ fn main() -> ExitCode {
     // the switch that gives it the old behaviour back: set, and the program leaves
     // the portal alone exactly as it did before this change. Nothing sets it in a
     // session a person uses.
-    let started = std::time::Instant::now();
+    STARTED.get_or_init(std::time::Instant::now);
     if std::env::var("MOALGEBRY_CI_PORTAL").as_deref() != Ok("1") {
         std::env::set_var("GTK_USE_PORTAL", "0");
         std::env::set_var("GDK_DEBUG", "no-portals");
