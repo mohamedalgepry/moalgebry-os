@@ -351,11 +351,69 @@ fn run_helper(arguments: &[&str]) -> Result<String, String> {
     }
 }
 
-fn memory_page() -> adw::PreferencesPage {
+/// A page whose content is built the first time it is shown.
+///
+/// All seven pages used to be built before the window appeared, and the five that
+/// read from the machine - disks, updates, memory, services and the space page -
+/// were most of the wait: run 52945701894 measured 31.5 s of a 73 s cold start
+/// inside the window being built. The tab strip is complete from the first frame
+/// because the page itself exists with its title and icon; the body keeps a fixed
+/// height so the window does not resize under the pointer when the content
+/// arrives; and what a person sees until then is a spinner and a sentence, not a
+/// frozen window.
+fn lazy_page(
+    title: &str,
+    icon: &str,
+    fill: fn(&adw::PreferencesPage),
+) -> adw::PreferencesPage {
     let page = adw::PreferencesPage::builder()
-        .title(tr("Memory", "الذاكرة"))
-        .icon_name("utilities-system-monitor-symbolic")
+        .title(title)
+        .icon_name(icon)
         .build();
+    let placeholder = adw::PreferencesGroup::builder().build();
+    let row = adw::ActionRow::builder()
+        .title(tr("Loading…", "بيتحمّل…"))
+        .subtitle(tr(
+            "Reading this from the machine takes a moment.",
+            "قراءة الحاجة دي من الجهاز محتاجة لحظة.",
+        ))
+        .build();
+    let spinner = gtk::Spinner::new();
+    spinner.start();
+    spinner.set_valign(gtk::Align::Center);
+    row.add_prefix(&spinner);
+    placeholder.add(&row);
+    placeholder.set_size_request(-1, 420);
+    page.add(&placeholder);
+
+    let done = std::rc::Rc::new(std::cell::Cell::new(false));
+    let page_for_map = page.clone();
+    page.connect_map(move |_| {
+        if done.replace(true) {
+            return;
+        }
+        let page = page_for_map.clone();
+        let placeholder = placeholder.clone();
+        // Idle, not here: the map handler runs while the window is being drawn, and
+        // building a page inside it is a window that appears with nothing on it.
+        gtk::glib::idle_add_local_once(move || {
+            fill(&page);
+            // Taken away only after the content is in, so the page is never empty.
+            page.remove(&placeholder);
+        });
+    });
+    page
+}
+
+fn memory_page() -> adw::PreferencesPage {
+    lazy_page(
+        tr("Memory", "الذاكرة"),
+        "utilities-system-monitor-symbolic",
+        fill_memory,
+    )
+}
+
+fn fill_memory(page: &adw::PreferencesPage) {
     let group = adw::PreferencesGroup::builder()
         .title(tr("Compressed swap in memory", "ذاكرة مضغوطة في الرام"))
         .description(tr(
@@ -612,10 +670,14 @@ fn service_enabled(unit: &str) -> bool {
 }
 
 fn services_page() -> adw::PreferencesPage {
-    let page = adw::PreferencesPage::builder()
-        .title(tr("Services", "الخدمات"))
-        .icon_name("applications-system-symbolic")
-        .build();
+    lazy_page(
+        tr("Services", "الخدمات"),
+        "applications-system-symbolic",
+        fill_services,
+    )
+}
+
+fn fill_services(page: &adw::PreferencesPage) {
     let group = adw::PreferencesGroup::builder()
         .title(tr("Running in the background", "شغالة في الخلفية"))
         .description(tr(
@@ -732,10 +794,14 @@ const CLEANABLE: &[(&str, &str, &str, &str)] = &[
 ];
 
 fn space_page() -> adw::PreferencesPage {
-    let page = adw::PreferencesPage::builder()
-        .title(tr("Freeing space", "تفريغ المساحة"))
-        .icon_name("drive-harddisk-symbolic")
-        .build();
+    lazy_page(
+        tr("Freeing space", "تفريغ المساحة"),
+        "drive-harddisk-symbolic",
+        fill_space,
+    )
+}
+
+fn fill_space(page: &adw::PreferencesPage) {
 
     let disk_group = adw::PreferencesGroup::builder()
         .title(tr("This disk", "القرص ده"))
@@ -889,10 +955,14 @@ fn parent_window(page: &adw::PreferencesPage) -> Option<gtk::Window> {
 }
 
 fn updates_page() -> adw::PreferencesPage {
-    let page = adw::PreferencesPage::builder()
-        .title(tr("Updates", "التحديثات"))
-        .icon_name("software-update-available-symbolic")
-        .build();
+    lazy_page(
+        tr("Updates", "التحديثات"),
+        "software-update-available-symbolic",
+        fill_updates,
+    )
+}
+
+fn fill_updates(page: &adw::PreferencesPage) {
     let group = adw::PreferencesGroup::builder()
         .title(tr("Waiting to be installed", "مستنية تتثبّت"))
         .build();
@@ -1451,10 +1521,14 @@ fn fill_disks_group(
 }
 
 fn disks_page() -> adw::PreferencesPage {
-    let page = adw::PreferencesPage::builder()
-        .title(tr("Disks", "الأقراص"))
-        .icon_name("drive-harddisk-symbolic")
-        .build();
+    lazy_page(
+        tr("Disks", "الأقراص"),
+        "drive-harddisk-symbolic",
+        fill_disks,
+    )
+}
+
+fn fill_disks(page: &adw::PreferencesPage) {
     let group = adw::PreferencesGroup::builder()
         .title(tr("Connected", "المتوصّلة"))
         .description(tr(
