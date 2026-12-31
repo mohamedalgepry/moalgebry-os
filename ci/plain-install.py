@@ -1291,7 +1291,15 @@ try:
                 if pngcheck.changed_fraction_in(str(earlier_frame), str(probe), body) < 0.004:
                     twin = earlier_name
                     break
-            if moved < 0.004:
+            if lit is None:
+                # No tab could be read as lit in this frame, so the only thing left to
+                # name it by would be the position that was clicked - and that is what
+                # filed the appearance page under "space" in run 52996012274. A frame
+                # whose name is not read off the frame is not named at all.
+                name = f"unsure-{position + 1}"
+                print(f"settings: no tab could be read as lit after the click at "
+                      f"{position + 1}, so the frame is not named")
+            elif moved < 0.004:
                 name = f"unsure-{position + 1}"
                 print(f"settings: the click at {position + 1} did not change the page "
                       f"({moved:.4f} of the body moved), so the frame is not named")

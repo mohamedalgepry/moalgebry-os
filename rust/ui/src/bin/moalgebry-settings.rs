@@ -1563,15 +1563,37 @@ fn build_window(app: &adw::Application) {
         .search_enabled(true)
         .build();
     window.set_size_request(1050, 560);
-    window.add(&appearance_page());
-    window.add(&memory_page());
-    window.add(&services_page());
-    window.add(&updates_page());
-    window.add(&appimage_page());
-    window.add(&disks_page());
-    window.add(&space_page());
+    let pages = vec![
+        appearance_page(),
+        memory_page(),
+        services_page(),
+        updates_page(),
+        appimage_page(),
+        disks_page(),
+        space_page(),
+    ];
+    for page in &pages {
+        window.add(page);
+    }
     if let Some(page) = battery_page() {
         window.add(&page);
+    }
+    // Which page the window opens on, by number in the order the tabs are drawn, with
+    // 1 the first page added. A run that photographs one page at a time has no
+    // reliable way to click every tab on every machine - a click on the end of the
+    // strip lands on the window's own edge, and the leftmost tab was never reached in
+    // run 52996012274 - so the page can be asked for instead of clicked. Nothing a
+    // person's session does passes this.
+    let wanted = std::env::args()
+        .collect::<Vec<String>>()
+        .windows(2)
+        .find(|pair| pair[0] == "--page")
+        .and_then(|pair| pair[1].parse::<usize>().ok());
+    if let Some(number) = wanted {
+        match pages.get(number.saturating_sub(1)) {
+            Some(page) => window.set_visible_page(page),
+            None => eprintln!("--page {number} is outside 1 to {}", pages.len()),
+        }
     }
     let built = mark(&STAGE_BUILT);
     window.present();
