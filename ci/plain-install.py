@@ -1211,6 +1211,14 @@ try:
             for nudge in attempts:
                 x = min(max(centres[position] + nudge, 0.0), 1.0)
                 click_at(sender, f"{x:.4f},0.0210")
+                # The frame while the page is loading is taken straight after the
+                # click, before the change test waits for the page to draw. The pages
+                # build their bodies when they are opened and they are quick - 0.7 s
+                # to 5.4 s in run 52996012274 - so the frame taken after the change
+                # is already the filled page, and the spinner was never photographed.
+                loading = stage / f"03-loading-{position + 1}.png"
+                time.sleep(0.35)
+                frame_to(loading)
                 took = time_until(
                     frame_to, probe,
                     # The page's own body, below the tab strip: a band that included
@@ -1232,8 +1240,6 @@ try:
                 # and the frame that is filed is the one taken after the body has
                 # stopped moving, so a page is photographed as it ends up rather than
                 # as it starts.
-                loading = stage / f"03-loading-{position + 1}.png"
-                shutil.copyfile(probe, loading)
                 settle_body = (0.30, 0.075, 0.72, 0.55)
                 previous = stage / f"03-previous-{position + 1}.png"
                 shutil.copyfile(probe, previous)
@@ -1420,7 +1426,11 @@ try:
                 timings[f"page {name} second pass"] = took
             settings_shot(f"20-page-{name}")
 
-        lines = [f"{name}: {value:.1f}s" for name, value in timings.items()]
+        lines = [f"{name}: {value:.1f}s" for name, value in timings.items()
+                 if value is not None]
+        for name, value in timings.items():
+            if value is None:
+                lines.append(f"{name}: no time")
         (stage / "timings.txt").write_text("\n".join(lines) + "\n")
         print("settings timings:\n" + "\n".join(lines))
         print("settings: the guest's newest AppImage state:\n" + latest_guest_state(serial_text))
