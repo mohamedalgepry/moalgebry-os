@@ -1524,9 +1524,15 @@ fn main() -> ExitCode {
     // each of the slow ones printing "Cannot get portal org.freedesktop.portal.Settings
     // version: timed out" (run 52789381552, guest report). GTK_USE_PORTAL=0 says the
     // same thing to GTK itself; the other two are what the measurement used.
-    std::env::set_var("GTK_USE_PORTAL", "0");
-    std::env::set_var("GDK_DEBUG", "no-portals");
-    std::env::set_var("ADW_DISABLE_PORTAL", "1");
+    // A CI run measures the same window both ways on the same machine, and this is
+    // the switch that gives it the old behaviour back: set, and the program leaves
+    // the portal alone exactly as it did before this change. Nothing sets it in a
+    // session a person uses.
+    if std::env::var("MOALGEBRY_CI_PORTAL").as_deref() != Ok("1") {
+        std::env::set_var("GTK_USE_PORTAL", "0");
+        std::env::set_var("GDK_DEBUG", "no-portals");
+        std::env::set_var("ADW_DISABLE_PORTAL", "1");
+    }
     // One question, answered on the command line and without a window: is the bar
     // actually translucent right now? The theme run asks it next to every frame, so a
     // finish that wrote a key nobody can read back says so instead of looking applied.
