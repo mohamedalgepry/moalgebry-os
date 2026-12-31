@@ -113,6 +113,18 @@ open_as_session gsettings set org.gnome.desktop.screensaver idle-activation-enab
 # run photographs pages instead of only reading numbers, the third one is left open
 # and named "stay", which is the window whose tabs are counted and whose pages are
 # photographed.
+# The installer's own window is on this desktop and it stays in front: the program
+# says "settings-window: shown after 6.0s" and the frame is the installer (run
+# 53041097049, all seven pages). A run that only photographs pages installs nothing,
+# so the installer is closed first - and only on that run, which the image now knows
+# from /root/moalgebry-ci.env.
+if [ "${MOALGEBRY_CI_SETTINGS_ONLY:-0}" = "1" ]; then
+    if pkill -f calamares >/dev/null 2>&1; then
+        say "settings-open: closed the installer so the window is not behind it"
+        sleep 8
+    fi
+fi
+
 sleep 60
 run_once with-fix kill moalgebry-settings
 run_once portal kill MOALGEBRY_CI_PORTAL=1 moalgebry-settings
