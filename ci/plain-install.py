@@ -2344,6 +2344,22 @@ try:
             block = text[report_start:]
             end = block.find("=== end ci-bootreport ===")
             print(block[:end + 24] if end > 0 else block[:2000])
+            # The installed system reports its own package state, and the run does not
+            # pass on a package that was left unconfigured: the files would be on disk
+            # with the postinst that makes them take effect never run.
+            audit = None
+            for line in block.splitlines():
+                if line.startswith("dpkg audit:"):
+                    audit = line.split(":", 1)[1].strip()
+            if audit is None:
+                raise SystemExit(
+                    "the installed system did not report a dpkg audit, so its package "
+                    "state is unproven")
+            if audit:
+                raise SystemExit(
+                    "the installed system has packages left unconfigured: " + audit)
+            print("installed system: dpkg --audit printed nothing, every package is "
+                  "configured")
             break
         time.sleep(2.5)
     write_boot_frames()

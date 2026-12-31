@@ -60,3 +60,19 @@ for mod in "$SCRIPT_DIR"/*; do
         )
     fi
 done
+
+#==========================
+# Every package must be configured
+#==========================
+# A package left unconfigured is a system that ships half installed: its files are on
+# disk and the postinst that makes them take effect never ran. That was a line in the
+# log, and a line in the log is read by an eye, and an eye lets it pass - the build of
+# 31 December printed "dpkg: error processing package moalgebry-shell-theme" and no
+# run ever asked whether anything was left behind. The build stops on it now.
+audit="$(dpkg --audit 2>&1 || true)"
+if [[ -n "$audit" ]]; then
+    print_error "packages left unconfigured after the mods:"
+    printf '%s\n' "$audit"
+    exit 1
+fi
+print_ok "every package is configured: dpkg --audit printed nothing"

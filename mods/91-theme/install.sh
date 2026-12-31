@@ -74,6 +74,19 @@ if ! command -v dconf >/dev/null 2>&1; then
     apt install -y dconf-cli
 fi
 
+# A Depends that names an Ubuntu package has to be satisfied before ours are
+# configured, or the first dpkg --configure -a stops on it: that is what printed
+# "dependency problems prevent configuration of moalgebry-shell-theme" in every build
+# so far, and the build then had to ask apt for the missing half in the middle of the
+# install. The extension comes first, so the install is one order and no repair.
+if ! dpkg -s gnome-shell-extension-user-theme >/dev/null 2>&1; then
+    if ! apt-get install -y gnome-shell-extension-user-theme; then
+        apt-get update
+        apt-get install -y gnome-shell-extension-user-theme
+    fi
+    judge "Install the user-theme extension the shell stylesheet depends on"
+fi
+
 # From the tree, always, through the same helper every mod uses: the copies in
 # /root/packages are the ones this build was made from, and asking apt for them made
 # the build depend on our archive being reachable. The archive stays as the fallback
@@ -609,6 +622,10 @@ echo "system state: ${state:-unknown}"
 # a theme run compares it with the version the branch builds and fails when the
 # image is carrying another one, so a green run cannot be a run of older code.
 echo "settings package: $(dpkg-query -W -f='${Version}' moalgebry-settings 2>/dev/null || echo missing)"
+# The package state, reported by the installed system itself. The harness fails the
+# run when this is not empty: a package left unconfigured after the install is a
+# defect in the install, not a line to read and move past.
+echo "dpkg audit: $(dpkg --audit 2>&1 | tr '\n' '|' | head -c 1000)"
 echo "--- uptime at report ---"
 cat /proc/uptime
 echo "=== end ci-bootreport ==="
