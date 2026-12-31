@@ -822,6 +822,52 @@ try:
                 time.sleep(2)
             return None
 
+        if pages_only:
+            # One window per page, opened by number: the launcher asks the program for
+            # page N and says so, and the frame taken here is that page. Nothing clicks
+            # the strip, so a tab a click never reached cannot hide a page (run
+            # 52996012274 reached six of seven) and no frame can be filed under a tab
+            # it does not show.
+            names = ["appearance", "memory", "services", "updates", "appimage",
+                     "disks", "space"]
+            timings = {}
+            missing = []
+            for number, name in enumerate(names, start=1):
+                label = f"page-{number}"
+                # The first page comes after the two measured launches, which can take
+                # a quarter of an hour on a slow machine.
+                if wait_for_line(f"settings-open: run={label}",
+                                 1800 if number == 1 else 900) is None:
+                    print(f"settings: the launcher never opened page {number} ({name})")
+                    missing.append(name)
+                    continue
+                started = time.monotonic()
+                shot = stage / f"page-{number}-{name}.png"
+                # The window is on its way up: wait for something that is not the bare
+                # desktop, then for the page to stop changing, and file that frame.
+                time_until(frame_to, shot,
+                           lambda path: pngcheck.distinct_colours(path) > 20, 120)
+                previous = stage / f"page-{number}-previous.png"
+                shutil.copyfile(shot, previous)
+                settled = 0.0
+                while settled < 40.0:
+                    time.sleep(0.5)
+                    settled += 0.5
+                    frame_to(shot)
+                    if pngcheck.changed_fraction(str(previous), str(shot)) < 0.0005:
+                        break
+                    shutil.copyfile(shot, previous)
+                took = time.monotonic() - started
+                timings[f"page {name}"] = took
+                print(f"settings: {shot.name} drawn in {took:.1f}s")
+                wait_for_line(f"settings-close: run={label}", 180)
+            for name, value in timings.items():
+                print(f"settings: {name}: {value:.1f}s")
+            if missing:
+                print("settings: pages that were never opened: " + ", ".join(missing))
+            return {"phase": phase, "pages": list(timings), "missing": missing,
+                    "installed": False, "removed": False}
+
         def wait_for_window(baseline_frame, seconds, name):
             """Seconds until the desktop is no longer the bare one, or None."""
             started = time.monotonic()

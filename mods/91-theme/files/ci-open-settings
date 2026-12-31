@@ -78,6 +78,25 @@ run_once() {
     fi
 }
 
+# One page, by number, left open long enough for the run to frame it once it stops
+# changing and no longer: the next page needs the same desktop.
+run_page() {
+    number=$1
+    label="page-$number"
+    say "settings-open: run=$label uptime=$(cut -d' ' -f1 /proc/uptime)"
+    open_as_session moalgebry-settings --page "$number" >/tmp/moalgebry-ci-open.log 2>&1 &
+    waited=0
+    while [ "$waited" -lt 75 ]; do
+        sleep 5
+        waited=$((waited + 5))
+        pgrep -u "$account" -f moalgebry-settings >/dev/null 2>&1 || break
+    done
+    say "settings-log: run=$label [$(tr '\n' ' ' </tmp/moalgebry-ci-open.log 2>/dev/null)]"
+    pkill -u "$account" -f moalgebry-settings >/dev/null 2>&1 || true
+    sleep 6
+    say "settings-close: run=$label"
+}
+
 # The screen has to stay awake for the whole visit. The session blanks after five
 # minutes of no input, which is exactly how long the three launches and their waits
 # take: the run then photographed "Display output is not active." instead of the
@@ -98,7 +117,14 @@ sleep 60
 run_once with-fix kill moalgebry-settings
 run_once portal kill MOALGEBRY_CI_PORTAL=1 moalgebry-settings
 if [ "${MOALGEBRY_CI_SETTINGS_ONLY:-0}" = "1" ] && [ "${MOALGEBRY_CI_SETTINGS_TIMING:-0}" != "1" ]; then
-    run_once stay keep moalgebry-settings
+    # One window per page, opened by number. The run photographs the page the program
+    # was asked for, and nothing clicks the tab strip: a click that never reached the
+    # leftmost tab is what left the seventh page unphotographed in run 52996012274.
+    page=1
+    while [ "$page" -le 7 ]; do
+        run_page "$page"
+        page=$((page + 1))
+    done
 else
     run_once with-fix-again kill moalgebry-settings
 fi
