@@ -110,7 +110,10 @@ sleep 60
 run_once with-fix kill moalgebry-settings
 run_once portal kill MOALGEBRY_CI_PORTAL=1 moalgebry-settings
 if [ "${MOALGEBRY_CI_SETTINGS_ONLY:-0}" = "1" ] && [ "${MOALGEBRY_CI_SETTINGS_TIMING:-0}" != "1" ]; then
-    run_once stay keep moalgebry-settings
+    # TEMPORARY, this branch only: the stay window opens on the seventh page, so a run
+    # answers one question - does the Freeing space page open at all when nothing is
+    # clicked. Not for ubuntu-base.
+    run_once stay keep moalgebry-settings --page 7
 else
     run_once with-fix-again kill moalgebry-settings
 fi
