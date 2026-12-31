@@ -20,6 +20,16 @@ if [ -z "$account" ]; then
 fi
 uid=$(id -u "$account" 2>/dev/null || echo 1000)
 
+# Which kind of settings run this image was built for. A pages-only run photographs
+# the window, so it wants one left open; a full run drives the installer on the same
+# desktop, and a settings window left open in front of it is a run that never finds
+# the installer (run 52982457207, uefi: "the installer window never appeared"). The
+# build writes these into the image; a shell's own environment does not reach it.
+if [ -f /root/moalgebry-ci.env ]; then
+    # shellcheck disable=SC1091
+    . /root/moalgebry-ci.env
+fi
+
 say() { printf '%s\n' "$*" >>/dev/ttyS0 2>/dev/null || true; }
 
 open_as_session() {
@@ -87,9 +97,9 @@ open_as_session gsettings set org.gnome.desktop.screensaver idle-activation-enab
 sleep 60
 run_once with-fix kill moalgebry-settings
 run_once portal kill MOALGEBRY_CI_PORTAL=1 moalgebry-settings
-if [ "${MOALGEBRY_CI_SETTINGS_TIMING:-0}" = "1" ]; then
-    run_once with-fix-again kill moalgebry-settings
-else
+if [ "${MOALGEBRY_CI_SETTINGS_ONLY:-0}" = "1" ] && [ "${MOALGEBRY_CI_SETTINGS_TIMING:-0}" != "1" ]; then
     run_once stay keep moalgebry-settings
+else
+    run_once with-fix-again kill moalgebry-settings
 fi
 say "settings-open: done"
