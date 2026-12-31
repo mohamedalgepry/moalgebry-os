@@ -1477,6 +1477,15 @@ fn build_window(app: &adw::Application) {
         window.add(&page);
     }
     window.present();
+    // What a person waits for, measured by the program itself: from the start of
+    // the process to the window being asked for. A run that timed this from outside
+    // needed a frame before the launch and got three numbers that disagreed with
+    // each other; the program knows the answer without a picture. It is one line on
+    // stderr, printed every time the window opens.
+    eprintln!(
+        "settings-window: shown after {:.2}s",
+        started.elapsed().as_secs_f64()
+    );
 }
 
 
@@ -1528,6 +1537,7 @@ fn main() -> ExitCode {
     // the switch that gives it the old behaviour back: set, and the program leaves
     // the portal alone exactly as it did before this change. Nothing sets it in a
     // session a person uses.
+    let started = std::time::Instant::now();
     if std::env::var("MOALGEBRY_CI_PORTAL").as_deref() != Ok("1") {
         std::env::set_var("GTK_USE_PORTAL", "0");
         std::env::set_var("GDK_DEBUG", "no-portals");
