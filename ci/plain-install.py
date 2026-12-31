@@ -9,6 +9,7 @@ system's own hostname, which the live image never uses.
 import atexit
 import json
 import os
+import shutil
 import signal
 import socket
 import subprocess
@@ -1216,6 +1217,38 @@ try:
                 # once the fade is over.
                 time.sleep(0.8)
                 frame_to(probe)
+                # A page now builds its body the first time it is opened, so the frame
+                # taken the moment the body changes is the page saying that it is
+                # loading. That frame is kept - it is the first thing a person sees -
+                # and the frame that is filed is the one taken after the body has
+                # stopped moving, so a page is photographed as it ends up rather than
+                # as it starts.
+                loading = stage / f"03-loading-{position + 1}.png"
+                shutil.copyfile(probe, loading)
+                settle_body = (0.30, 0.075, 0.72, 0.55)
+                previous = stage / f"03-previous-{position + 1}.png"
+                shutil.copyfile(probe, previous)
+                settled, still = 0.0, 0
+                while settled < 45.0:
+                    time.sleep(0.5)
+                    settled += 0.5
+                    frame_to(probe)
+                    moved_since = pngcheck.changed_fraction_in(
+                        str(previous), str(probe), settle_body)
+                    if moved_since < 0.0002:
+                        still += 1
+                        if still >= 3:
+                            break
+                    else:
+                        still = 0
+                    shutil.copyfile(probe, previous)
+                if still >= 3:
+                    print(f"settings: the page at {position + 1} stopped moving "
+                          f"after {settled:.1f}s")
+                else:
+                    print(f"settings: the page at {position + 1} was still changing "
+                          f"after {settled:.1f}s")
+                print(f"settings: {loading.name} is the frame while it was loading")
                 lit = pngcheck.lit_tab(probe)
                 if lit is None or lit_before is None:
                     break
