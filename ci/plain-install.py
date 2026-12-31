@@ -753,6 +753,16 @@ try:
         # opened GNOME Disks. Its frames show Disks, with no tab strip at all, filed
         # as settings pages until the label count stopped the run.
         def maximise_now():
+            """Maximised, never toggled.
+
+            meta+up on a window that is already maximised restores it, and a loop
+            that pressed it every pass ended with the strip out of the band it is
+            measured in: run 52926012715 counted seven tabs and then one.
+            """
+            probe = stage / "01-maximise-probe.png"
+            frame_to(probe)
+            if maximised(probe):
+                return
             click_at(sender, "0.5000,0.4500")
             time.sleep(2)
             press(sender, ["meta_l", "up"], 3)
@@ -771,12 +781,21 @@ try:
             except OSError:
                 return []
 
-        def wait_for_line(marker, seconds):
+        def wait_for_line(marker, seconds, keep_last_frame=None):
+            """Wait for a line, and keep the last frame taken before it arrived.
+
+            The frame before the launch is the only thing that can say the desktop
+            was bare when the program was asked for: one baseline taken once, at the
+            start of the phase, cannot answer for a launch minutes later, and run
+            52926012715 read 3.9 s twice off a window that was already on screen.
+            """
             deadline = time.monotonic() + seconds
             while time.monotonic() < deadline:
                 for line in serial_lines():
                     if line.startswith(marker):
                         return line
+                if keep_last_frame is not None:
+                    frame_to(keep_last_frame)
                 time.sleep(2)
             return None
 
@@ -796,16 +815,26 @@ try:
         first = None
         timings["window with the fix"] = None
         for label in ("with-fix", "portal"):
-            line = wait_for_line(f"settings-open: run={label}", 420)
+            before_launch = stage / f"00-before-{label}.png"
+            line = wait_for_line(f"settings-open: run={label}", 420, before_launch)
             if line is None:
                 print(f"settings: the machine never asked for the {label} window")
                 continue
-            took = wait_for_window(bare, 300, label)
+            if not before_launch.exists():
+                frame_to(before_launch)
+            # A launch that starts on a window already on screen measures nothing:
+            # say so and keep the frame, instead of reporting a number.
+            if pngcheck.changed_fraction(str(bare), str(before_launch)) > 0.05:
+                print(f"settings: the {label} launch did not start from a bare "
+                      f"desktop, so its time is not reported")
+                wait_for_line(f"settings-close: run={label}", 420)
+                continue
+            took = wait_for_window(before_launch, 300, label)
             if took is None:
                 print(f"settings: the {label} window did not appear within 300s")
             else:
                 print(f"settings: {label}: the window appeared {took:.1f}s after the "
-                      f"machine asked for it")
+                      f"machine asked for it, from a bare desktop")
                 timings[f"window {label}"] = took
             wait_for_line(f"settings-close: run={label}", 420)
 
@@ -816,10 +845,12 @@ try:
             time.sleep(2)
             press(sender, ["meta_l", "up"], 3)
 
-        if wait_for_line("settings-open: run=stay", 300) is None:
+        stay_before = stage / "00-before-stay.png"
+        if wait_for_line("settings-open: run=stay", 300, stay_before) is None:
             print("settings: the machine never asked for the window that stays open")
         else:
-            took = wait_for_window(bare, 300, "stay")
+            took = wait_for_window(stay_before if stay_before.exists() else bare,
+                                   300, "stay")
             if took is not None:
                 print(f"settings: stay: the window appeared {took:.1f}s after the "
                       f"machine asked for it")
