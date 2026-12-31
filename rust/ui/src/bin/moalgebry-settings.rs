@@ -16,6 +16,27 @@ const APP_ID: &str = "org.moalgebry.Settings";
 /// window is presented, which is a different function: a run times the window from
 /// this, so the number covers the import, the pages and the drawing.
 static STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+/// Where the time before the window goes, filled in as the program reaches each
+/// stage and printed once when the window is presented. Behind MOALGEBRY_DEBUG_TIMING
+/// like the total, so a person's journal never carries it.
+static STAGE_ENV: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+static STAGE_GTK: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+static STAGE_BUILT: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+
+/// The timing lines are for a run, not for a person's journal.
+fn timing() -> bool {
+    std::env::var("MOALGEBRY_DEBUG_TIMING").as_deref() == Ok("1")
+}
+
+/// Seconds since this process started, at the moment this is first called.
+fn mark(slot: &'static std::sync::OnceLock<f64>) -> f64 {
+    *slot.get_or_init(|| {
+        STARTED
+            .get_or_init(std::time::Instant::now)
+            .elapsed()
+            .as_secs_f64()
+    })
+}
 /// The privileged half, run through pkexec. Named here so a failure says which
 /// program did not answer.
 const HELPER: &str = "/usr/libexec/moalgebry-settings-helper";
@@ -1457,6 +1478,9 @@ fn disks_page() -> adw::PreferencesPage {
 }
 
 fn build_window(app: &adw::Application) {
+    // Reached from the activate handler: GTK and libadwaita are initialised by now,
+    // which is the stage the import warnings belong to.
+    let _ = mark(&STAGE_GTK);
     // Seven pages, and their names are longer in Arabic than in English: at 720 the
     // switcher cut every one of them to "ال…" and "الذ…", which is what a person sees
     // first when the program opens. The window opens wide enough to carry all seven,
@@ -1480,6 +1504,7 @@ fn build_window(app: &adw::Application) {
     if let Some(page) = battery_page() {
         window.add(&page);
     }
+    let built = mark(&STAGE_BUILT);
     window.present();
     // What a person waits for, measured by the program itself: from the start of
     // the process to the window being asked for. A run that timed this from outside
@@ -1489,10 +1514,20 @@ fn build_window(app: &adw::Application) {
     // Behind a variable, because a person's journal is not a place for measurement
     // lines: a CI run sets MOALGEBRY_DEBUG_TIMING=1 and reads it, and nothing else
     // ever prints it.
-    if std::env::var("MOALGEBRY_DEBUG_TIMING").as_deref() == Ok("1") {
+    if timing() {
+        let shown = STARTED
+            .get_or_init(std::time::Instant::now)
+            .elapsed()
+            .as_secs_f64();
+        eprintln!("settings-window: shown after {shown:.2}s");
+        // Where the wait before the window went. A stage that was never reached is
+        // printed as -1, so a missing number cannot be read as a fast one.
         eprintln!(
-            "settings-window: shown after {:.2}s",
-            STARTED.get_or_init(std::time::Instant::now).elapsed().as_secs_f64()
+            "settings-stage: env={:.2}s gtk-init={:.2}s window-built={:.2}s presented={:.2}s",
+            mark(&STAGE_ENV),
+            STAGE_GTK.get().copied().unwrap_or(-1.0),
+            built,
+            shown
         );
     }
 }
@@ -1547,6 +1582,7 @@ fn main() -> ExitCode {
     // the portal alone exactly as it did before this change. Nothing sets it in a
     // session a person uses.
     STARTED.get_or_init(std::time::Instant::now);
+    let _ = mark(&STAGE_ENV);
     if std::env::var("MOALGEBRY_CI_PORTAL").as_deref() != Ok("1") {
         std::env::set_var("GTK_USE_PORTAL", "0");
         std::env::set_var("GDK_DEBUG", "no-portals");
