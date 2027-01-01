@@ -1783,6 +1783,36 @@ try:
                     press(send, ["down", "ret"], 6)
                     frame_to(inst / "installer-05-language-clicked.png")
                     print("installer: installer-05-language-clicked.png")
+                if os.environ.get("MOALGEBRY_CI_THEME_PAIR", "0") == "1" and serial_socket:
+                    # Does the launcher follow the session's theme, or does it always
+                    # use one? The same command is asked under the session's own theme
+                    # and under a light one, and the installer is started again under
+                    # the light theme so the title bar can be seen, not just described.
+                    pair_sock = console_connect(serial_socket)
+                    if pair_sock is None:
+                        print("theme pair: no console socket")
+                    else:
+                        def ask(text, pause=4):
+                            console_write(pair_sock, text)
+                            time.sleep(pause)
+
+                        ask("\n", 3)
+                        ask("live\n", 3)
+                        ask("export XDG_RUNTIME_DIR=/run/user/1000 "
+                            "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus\n", 2)
+                        ask("sudo -n -E /usr/local/bin/moalgebry-installer --print-theme\n", 4)
+                        print("theme pair: asked under the session theme")
+                        ask("gsettings set org.gnome.desktop.interface gtk-theme Adwaita\n", 3)
+                        ask("sudo -n -E /usr/local/bin/moalgebry-installer --print-theme\n", 4)
+                        print("theme pair: asked under a light theme")
+                        # Close the window on screen and start it again, so the title
+                        # bar of the light-theme run is a frame and not a sentence.
+                        press(send, ["alt", "f4"], 6)
+                        ask("sudo -n -E /usr/local/bin/moalgebry-installer -d -c "
+                            "/etc/calamares-ci >/tmp/installer-light.log 2>&1 &\n", 3)
+                        time.sleep(20)
+                        frame_to(inst / "installer-06-light-theme.png")
+                        print("installer: installer-06-light-theme.png")
             else:
                 print("installer frames: no installer window within the wait")
 
