@@ -59,10 +59,10 @@ if [ -n "$account" ]; then
     [ -n "${LANGUAGE:-}" ] && env_args+=(LANGUAGE="$LANGUAGE")
     [ -n "${LC_ALL:-}" ] && env_args+=(LC_ALL="$LC_ALL")
     sudo -u "$account" env "${env_args[@]}" \
-        sudo -n -E /usr/libexec/moalgebry-calamares -d -c /etc/calamares-ci
+        sudo -n -E /usr/local/bin/moalgebry-installer -d -c /etc/calamares-ci
 else
     echo "installer: no session user, as $(id -un)"
-    /usr/libexec/moalgebry-calamares -d -c /etc/calamares-ci
+    /usr/local/bin/moalgebry-installer -d -c /etc/calamares-ci
 fi
 rc=$?
 echo "=== ci-install rc=$rc ==="
