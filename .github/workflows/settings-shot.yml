@@ -12,6 +12,13 @@ on:
         description: Commit or branch to build
         type: string
         default: ""
+      # Which page the window opens on, so one page can be photographed here in
+      # minutes instead of hunting it in a full image run: this container has one
+      # window, no installer and nothing competing for the front.
+      page:
+        description: Page number to open the window on (empty keeps the first page)
+        type: string
+        default: ""
 
 jobs:
   shot:
@@ -65,7 +72,12 @@ jobs:
           ./target/release/moalgebry-look list || echo "list exited $?"
           ./target/release/moalgebry-look current || echo "current exited $?"
           echo "--- the window"
-          dbus-run-session -- bash -c './target/release/moalgebry-settings & sleep 10; import -window root /tmp/settings.png; xdotool mousemove 430 28 click 1; sleep 3; import -window root /tmp/settings-memory.png; kill %1' || echo "the window exited $?"
+          page="${{ inputs.page }}"
+          page_args=""
+          if [ -n "$page" ]; then page_args="--page $page"; fi
+          echo "--- the window, page ${page:-first}"
+          dbus-run-session -- bash -c "./target/release/moalgebry-settings $page_args & sleep 12; import -window root /tmp/settings-page.png; kill %1" || echo "the window exited $?"
+          ls -l /tmp/settings-page.png
           ls -l /tmp/settings.png
       - uses: actions/upload-artifact@v4
         with:
@@ -73,3 +85,4 @@ jobs:
           path: |
             /tmp/settings.png
             /tmp/settings-memory.png
+            /tmp/settings-page.png
