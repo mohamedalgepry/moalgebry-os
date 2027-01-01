@@ -31,6 +31,12 @@ fi
 case "$theme" in
     ""|*"No such schema"*) theme="Adwaita-dark" ;;
 esac
+# A test asks what the launcher would use without starting the installer, so the
+# answer can be read in the log under two different session themes.
+if [ "${1:-}" = "--print-theme" ]; then
+    echo "moalgebry-installer theme: ${theme}"
+    exit 0
+fi
 export GTK_THEME="$theme"
 export QT_QPA_PLATFORMTHEME=gtk3
 exec /usr/libexec/moalgebry-calamares "$@"
