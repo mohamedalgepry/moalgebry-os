@@ -62,6 +62,25 @@ else
     print_warn "Calamares installed no translations at all: every language will show English"
 fi
 
+# The words a Qt window draws for itself - the footer buttons of the installer,
+# among them - come from Qt's own catalogue, not from Calamares'. Without it the
+# footer is English whatever language the page is in, which is what the live
+# session photographed at eight minutes: an Arabic page above "Cancel / Next /
+# Back / About". qt6 is the Qt Calamares 3.3 links. The two catalogues are named
+# and checked here rather than assumed, the way Calamares' own are above.
+apt install -y qt6-translations-l10n --install-recommends
+for qm in /usr/share/qt6/translations/qtbase_ar.qm \
+          /usr/share/qt6/translations/qtdeclarative_ar.qm; do
+    if [ -f "$qm" ]; then
+        print_ok "Qt translation present: $qm"
+    else
+        print_warn "no Qt translation at $qm: Qt's own words will show English"
+    fi
+done
+if [ -d "$calamares_translations" ]; then
+    print_ok "Calamares translation files: $(ls "$calamares_translations" | tr '\n' ' ')"
+fi
+
 apt install -y rsync squashfs-tools --install-recommends
 for tool in rsync unsquashfs mount; do
     command -v "$tool" >/dev/null || {
