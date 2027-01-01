@@ -54,6 +54,13 @@ on:
         type: choice
         options: ["", both, uefi, bios]
         default: ""
+      # Ask the installer's launcher for the theme it would use, then switch the
+      # session to a light theme, ask again, and photograph the window it starts.
+      theme_pair:
+        description: Fast live run - prove the launcher follows the session theme
+        type: choice
+        options: ["", "1"]
+        default: ""
       installer_frames:
         description: Fast live run - also photograph the installer window
         type: choice
@@ -145,6 +152,7 @@ jobs:
       MOALGEBRY_CI_SETTINGS_PAGES_ONLY: ${{ inputs.settings_live != '' && '1' || '0' }}
       MOALGEBRY_CI_SETTINGS_TIMING: ${{ inputs.settings_timing || '0' }}
       MOALGEBRY_CI_INSTALLER_FRAMES: ${{ inputs.installer_frames || '0' }}
+      MOALGEBRY_CI_THEME_PAIR: ${{ inputs.theme_pair || '0' }}
       MOALGEBRY_CI_SKIP_EXTENSIONS: ${{ inputs.skip_extensions || '0' }}
       MOALGEBRY_CI_STOCK_ARCMENU: ${{ inputs.stock_arcmenu || '0' }}
       MOALGEBRY_CI_NO_ARCMENU_HOTKEY: ${{ inputs.no_arcmenu_hotkey || '0' }}
