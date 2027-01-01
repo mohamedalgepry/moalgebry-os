@@ -104,6 +104,10 @@ run_page() {
 open_as_session gsettings set org.gnome.desktop.session idle-delay 0 >/dev/null 2>&1 || true
 open_as_session gsettings set org.gnome.desktop.screensaver lock-enabled false >/dev/null 2>&1 || true
 open_as_session gsettings set org.gnome.desktop.screensaver idle-activation-enabled false >/dev/null 2>&1 || true
+# A banner from Software - "Updates Are Out of Date" - landed on top of the
+# installer in three frames of run 53154021184. The frames are shown to the person
+# this image is built for, so they are taken without banners on screen.
+open_as_session gsettings set org.gnome.desktop.notifications show-banners false >/dev/null 2>&1 || true
 
 # Three launches, not two: the first one after login pays the cold start, so a
 # comparison of "as it ships" against "with the portal" is really a comparison of
