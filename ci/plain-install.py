@@ -9,6 +9,7 @@ system's own hostname, which the live image never uses.
 import atexit
 import json
 import os
+import re
 import shutil
 import signal
 import socket
@@ -1955,87 +1956,82 @@ try:
         print(serial_text()[-3000:])
         return False
 
+    # How many times the forward button may be pressed before the run gives up.
+    # The flow has eight pages, so twelve presses is three more than the walk needs,
+    # and a press that lands on a page whose Next is disabled does nothing.
+    press_budget = 12
+    presses = [ 0 ]  # a list: this file is a script, so a nested function cannot rebind a name
+
+    def queue_line():
+        """The installer's own first job line, once the job queue has started."""
+        for line in serial_text().splitlines():
+            if 'Starting job "' in line:
+                return line.strip()
+        return None
+
+    def job_progress(text):
+        """(jobs started, jobs in the queue), read from the installer's own lines."""
+        started = 0
+        total = 0
+        for line in text.splitlines():
+            match = re.search(r'Starting job ".*"\(\s*(\d+)\s*/\s*(\d+)\s*\)', line)
+            if match:
+                started = int(match.group(1))
+                total = int(match.group(2))
+        return started, total
+
     def advance(page):
-        """Press the page's forward button, then prove the page moved. Stop if it did not."""
+        """Press the forward button once. It is a press, not a claim.
+
+        Nothing here says a page moved, because a press is not evidence of anything.
+        The installer says when it has moved: the job queue is filled and started
+        from the page that owns it, and its own first line
+        `Starting job "preseed" ( 1 / 37 )` is printed on the serial console. Until
+        that line appears this run has no evidence of progress, so it reports only
+        what it did - pressed the button - and how many presses are left.
+        """
         # The page is given a moment to finish painting before anything is pressed:
         # a key sent into a page that is still drawing is a key sent to nothing.
         settle(frame_to, out / f"step-{page}-settle.png", 30)
         before = shot(f"step-{page}-before.png")
-        # Which step is lit before the press. The page body changes while a spinner
-        # turns, so a change in the body is not proof that the page moved: the UEFI
-        # job of 26 December read an 11% change as an advance while the installer was
-        # still on the partition page, then pressed Install four times into it.
-        before_row = pngcheck.step_highlight(str(before))
 
-        def moved(seconds):
-            deadline = time.monotonic() + seconds
-            while time.monotonic() < deadline:
-                time.sleep(8)
-                after = shot(f"step-{page}-after.png")
-                row = pngcheck.step_highlight(str(after))
-                if before_row is not None and row is not None:
-                    if abs(row - before_row) >= 0.015:
-                        print(f"page {page}: advanced (the lit step moved from row "
-                              f"{before_row:.3f} to {row:.3f})")
-                        return True
-                    # The step list is still on the same row, so the page has not
-                    # moved whatever the body did.
-                    continue
-                if before_row is not None and row is None:
-                    print(f"page {page}: advanced (the step list is gone: the progress page)")
-                    return True
-                # No step list on either frame: the page cannot be said to have
-                # moved. A fraction of the frame changing is not evidence - the
-                # location page repaints its map (43% of the frame in run
-                # 53179419785) while sitting exactly where it was, and every page
-                # after it was then walked on paper. The lit step is the only
-                # measure, and without it the run says so instead of guessing.
-                print(f"page {page}: no step list on the frame; not counting a frame "
-                      f"change as an advance")
-                continue
-            return False
+        started = queue_line()
+        if started:
+            print(f"job queue started: {started}")
+            return True
 
+        if presses[0] >= press_budget:
+            print(serial_text()[-12000:])
+            raise SystemExit(
+                f"the job queue never started after {press_budget} presses of the "
+                f"forward button, the last one on the {page} page: see the installer "
+                f"log above")
+        presses[0] += 1
         if page == "summary":
-            # Calamares names the final button &Install; the footer moves as
-            # summary entries become ready. Use its mnemonic rather than the
-            # old window corner to start the synthetic VM install.
+            # Calamares names the final button &Install, and its mnemonic is the
+            # button's own letter. In Arabic that letter is Arabic, so the button is
+            # clicked where Next has been instead.
             press_alt(send, "i", "Install")
-            if moved(90):
-                return True
             if rtl_session():
-                # The mnemonic is the button's own letter, and in Arabic that letter
-                # is Arabic: Alt+I reaches nothing. The button itself is where Next
-                # was, 139px in from the window's left edge, so it is clicked there.
                 dims = pngcheck.size(str(before))
                 edges = pngcheck.window_edges(str(before))
                 if dims and edges:
                     point = f"{(edges[0] + 139) / dims[0]:.4f},{(edges[1] - 19) / dims[1]:.4f}"
-                    print(f"install button: clicking {point}")
                     click_at(send, point)
-                    if moved(90):
-                        return True
         else:
             # Escape first, in case a dialog is open, then the button's own
-            # mnemonic: window_corner cannot find the footer on a page whose
-            # white body runs to the bottom of the screen, and a BIOS run
-            # clicked empty space under the summary's buttons for that reason.
+            # mnemonic, which does not move with the theme or the resolution. In a
+            # right-to-left footer the button is on the other side, so it is clicked
+            # there after the mnemonic.
             send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
             time.sleep(1)
             press_alt(send, "n", "Next")
-            if moved(45):
-                return True
-            # In a right-to-left layout the button is on the other side, so that is
-            # tried first there and the usual place after it, rather than one fixed
-            # guess that only works in one direction.
             if rtl_session():
                 click_next(send, 0, before, mirror=True)
-                if moved(45):
-                    return True
-            click_next(send, 0, before)
-            if moved(45):
-                return True
-        print(f"page {page}: did NOT advance after one press; stopping here")
-        return False
+        print(f"pressed the forward button on the {page} page ({presses[0]}/{press_budget}), "
+              f"waiting for the job queue", flush=True)
+        shot(f"step-{page}-after.png")
+        return True
 
     # The shipped flow's pages, in the shipped order. A page the test never draws is
     # a page nobody has looked at: the welcome page, the software page, the zram
@@ -2244,7 +2240,9 @@ try:
     # summary three times and never pressed the button that was actually there.
     for attempt in range(1, 5):
         frame_to(progress)
-        if 'Starting job "' in serial_text():
+        started = queue_line()
+        if started:
+            print(f"job queue started: {started}")
             install_began = True
             break
         # The page is allowed to stop painting before the button is pressed, and the
@@ -2285,7 +2283,9 @@ try:
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
             time.sleep(5)
-            if 'Starting job "' in serial_text():
+            started = queue_line()
+            if started:
+                print(f"job queue started: {started}")
                 install_began = True
                 break
         if install_began:
@@ -2305,7 +2305,9 @@ try:
         deadline = time.monotonic() + 25
         while time.monotonic() < deadline:
             time.sleep(5)
-            if 'Starting job "' in serial_text():
+            started = queue_line()
+            if started:
+                print(f"job queue started: {started}")
                 install_began = True
                 break
         if install_began:
@@ -2361,6 +2363,16 @@ try:
             if "rc=0" not in tail:
                 print(text[-6000:])
                 raise SystemExit(f"the installer failed: {tail}")
+            # The queue's own count, from the lines Calamares printed as it ran
+            # them: the install is only complete when the last job started is the
+            # last job in the queue.
+            jobs_started, jobs_total = job_progress(text)
+            print(f"jobs: {jobs_started}/{jobs_total} started")
+            if jobs_total == 0 or jobs_started != jobs_total:
+                print(text[-6000:])
+                raise SystemExit(
+                    f"the installer ended with rc=0 but only {jobs_started} of "
+                    f"{jobs_total} jobs started")
             if firmware == "bios":
                 if "moalgebry-drivers: open-source-only" not in text:
                     # The press did not reach the box. Since the page grew a second
