@@ -26,11 +26,29 @@ CI_FLAG = "/etc/moalgebry-ci-install"
 
 
 def is_live_session():
+    """Is this the live session?
+
+    The kernel command line was meant to say so, and nothing in the image ever set
+    it: `rd.moalgebry.live=1` is written by no build file, so this window could
+    never appear at all. The command line is still honoured if someone adds it,
+    and the root filesystem is the test that needs no boot configuration - a live
+    session runs on an overlay root, an installed system on a real device.
+    """
     try:
         with open("/proc/cmdline", encoding="utf-8") as cmdline:
-            return "rd.moalgebry.live=1" in cmdline.read().split()
+            if "rd.moalgebry.live=1" in cmdline.read().split():
+                return True
     except OSError:
-        return False
+        pass
+    try:
+        with open("/proc/mounts", encoding="utf-8") as mounts:
+            for line in mounts:
+                fields = line.split()
+                if len(fields) >= 3 and fields[1] == "/" and fields[2] == "overlay":
+                    return True
+    except OSError:
+        pass
+    return False
 
 
 class LiveWelcome(Adw.Application):
