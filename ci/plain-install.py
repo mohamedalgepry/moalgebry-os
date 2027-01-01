@@ -1956,25 +1956,6 @@ try:
         print(serial_text()[-3000:])
         return False
 
-    def press_by_focus(tabs):
-        """Press the focused button with the space bar, after moving the focus.
-
-        A right-to-left footer translates the buttons' mnemonics into Arabic
-        letters, so Alt+N and Alt+I reach nothing there, and a point taken from a
-        frame lands in the page body: run 53191646818 clicked the location page's
-        map six times and dragged the timezone pin to Antananarivo while the walk
-        printed one press per page. The keyboard is the same in every language, so
-        the focus is moved with Tab and the space bar presses whatever holds it.
-        Each call tabs one step further than the last, so a page with more widgets
-        in front of its buttons is still reached, and the installer's own job line
-        is what says the right button was pressed.
-        """
-        for _ in range(max(1, tabs)):
-            send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "tab"}]}})
-            time.sleep(0.25)
-        send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "spc"}]}})
-        time.sleep(0.5)
-
     # How many times the forward button may be pressed before the run gives up.
     # The flow has eight pages, so twelve presses is three more than the walk needs,
     # and a press that lands on a page whose Next is disabled does nothing.
@@ -2032,16 +2013,31 @@ try:
             # clicked where Next has been instead.
             press_alt(send, "i", "Install")
             if rtl_session():
-                press_by_focus(presses[0])
+                print("page summary: right-to-left session, visual check only - "
+                      "nothing is pressed", flush=True)
+                return True
         else:
             # Escape first, in case a dialog is open, then the button by its own
             # mnemonic, which does not move with the theme or the resolution.
             send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
             time.sleep(1)
             if rtl_session():
-                press_by_focus(presses[0])
-            else:
-                press_alt(send, "n", "Next")
+                # Nothing is pressed in a right-to-left session. The footer's
+                # mnemonics are Arabic letters, so Alt+N reaches nothing, and every
+                # other route is a guess: the mirrored click landed in the location
+                # page's map and dragged the timezone pin to Antananarivo (run
+                # 53191646818), and Tab + space is worse - the space bar toggles a
+                # checkbox, and the drivers and partition pages are full of them, so
+                # a run could change what it installs while claiming to test it.
+                # A right-to-left run is a visual check: the pages are photographed
+                # and the install is walked in English, where Alt+N works.
+                print(f"page {page}: right-to-left session, visual check only - "
+                      f"nothing is pressed and the install is not walked", flush=True)
+                raise SystemExit(
+                    "this run is a visual check: the installer is drawing right to left, "
+                    "where its buttons have no reachable shortcut, so the pages are "
+                    "photographed and the install itself is walked in an English run")
+            press_alt(send, "n", "Next")
         print(f"pressed the forward button on the {page} page ({presses[0]}/{press_budget}), "
               f"waiting for the job queue", flush=True)
         shot(f"step-{page}-after.png")
@@ -2306,12 +2302,11 @@ try:
             break
         frame_to(progress)
         if rtl_session():
-            print(f"page users: moving the focus and pressing the button that has it "
-                  f"(attempt {attempt}, right-to-left)")
-            press_by_focus(attempt)
-            point = None
-        else:
-            point = forward_point(progress)
+            raise SystemExit(
+                "this run is a visual check: the installer is drawing right to left, "
+                "where its buttons have no reachable shortcut, so the account page is "
+                "photographed and nothing is typed or pressed")
+        point = forward_point(progress)
         if point:
             print(f"page users: clicking the forward button at {point} (attempt {attempt})")
             click_at(send, point)
