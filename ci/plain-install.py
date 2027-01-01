@@ -1632,6 +1632,21 @@ try:
         print(serial_text()[-7000:])
         raise SystemExit("the live image never reached a real desktop frame")
 
+    if os.environ.get("MOALGEBRY_CI_LIVE_ONLY", "0") == "1":
+        # One question, answered in minutes: does the installer's own window come up on
+        # the live desktop of this image. Nothing is driven and nothing is installed -
+        # a frame at three minutes and one at eight, and the frames say what is there.
+        print("live only: the desktop is up; framing it at three and eight minutes")
+        entry = time.monotonic()
+        for minutes in (3, 8):
+            left = minutes * 60 - (time.monotonic() - entry)
+            if left > 0:
+                time.sleep(left)
+            shot = out / f"live-{minutes}min.png"
+            frame_to(shot)
+            print(f"live only: {shot.name}")
+        raise SystemExit(0)
+
     if os.environ.get("MOALGEBRY_CI_THEME_LIVE", "0") == "1":
         # The fast path for the looks: the live session, no installer, no installed
         # disk. Minutes instead of an hour, and the same packages the installed system
