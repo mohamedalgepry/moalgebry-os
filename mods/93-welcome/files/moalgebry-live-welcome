@@ -1,0 +1,109 @@
+#!/usr/bin/python3
+"""The live session's first window: try Moalgebry, or install it.
+
+The live image used to boot straight to the desktop with the installer started by
+a test script, so a person met a full-screen installer before they had decided
+anything. This is the question they should be asked first, in one small window:
+try the system, or install it.
+
+It runs only in the live session (the kernel command line says so), never on an
+installed system, and never in a CI build - those start the installer themselves
+and a window in the way would cost a run.
+"""
+
+import os
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gtk  # noqa: E402
+
+INSTALLER = "/usr/local/bin/moalgebry-installer"
+CI_FLAG = "/etc/moalgebry-ci-install"
+
+
+def is_live_session():
+    try:
+        with open("/proc/cmdline", encoding="utf-8") as cmdline:
+            return "rd.moalgebry.live=1" in cmdline.read().split()
+    except OSError:
+        return False
+
+
+class LiveWelcome(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.moalgebry.livewelcome")
+
+    def do_activate(self):
+        window = Adw.ApplicationWindow(application=self)
+        window.set_title("Moalgebry")
+        window.set_default_size(460, 260)
+        window.set_resizable(False)
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        box.set_margin_top(28)
+        box.set_margin_bottom(28)
+        box.set_margin_start(28)
+        box.set_margin_end(28)
+
+        title = Gtk.Label(label="مرحبا بك في Moalgebry")
+        title.add_css_class("title-1")
+        title.set_wrap(True)
+        box.append(title)
+
+        line = Gtk.Label(
+            label="جرّب النظام من غير ما تثبّت، أو ابدأ التثبيت على القرص.")
+        line.add_css_class("body")
+        line.set_wrap(True)
+        box.append(line)
+
+        english = Gtk.Label(label="Try Moalgebry without installing, or install it.")
+        english.add_css_class("dim-label")
+        english.set_wrap(True)
+        box.append(english)
+
+        buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        buttons.set_halign(Gtk.Align.CENTER)
+        buttons.set_margin_top(10)
+
+        try_button = Gtk.Button(label="جرّب Moalgebry")
+        try_button.connect("clicked", lambda *_: window.close())
+
+        install_button = Gtk.Button(label="ثبّت Moalgebry")
+        install_button.add_css_class("suggested-action")
+
+        def install(*_):
+            # The installer asks for the password itself; the live user has none, so
+            # the launcher is started the way the desktop entry starts it.
+            try:
+                subprocess.Popen(["sudo", "-n", "-E", INSTALLER])
+            except OSError as error:
+                print(f"live welcome: could not start the installer: {error}",
+                      file=sys.stderr)
+            window.close()
+
+        install_button.connect("clicked", install)
+
+        buttons.append(try_button)
+        buttons.append(install_button)
+        box.append(buttons)
+
+        window.set_content(box)
+        window.present()
+
+
+def main():
+    if not is_live_session():
+        return 0
+    if os.path.exists(CI_FLAG):
+        # A CI build starts the installer from its own report script; a window on
+        # top of that would block the run and cost an hour.
+        return 0
+    return LiveWelcome().run(sys.argv[:1])
+
+
+if __name__ == "__main__":
+    sys.exit(main())
