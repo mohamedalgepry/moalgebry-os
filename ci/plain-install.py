@@ -842,15 +842,6 @@ try:
                     missing.append(name)
                     continue
                 started = time.monotonic()
-                # The overview, because the program says the window was shown and the
-                # screen does not have it: the overview lists every window on every
-                # workspace, so the frame says whether it is elsewhere or not there at
-                # all (run 53049984155: seven windows shown, none on the screen).
-                press(sender, ["meta_l"], 0)
-                time.sleep(4)
-                frame_to(stage / f"page-{number}-overview.png")
-                press(sender, ["esc"], 0)
-                time.sleep(2)
                 shot = stage / f"page-{number}-{name}.png"
                 # The window is on its way up: wait for something that is not the bare
                 # desktop, then for the page to stop changing, and file that frame.
@@ -870,14 +861,6 @@ try:
                 timings[f"page {name}"] = took
                 print(f"settings: {shot.name} drawn in {took:.1f}s")
                 wait_for_line(f"settings-close: run={label}", 180)
-                # What the program itself said, in the launcher's own words: the line
-                # carries the program's output, and "settings-window: shown after Xs"
-                # is the program saying it put a window on screen. Without it a frame
-                # of the installer and a frame of a window that never opened look the
-                # same in this log (run 53035094277).
-                for line in serial_lines():
-                    if line.startswith(f"settings-log: run={label}"):
-                        print(f"settings: {line}")
             for name, value in timings.items():
                 print(f"settings: {name}: {value:.1f}s")
             if missing:
@@ -1632,29 +1615,6 @@ try:
         print(serial_text()[-7000:])
         raise SystemExit("the live image never reached a real desktop frame")
 
-    if os.environ.get("MOALGEBRY_CI_LIVE_ONLY", "0") == "1":
-        # One question, answered in minutes: does the installer's own window come up on
-        # the live desktop of this image. Nothing is driven and nothing is installed -
-        # a frame at three minutes and one at eight, and the frames say what is there.
-        print("live only: the desktop is up; framing it at three and eight minutes")
-        # The pointer is moved while waiting: a session with nobody touching it blanks
-        # its screen, and the first version of this run framed a black screen at three
-        # minutes while Calamares was loading in the serial log at the same moment.
-        entry = time.monotonic()
-        for minutes in (3, 8):
-            while True:
-                left = minutes * 60 - (time.monotonic() - entry)
-                if left <= 0:
-                    break
-                nudge()
-                time.sleep(min(30.0, left))
-            nudge()
-            time.sleep(2)
-            shot = out / f"live-{minutes}min.png"
-            frame_to(shot)
-            print(f"live only: {shot.name}")
-        raise SystemExit(0)
-
     if os.environ.get("MOALGEBRY_CI_THEME_LIVE", "0") == "1":
         # The fast path for the looks: the live session, no installer, no installed
         # disk. Minutes instead of an hour, and the same packages the installed system
@@ -1820,16 +1780,34 @@ try:
 
         raise SystemExit(0)
 
-    def wait_for_window(page, seconds=900):
-        """Wait until the installer window is on screen, so a click has a target.
+    def installer_window_evidence():
+        """Why the installer window is believed to exist, or None.
 
-        Fifteen minutes, not ninety seconds: the session runs the installer from
-        its own report script, which sleeps, prints a page of diagnostics and only
-        then starts Calamares, and Calamares takes its own time to draw a window
-        under emulation. A 90-second window gave up before the window existed and
-        reported it as a failed page. Five minutes was still short on a slow BIOS
-        boot: run 50221739144 gave up at 300 seconds and its own serial log shows
-        the installer drawing its partition page a few seconds later.
+        Read from the installer's own debug log on the serial console, never from a
+        colour. A GNOME session blanks its output after a few idle minutes, and a
+        blanked screen is a frame with no window in it: run 53121999199 read "no
+        window" from black frames for its whole wait, while run 53126746771, same
+        image and same job, photographed the installer drawing its first page at
+        eight minutes. Calamares names the moment it builds the window
+        ("CalamaresWindow::CalamaresWindow"), and that line is the process saying
+        the window exists.
+        """
+        text = serial_text()
+        start = text.rfind("=== ci-install begin ===")
+        if start < 0:
+            return None
+        if "CalamaresWindow::CalamaresWindow" in text[start:]:
+            return "CalamaresWindow built"
+        return None
+
+    def wait_for_window(page, seconds=1200):
+        """Wait until the installer window exists, so a click has a target.
+
+        Twenty minutes, and the evidence is the installer's own log line rather than
+        a pixel test. The window was photographed appearing between three and eight
+        minutes into the live session, and the pixel test read a blanked screen as
+        "no window" in run 53121999199. The frame is still taken, but only once the
+        window exists, so the picture in the report is of a window that was there.
         """
         deadline = time.monotonic() + seconds
         attempt = 0
@@ -1842,11 +1820,11 @@ try:
                     raise SystemExit(f"Calamares ended before page {page}: rc={tail}")
             attempt += 1
             nudge()
-            frame_to(progress)
-            corner = pngcheck.window_corner(str(progress))
-            print(f"page {page}: attempt {attempt} frame {pngcheck.size(progress)} "
-                  f"window {'found' if corner else 'not up'}")
-            if corner:
+            evidence = installer_window_evidence()
+            print(f"page {page}: attempt {attempt} window "
+                  f"{'up (' + evidence + ')' if evidence else 'not up yet'}")
+            if evidence:
+                frame_to(progress)
                 return True
             time.sleep(5)
         print(f"page {page}: no installer window found within {seconds}s")
