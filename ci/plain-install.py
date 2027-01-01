@@ -1637,11 +1637,19 @@ try:
         # the live desktop of this image. Nothing is driven and nothing is installed -
         # a frame at three minutes and one at eight, and the frames say what is there.
         print("live only: the desktop is up; framing it at three and eight minutes")
+        # The pointer is moved while waiting: a session with nobody touching it blanks
+        # its screen, and the first version of this run framed a black screen at three
+        # minutes while Calamares was loading in the serial log at the same moment.
         entry = time.monotonic()
         for minutes in (3, 8):
-            left = minutes * 60 - (time.monotonic() - entry)
-            if left > 0:
-                time.sleep(left)
+            while True:
+                left = minutes * 60 - (time.monotonic() - entry)
+                if left <= 0:
+                    break
+                nudge()
+                time.sleep(min(30.0, left))
+            nudge()
+            time.sleep(2)
             shot = out / f"live-{minutes}min.png"
             frame_to(shot)
             print(f"live only: {shot.name}")
