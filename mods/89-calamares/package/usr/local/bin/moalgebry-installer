@@ -39,4 +39,16 @@ if [ "${1:-}" = "--print-theme" ]; then
 fi
 export GTK_THEME="$theme"
 export QT_QPA_PLATFORMTHEME=gtk3
+
+# The installer's own language. Calamares takes QLocale::system() at startup and
+# builds its footer from it, so a session that starts in another language shows an
+# English Cancel/Next/Back until the language is chosen on the welcome page - run
+# 53162735522 photographed exactly that, and the same frame shows the footer
+# turning Finnish the moment a language was picked. The default here is Arabic
+# because this image is built for an Arabic-speaking user; MOALGEBRY_INSTALLER_LANG
+# overrides it. Note that Calamares ties the installer language to the location
+# page, so this also decides the language the installed system starts in.
+: "${MOALGEBRY_INSTALLER_LANG:=ar_EG.UTF-8}"
+export LANG="$MOALGEBRY_INSTALLER_LANG"
+export LANGUAGE="${MOALGEBRY_INSTALLER_LANG%%.*}"
 exec /usr/libexec/moalgebry-calamares "$@"
