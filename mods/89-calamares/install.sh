@@ -31,7 +31,7 @@ Type=Application
 Name=Install Moalgebry
 Name[ar]=تثبيت Moalgebry
 Comment=Install Moalgebry from the live image
-Exec=sudo -E /usr/libexec/moalgebry-calamares -D6
+Exec=sudo -E /usr/local/bin/moalgebry-installer -D6
 Icon=moalgebry
 Terminal=false
 Categories=System;
@@ -120,6 +120,11 @@ branding="$src/etc/calamares/branding/moalgebry"
 
 dpkg-deb --root-owner-group --build "$src" "$tmp/moalgebry-calamares-settings.deb"
 dpkg -i "$tmp/moalgebry-calamares-settings.deb"
+# The launcher script carries the session's theme into Calamares. The package is
+# built from this tree, where git keeps a file's executable bit only if it was
+# committed with it; the bit is set here so the launcher is never shipped
+# unexecutable and the desktop entry fails with "Permission denied".
+chmod 0755 /usr/local/bin/moalgebry-installer
 judge "Install the Moalgebry Calamares settings"
 
 # Bake the optional driver helper into the squashfs without installing it.
