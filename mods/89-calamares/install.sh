@@ -47,6 +47,18 @@ DESKTOP
     install -m 0755 /usr/local/share/applications/calamares.desktop \
         /etc/skel/Desktop/moalgebry-installer.desktop
     sed -i '1i #!/usr/bin/env xdg-open' /etc/skel/Desktop/moalgebry-installer.desktop
+    # The live user is made by an earlier mod (useradd --create-home live), and
+    # useradd copies /etc/skel at the moment it runs. This mod runs after that, so
+    # the file above never reached the live session: the desktop frame of run
+    # 53190350509 shows one icon, Home, and no installer. It goes into that home
+    # too, owned by that user, so it is on the desktop when the session starts.
+    if id live >/dev/null 2>&1; then
+        install -d -m 0755 -o live -g live /home/live/Desktop
+        install -m 0755 -o live -g live /usr/local/share/applications/calamares.desktop \
+            /home/live/Desktop/moalgebry-installer.desktop
+        sed -i '1i #!/usr/bin/env xdg-open' /home/live/Desktop/moalgebry-installer.desktop
+        chown live:live /home/live/Desktop/moalgebry-installer.desktop
+    fi
 else
     apt install -y calamares calamares-data qml6-module-qtquick-controls --install-recommends
     print_warn "The branded installer executable is built and tested on amd64 only"
