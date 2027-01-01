@@ -38,6 +38,13 @@ on:
         type: choice
         options: ["", pages]
         default: ""
+      # One question, no install: boot the live desktop and frame it at three and eight
+      # minutes, to see whether the installer's own window comes up at all.
+      live_only:
+        description: Live session - frame the desktop at three and eight minutes, install nothing
+        type: choice
+        options: ["", "1"]
+        default: ""
       settings_timing:
         description: Settings window - only the time the program reports for itself
         type: choice
@@ -128,6 +135,7 @@ jobs:
       MOALGEBRY_CI_SETTINGS_ONLY: ${{ inputs.settings_live != '' && '1' || '0' }}
       MOALGEBRY_CI_SETTINGS_PAGES_ONLY: ${{ inputs.settings_live != '' && '1' || '0' }}
       MOALGEBRY_CI_SETTINGS_TIMING: ${{ inputs.settings_timing || '0' }}
+      MOALGEBRY_CI_LIVE_ONLY: ${{ inputs.live_only || '0' }}
       MOALGEBRY_CI_SKIP_EXTENSIONS: ${{ inputs.skip_extensions || '0' }}
       MOALGEBRY_CI_STOCK_ARCMENU: ${{ inputs.stock_arcmenu || '0' }}
       MOALGEBRY_CI_NO_ARCMENU_HOTKEY: ${{ inputs.no_arcmenu_hotkey || '0' }}
