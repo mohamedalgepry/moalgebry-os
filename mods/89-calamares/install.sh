@@ -37,6 +37,16 @@ Terminal=false
 Categories=System;
 StartupNotify=true
 DESKTOP
+    # The installer belongs on the desktop, where a person who has booted the live
+    # image looks first. It was reachable only from the applications menu, and the
+    # CI build starts it from a session script, so nobody had ever seen it as an
+    # icon. /etc/skel carries it into the live user's home at first login; the
+    # executable bit and the trusted flag are what make a .desktop file on the
+    # desktop clickable in GNOME rather than a text file with a warning.
+    install -d -m 0755 /etc/skel/Desktop
+    install -m 0755 /usr/local/share/applications/calamares.desktop \
+        /etc/skel/Desktop/moalgebry-installer.desktop
+    sed -i '1i #!/usr/bin/env xdg-open' /etc/skel/Desktop/moalgebry-installer.desktop
 else
     apt install -y calamares calamares-data qml6-module-qtquick-controls --install-recommends
     print_warn "The branded installer executable is built and tested on amd64 only"
