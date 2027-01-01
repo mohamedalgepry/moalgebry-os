@@ -486,6 +486,14 @@ fi
 # whatever holds the focus. AT-SPI names the button itself, so the answer is
 # printed on the serial console once per session instead of guessed.
 echo "atspi: $(python3 -c 'import gi; gi.require_version("Atspi", "2.0"); from gi.repository import Atspi; print("available")' 2>&1 | tail -1)"
+# The installer's desktop icon, and the test the live session's first window uses
+# to recognise a live session, are both printed here: a frame shows what is drawn,
+# and this shows what is there. The window is suppressed in a CI build (it would
+# sit on top of the installer), so the value of its own test is the honest answer
+# a run can carry.
+echo "live desktop:"
+ls -l /home/live/Desktop 2>&1
+echo "live welcome: overlay-root=$(grep -c ' / overlay ' /proc/mounts) rd-marker=$(grep -c 'rd.moalgebry.live=1' /proc/cmdline)"
 if [ -e /etc/moalgebry-ci-install ]; then
     /usr/local/bin/moalgebry-ci-install
 fi
