@@ -58,6 +58,21 @@ DESKTOP
             /home/live/Desktop/moalgebry-installer.desktop
         sed -i '1i #!/usr/bin/env xdg-open' /home/live/Desktop/moalgebry-installer.desktop
         chown live:live /home/live/Desktop/moalgebry-installer.desktop
+        # GNOME draws an executable launcher it has not been told to trust with the
+        # file's own name and a red cross, and the click asks the person to allow it.
+        # That flag lives in the user's gvfs metadata, so it is set here as that user,
+        # through a session bus of their own. The frame of run 53197744193 shows
+        # exactly the untrusted state: "moalgebry-installer.desktop" under the icon
+        # and a red cross on it.
+        if command -v gio >/dev/null 2>&1; then
+            sudo -u live dbus-run-session -- gio set \
+                /home/live/Desktop/moalgebry-installer.desktop metadata::trusted true \
+                || print_warn "could not mark the desktop launcher trusted"
+            print_ok "desktop launcher: $(sudo -u live dbus-run-session -- gio info \
+                -a metadata::trusted /home/live/Desktop/moalgebry-installer.desktop 2>&1 | tail -1)"
+        else
+            print_warn "no gio on this image, so the desktop launcher stays untrusted"
+        fi
     fi
 else
     apt install -y calamares calamares-data qml6-module-qtquick-controls --install-recommends
