@@ -14,6 +14,7 @@ import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
 import traceback
 from pathlib import Path
@@ -265,6 +266,27 @@ try:
         if "CalamaresWindow::CalamaresWindow" in text[start:]:
             return "CalamaresWindow built"
         return None
+
+    def start_heartbeat(label, seconds=30):
+        """Say where the run is every half minute, so a stall names itself.
+
+        Run 53110010199 sat in the install phase for 113 minutes and run
+        53143739552 for more than 140, and both runs' logs said nothing while they
+        sat there: the only way to find out was to guess. The line carries the
+        elapsed time and the last thing the machine said, which is what tells a slow
+        step apart from a dead one.
+        """
+        started = time.monotonic()
+
+        def beat():
+            while True:
+                time.sleep(seconds)
+                lines = [line for line in serial_text().strip().splitlines() if line.strip()]
+                last = lines[-1][:180] if lines else "(nothing on the serial console)"
+                print(f"heartbeat [{label}]: {time.monotonic() - started:.0f}s, "
+                      f"last serial: {last}", flush=True)
+
+        threading.Thread(target=beat, daemon=True).start()
 
     def console_connect(path, seconds=120):
         """A socket to the machine's serial console."""
@@ -1959,6 +1981,7 @@ try:
     # a page nobody has looked at: the welcome page, the software page, the zram
     # chooser and the summary were all absent from this list, and the frames the user
     # was shown came from a flow that only existed for the test.
+    start_heartbeat("install")
     for page in ("welcome", "locale", "keyboard", "software", "partition", "drivers"):
         if not wait_for_window(page):
             raise SystemExit(f"the installer window never appeared on the {page} page")
