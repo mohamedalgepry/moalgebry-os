@@ -30,18 +30,6 @@ if [ -f /root/moalgebry-ci.env ]; then
     . /root/moalgebry-ci.env
 fi
 
-# This script runs at login on both the live session and the installed system. On the
-# live session it is in the way of the run that installs: the installer is on that
-# desktop, the run clicks through it, and a settings window opening and closing over it
-# turned a 40-minute install into two hours without a result (run 53010679727). A run
-# that photographs pages drives the live session and needs it; every other run is here
-# for the installed system, so the live session is left alone.
-if [ "$(cat /etc/hostname 2>/dev/null)" = "moalgebry-live" ] \
-    && [ "${MOALGEBRY_CI_SETTINGS_ONLY:-0}" != "1" ]; then
-    say "settings-open: skipped on the live session, this run photographs the installed system"
-    exit 0
-fi
-
 say() { printf '%s\n' "$*" >>/dev/ttyS0 2>/dev/null || true; }
 
 open_as_session() {
@@ -90,6 +78,25 @@ run_once() {
     fi
 }
 
+# One page, by number, left open long enough for the run to frame it once it stops
+# changing and no longer: the next page needs the same desktop.
+run_page() {
+    number=$1
+    label="page-$number"
+    say "settings-open: run=$label uptime=$(cut -d' ' -f1 /proc/uptime)"
+    open_as_session moalgebry-settings --page "$number" >/tmp/moalgebry-ci-open.log 2>&1 &
+    waited=0
+    while [ "$waited" -lt 75 ]; do
+        sleep 5
+        waited=$((waited + 5))
+        pgrep -u "$account" -f moalgebry-settings >/dev/null 2>&1 || break
+    done
+    say "settings-log: run=$label [$(tr '\n' ' ' </tmp/moalgebry-ci-open.log 2>/dev/null)]"
+    pkill -u "$account" -f moalgebry-settings >/dev/null 2>&1 || true
+    sleep 6
+    say "settings-close: run=$label"
+}
+
 # The screen has to stay awake for the whole visit. The session blanks after five
 # minutes of no input, which is exactly how long the three launches and their waits
 # take: the run then photographed "Display output is not active." instead of the
@@ -106,11 +113,30 @@ open_as_session gsettings set org.gnome.desktop.screensaver idle-activation-enab
 # run photographs pages instead of only reading numbers, the third one is left open
 # and named "stay", which is the window whose tabs are counted and whose pages are
 # photographed.
+# The installer's own window is on this desktop and it stays in front: the program
+# says "settings-window: shown after 6.0s" and the frame is the installer (run
+# 53041097049, all seven pages). A run that only photographs pages installs nothing,
+# so the installer is closed first - and only on that run, which the image now knows
+# from /root/moalgebry-ci.env.
+if [ "${MOALGEBRY_CI_SETTINGS_ONLY:-0}" = "1" ]; then
+    if pkill -f calamares >/dev/null 2>&1; then
+        say "settings-open: closed the installer so the window is not behind it"
+        sleep 8
+    fi
+fi
+
 sleep 60
 run_once with-fix kill moalgebry-settings
 run_once portal kill MOALGEBRY_CI_PORTAL=1 moalgebry-settings
 if [ "${MOALGEBRY_CI_SETTINGS_ONLY:-0}" = "1" ] && [ "${MOALGEBRY_CI_SETTINGS_TIMING:-0}" != "1" ]; then
-    run_once stay keep moalgebry-settings
+    # One window per page, opened by number. The run photographs the page the program
+    # was asked for, and nothing clicks the tab strip: a click that never reached the
+    # leftmost tab is what left the seventh page unphotographed in run 52996012274.
+    page=1
+    while [ "$page" -le 7 ]; do
+        run_page "$page"
+        page=$((page + 1))
+    done
 else
     run_once with-fix-again kill moalgebry-settings
 fi
