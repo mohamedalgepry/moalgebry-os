@@ -1744,6 +1744,23 @@ try:
                     frame_to(path)
                     print(f"installer: {path.name}")
                     time.sleep(6)
+                # The welcome page is the one page whose footer was still English in
+                # an Arabic session. The question is whether choosing the language on
+                # that page translates it: the combo already shows العربية, so the
+                # choice is made again on the same page and the page is photographed
+                # again. Two ways in, because focus may or may not be on the combo:
+                # the keyboard first, then the combo itself when the frame is the size
+                # its position was read from.
+                press(send, ["down", "ret"], 6)
+                frame_to(inst / "installer-04-language-picked.png")
+                print("installer: installer-04-language-picked.png")
+                dims = pngcheck.size(str(inst / "installer-04-language-picked.png"))
+                if dims == (1024, 768):
+                    click_at(send, "0.1900,0.6690")
+                    time.sleep(4)
+                    press(send, ["down", "ret"], 6)
+                    frame_to(inst / "installer-05-language-clicked.png")
+                    print("installer: installer-05-language-clicked.png")
             else:
                 print("installer frames: no installer window within the wait")
 
