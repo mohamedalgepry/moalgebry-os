@@ -48,7 +48,18 @@ export QT_QPA_PLATFORMTHEME=gtk3
 # because this image is built for an Arabic-speaking user; MOALGEBRY_INSTALLER_LANG
 # overrides it. Note that Calamares ties the installer language to the location
 # page, so this also decides the language the installed system starts in.
-: "${MOALGEBRY_INSTALLER_LANG:=ar_EG.UTF-8}"
+# The session's language wins when it has one, and Arabic is the fallback for a
+# session that has none. It used to be the other way round - the launcher set Arabic
+# unconditionally - so a session started in English still got an Arabic installer,
+# and run 53197744193 walked an Arabic window while the run said en_US: its frames
+# show the Arabic sidebar and Arabic footer on every page.
+if [ -n "${MOALGEBRY_INSTALLER_LANG:-}" ]; then
+    :
+elif [ -n "${LANG:-}" ] && [ "${LANG%%.*}" != "C" ] && [ "${LANG%%.*}" != "POSIX" ]; then
+    MOALGEBRY_INSTALLER_LANG="$LANG"
+else
+    MOALGEBRY_INSTALLER_LANG=ar_EG.UTF-8
+fi
 export LANG="$MOALGEBRY_INSTALLER_LANG"
 export LANGUAGE="${MOALGEBRY_INSTALLER_LANG%%.*}"
 exec /usr/libexec/moalgebry-calamares "$@"
