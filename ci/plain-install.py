@@ -1974,7 +1974,7 @@ try:
         started = 0
         total = 0
         for line in text.splitlines():
-            match = re.search(r'Starting job ".*"\(\s*(\d+)\s*/\s*(\d+)\s*\)', line)
+            match = re.search(r'Starting job ".*"\s*\(\s*(\d+)\s*/\s*(\d+)\s*\)', line)
             if match:
                 started = int(match.group(1))
                 total = int(match.group(2))
