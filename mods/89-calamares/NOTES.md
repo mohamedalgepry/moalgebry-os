@@ -48,3 +48,25 @@ dialog, and "المحال" for Location (should be "الموقع" or "المحل
 a catalogue from `/usr/share/calamares/lang/` before its built-in one
 (`Retranslator.cpp`: `appDataDir() + "/lang/" + prefix + locale`), which is a
 supported place to ship a corrected catalogue. Scheduled after 0.15.
+
+## Known limit: a right-to-left run photographs one page, on purpose
+
+The interactive install gate runs in an English session. In a right-to-left
+session the footer's mnemonics are Arabic letters, so `Alt+N` and `Alt+I` reach
+nothing, and the two routes that were tried both failed in ways worth remembering:
+
+- A click at a point taken from the window's corner landed in the **location
+  page's map** and dragged the timezone pin to Antananarivo (run 53191646818). Six
+  presses, six map clicks, the installer never left the page - and the walk said
+  nothing, because a press makes no claim.
+- Tab then space presses whatever holds the focus, and the space bar **toggles a
+  checkbox**. The drivers and partition pages are full of them, so a run could
+  change what it installs while claiming to test it.
+
+So `ci/plain-install.py` stops as soon as it sees a right-to-left session, prints
+`page <name>: right-to-left session, visual check only - nothing is pressed`, and
+the run ends with a message that says it was a visual check. That is deliberate,
+not a skipped test: per-page Arabic frames need AT-SPI (stopped for now) or a
+press that cannot change an answer, and neither exists yet. The Arabic pages that
+matter for 0.15 - the welcome page and the location page - were photographed in
+run 53190350509.
