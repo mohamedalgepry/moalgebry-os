@@ -1604,6 +1604,17 @@ try:
         if reply.get("error"):
             print(f"forward button: Escape rejected: {reply['error']}")
         time.sleep(1)
+        dims = pngcheck.size(str(frame_path)) if frame_path else None
+        if dims and dims != (1920, 1080):
+            # The point below was measured on a 1920x1080 frame. On a 1024x768 run
+            # the click landed on the page's map instead of the footer - the frame of
+            # run 53159615407 shows the timezone pin moved to Antananarivo - and the
+            # map redrawing was then read as the page advancing. The button's own
+            # shortcut moves the page without geometry, so a frame that is not the
+            # size the point was measured on is advanced by the keyboard.
+            print(f"forward button: frame is {dims[0]}x{dims[1]}, pressing Next by its shortcut")
+            press_alt(sender, "n", "Next")
+            return
         point = point_from_corner(frame_path, 139, 19, NEXT_BUTTON, mirror=mirror)
         print(f"forward button: clicking {point}")
         click_at(sender, point)
