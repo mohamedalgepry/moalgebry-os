@@ -72,6 +72,7 @@ jobs:
           ./target/release/moalgebry-look list || echo "list exited $?"
           ./target/release/moalgebry-look current || echo "current exited $?"
           echo "--- the window"
+          dbus-run-session -- bash -c './target/release/moalgebry-settings & sleep 10; import -window root /tmp/settings.png; xdotool mousemove 430 28 click 1; sleep 3; import -window root /tmp/settings-memory.png; kill %1' || echo "the window exited $?"
           page="${{ inputs.page }}"
           page_args=""
           if [ -n "$page" ]; then page_args="--page $page"; fi
