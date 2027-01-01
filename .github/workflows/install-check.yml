@@ -46,6 +46,14 @@ on:
       # Photograph the installer itself on the settings-only path. Addition only:
       # it takes frames and presses nothing, so a fast live run can answer a
       # question about the installer's look instead of a hundred-minute install.
+      # Which firmware to run. The BIOS job has hung twice for over 100 minutes in
+      # the install phase, so iteration runs ask for uefi alone; a run before a
+      # release still runs both.
+      firmware:
+        description: Firmware to run
+        type: choice
+        options: ["", both, uefi, bios]
+        default: ""
       installer_frames:
         description: Fast live run - also photograph the installer window
         type: choice
@@ -112,7 +120,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        firmware: [bios, uefi]
+        firmware: ${{ fromJSON(inputs.firmware == 'uefi' && '["uefi"]' || (inputs.firmware == 'bios' && '["bios"]' || '["bios","uefi"]')) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 350
     env:
