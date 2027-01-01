@@ -822,6 +822,69 @@ try:
                 time.sleep(2)
             return None
 
+        if pages_only:
+            # One window per page, opened by number: the launcher asks the program for
+            # page N and says so, and the frame taken here is that page. Nothing clicks
+            # the strip, so a tab a click never reached cannot hide a page (run
+            # 52996012274 reached six of seven) and no frame can be filed under a tab
+            # it does not show.
+            names = ["appearance", "memory", "services", "updates", "appimage",
+                     "disks", "space"]
+            timings = {}
+            missing = []
+            for number, name in enumerate(names, start=1):
+                label = f"page-{number}"
+                # The first page comes after the two measured launches, which can take
+                # a quarter of an hour on a slow machine.
+                if wait_for_line(f"settings-open: run={label}",
+                                 1800 if number == 1 else 900) is None:
+                    print(f"settings: the launcher never opened page {number} ({name})")
+                    missing.append(name)
+                    continue
+                started = time.monotonic()
+                # The overview, because the program says the window was shown and the
+                # screen does not have it: the overview lists every window on every
+                # workspace, so the frame says whether it is elsewhere or not there at
+                # all (run 53049984155: seven windows shown, none on the screen).
+                press(sender, ["meta_l"], 0)
+                time.sleep(4)
+                frame_to(stage / f"page-{number}-overview.png")
+                press(sender, ["esc"], 0)
+                time.sleep(2)
+                shot = stage / f"page-{number}-{name}.png"
+                # The window is on its way up: wait for something that is not the bare
+                # desktop, then for the page to stop changing, and file that frame.
+                time_until(frame_to, shot,
+                           lambda path: pngcheck.distinct_colours(path) > 20, 120)
+                previous = stage / f"page-{number}-previous.png"
+                shutil.copyfile(shot, previous)
+                settled = 0.0
+                while settled < 40.0:
+                    time.sleep(0.5)
+                    settled += 0.5
+                    frame_to(shot)
+                    if pngcheck.changed_fraction(str(previous), str(shot)) < 0.0005:
+                        break
+                    shutil.copyfile(shot, previous)
+                took = time.monotonic() - started
+                timings[f"page {name}"] = took
+                print(f"settings: {shot.name} drawn in {took:.1f}s")
+                wait_for_line(f"settings-close: run={label}", 180)
+                # What the program itself said, in the launcher's own words: the line
+                # carries the program's output, and "settings-window: shown after Xs"
+                # is the program saying it put a window on screen. Without it a frame
+                # of the installer and a frame of a window that never opened look the
+                # same in this log (run 53035094277).
+                for line in serial_lines():
+                    if line.startswith(f"settings-log: run={label}"):
+                        print(f"settings: {line}")
+            for name, value in timings.items():
+                print(f"settings: {name}: {value:.1f}s")
+            if missing:
+                print("settings: pages that were never opened: " + ", ".join(missing))
+            return {"phase": phase, "pages": list(timings), "missing": missing,
+                    "installed": False, "removed": False}
+
         def wait_for_window(baseline_frame, seconds, name):
             """Seconds until the desktop is no longer the bare one, or None."""
             started = time.monotonic()
@@ -1291,15 +1354,7 @@ try:
                 if pngcheck.changed_fraction_in(str(earlier_frame), str(probe), body) < 0.004:
                     twin = earlier_name
                     break
-            if lit is None:
-                # No tab could be read as lit in this frame, so the only thing left to
-                # name it by would be the position that was clicked - and that is what
-                # filed the appearance page under "space" in run 52996012274. A frame
-                # whose name is not read off the frame is not named at all.
-                name = f"unsure-{position + 1}"
-                print(f"settings: no tab could be read as lit after the click at "
-                      f"{position + 1}, so the frame is not named")
-            elif moved < 0.004:
+            if moved < 0.004:
                 name = f"unsure-{position + 1}"
                 print(f"settings: the click at {position + 1} did not change the page "
                       f"({moved:.4f} of the body moved), so the frame is not named")
