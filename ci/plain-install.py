@@ -1612,15 +1612,16 @@ try:
             # map redrawing was then read as the page advancing. The button's own
             # shortcut moves the page without geometry, so a frame that is not the
             # size the point was measured on is advanced by the keyboard.
-            # The point was measured on the frames this project takes at 1024x768:
-            # the installer fills the screen there, and the footer's forward button
-            # sits at 0.142, 0.793 of the frame. The shortcut alone was not enough -
-            # run 53167896067 stopped on the keyboard page after two Alt+N presses,
-            # because that page keeps the focus in its layout list - so the measured
-            # point is clicked first and the shortcut is pressed after it.
-            print(f"forward button: frame is {dims[0]}x{dims[1]}, clicking the measured "
-                  f"point 0.1420,0.7930")
-            click_at(sender, "0.1420,0.7930")
+            # Focus, not geometry, is what eats a shortcut. Run 53167896067 pressed
+            # Alt+N twice on the keyboard page and nothing moved, because that page
+            # keeps the focus in its layout list, which swallows the key. A press on
+            # the page's own header takes the focus out of any list without touching
+            # a control, and then the button's own shortcut reaches it. Nothing here
+            # is measured off a frame, so no theme, font, language or resolution can
+            # move it.
+            print(f"forward button: frame is {dims[0]}x{dims[1]}, clearing focus on the "
+                  f"header and pressing Next by its shortcut")
+            click_at(sender, "0.5000,0.0800")
             time.sleep(1)
             press_alt(sender, "n", "Next")
             return
