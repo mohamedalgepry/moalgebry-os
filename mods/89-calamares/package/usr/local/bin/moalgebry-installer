@@ -1,0 +1,36 @@
+#!/bin/bash
+# Starts the installer with the desktop's own theme.
+#
+# Calamares is a Qt application started with sudo -E, and the environment it gets
+# does not carry QT_QPA_PLATFORMTHEME (it is written in /etc/environment, which
+# this launch path never reads) and cannot read the session's dconf. So Qt fell
+# back to its light default and GNOME drew a light title bar over a dark window:
+# run 53154021184's frames show the white strip above the dark page.
+#
+# The theme is read from the person whose desktop it is, not fixed here: someone
+# running the light theme should get a light title bar. When nothing can be read,
+# the dark theme this image ships is used.
+set -u
+user="${SUDO_USER:-}"
+theme=""
+if [ -n "$user" ]; then
+    # The setting lives in that user's dconf, which is reached over their own
+    # session bus: a root shell has neither the bus address nor the runtime
+    # directory, and without them gsettings answers nothing.
+    uid=$(id -u "$user" 2>/dev/null || true)
+    if [ -n "$uid" ] && [ -S "/run/user/$uid/bus" ]; then
+        theme=$(sudo -u "$user" \
+            XDG_RUNTIME_DIR="/run/user/$uid" \
+            DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+            gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'")
+    fi
+fi
+if [ -z "$theme" ]; then
+    theme=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'")
+fi
+case "$theme" in
+    ""|*"No such schema"*) theme="Adwaita-dark" ;;
+esac
+export GTK_THEME="$theme"
+export QT_QPA_PLATFORMTHEME=gtk3
+exec /usr/libexec/moalgebry-calamares "$@"
