@@ -25,6 +25,13 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 print_ok "Installing the welcome window..."
 install -d -m 0755 /usr/libexec /usr/share/moalgebry
+# The live session's first window: try Moalgebry, or install it. It runs only in
+# the live session and never in a CI build (both checked inside the program), so a
+# shipped image asks the question and a test run is not blocked by a window.
+install -m 0755 "$here/files/moalgebry-live-welcome" /usr/local/bin/moalgebry-live-welcome
+install -d -m 0755 /etc/xdg/autostart
+install -m 0644 "$here/files/moalgebry-live-welcome.desktop" \
+    /etc/xdg/autostart/moalgebry-live-welcome.desktop
 install -m 0755 "$here/files/moalgebry-welcome" /usr/libexec/moalgebry-welcome
 # A launcher in PATH too, because the menu entry and the autostart both use it.
 install -d -m 0755 /usr/local/bin
