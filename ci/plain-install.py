@@ -1984,12 +1984,15 @@ try:
                 if before_row is not None and row is None:
                     print(f"page {page}: advanced (the step list is gone: the progress page)")
                     return True
-                # No step list to read on either frame, so the old measure is all
-                # there is.
-                change = pngcheck.changed_fraction(str(before), str(after))
-                if change >= 0.02:
-                    print(f"page {page}: advanced ({change:.3f} of the frame changed)")
-                    return True
+                # No step list on either frame: the page cannot be said to have
+                # moved. A fraction of the frame changing is not evidence - the
+                # location page repaints its map (43% of the frame in run
+                # 53179419785) while sitting exactly where it was, and every page
+                # after it was then walked on paper. The lit step is the only
+                # measure, and without it the run says so instead of guessing.
+                print(f"page {page}: no step list on the frame; not counting a frame "
+                      f"change as an advance")
+                continue
             return False
 
         if page == "summary":
