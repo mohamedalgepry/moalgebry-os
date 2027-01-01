@@ -246,6 +246,26 @@ try:
             {"type": "btn", "data": {"down": False, "button": "left"}},
         ]}})
 
+    def installer_window_evidence():
+        """Why the installer window is believed to exist, or None.
+
+        Read from the installer's own debug log on the serial console, never from a
+        colour. A GNOME session blanks its output after a few idle minutes, and a
+        blanked screen is a frame with no window in it: run 53121999199 read "no
+        window" from black frames for its whole wait, while run 53126746771, same
+        image and same job, photographed the installer drawing its first page at
+        eight minutes. Calamares names the moment it builds the window
+        ("CalamaresWindow::CalamaresWindow"), and that line is the process saying
+        the window exists.
+        """
+        text = serial_text()
+        start = text.rfind("=== ci-install begin ===")
+        if start < 0:
+            return None
+        if "CalamaresWindow::CalamaresWindow" in text[start:]:
+            return "CalamaresWindow built"
+        return None
+
     def console_connect(path, seconds=120):
         """A socket to the machine's serial console."""
         deadline = time.monotonic() + seconds
@@ -1699,6 +1719,34 @@ try:
                                  os.environ.get("INSTALL_PASSWORD", "moalgebry"))
         print("settings only: done", facts)
 
+        if os.environ.get("MOALGEBRY_CI_INSTALLER_FRAMES", "0") == "1":
+            # The installer on the live session, photographed. The live session
+            # starts its own installer at login, and this path used to photograph
+            # only the settings window: every question about the installer's look -
+            # the dark sheet, the welcome page, the footer - cost a hundred-minute
+            # install run to answer. This takes frames and presses nothing, so the
+            # installer's own progress is untouched.
+            inst = out / "installer"
+            inst.mkdir(parents=True, exist_ok=True)
+            deadline = time.monotonic() + int(
+                os.environ.get("INSTALLER_WAIT_SECONDS", "900"))
+            evidence = None
+            while time.monotonic() < deadline:
+                evidence = installer_window_evidence()
+                if evidence:
+                    break
+                nudge()
+                time.sleep(5)
+            if evidence:
+                print(f"installer frames: window up ({evidence})")
+                for i in range(1, 4):
+                    path = inst / f"installer-{i:02d}.png"
+                    frame_to(path)
+                    print(f"installer: {path.name}")
+                    time.sleep(6)
+            else:
+                print("installer frames: no installer window within the wait")
+
         if os.environ.get("MOALGEBRY_CI_CONSOLE_ONLY") == "1" and sock is not None:
             # The Start menu belongs to the shell, and on some boots no keystroke
             # reaches the session at all, so pressing Super proves nothing. ArcMenu
@@ -1779,26 +1827,6 @@ try:
         press(send, ["esc"], 4)
 
         raise SystemExit(0)
-
-    def installer_window_evidence():
-        """Why the installer window is believed to exist, or None.
-
-        Read from the installer's own debug log on the serial console, never from a
-        colour. A GNOME session blanks its output after a few idle minutes, and a
-        blanked screen is a frame with no window in it: run 53121999199 read "no
-        window" from black frames for its whole wait, while run 53126746771, same
-        image and same job, photographed the installer drawing its first page at
-        eight minutes. Calamares names the moment it builds the window
-        ("CalamaresWindow::CalamaresWindow"), and that line is the process saying
-        the window exists.
-        """
-        text = serial_text()
-        start = text.rfind("=== ci-install begin ===")
-        if start < 0:
-            return None
-        if "CalamaresWindow::CalamaresWindow" in text[start:]:
-            return "CalamaresWindow built"
-        return None
 
     def wait_for_window(page, seconds=1200):
         """Wait until the installer window exists, so a click has a target.
