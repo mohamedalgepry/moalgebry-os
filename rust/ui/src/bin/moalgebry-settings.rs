@@ -22,6 +22,9 @@ static STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::n
 static STAGE_ENV: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
 static STAGE_GTK: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
 static STAGE_BUILT: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+/// The page the window was asked to open on, from `--page N`. Taken out of the
+/// arguments before the application parses them, and read where the window is built.
+static OPEN_PAGE: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
 
 /// The timing lines are for a run, not for a person's journal.
 fn timing() -> bool {
@@ -1584,12 +1587,7 @@ fn build_window(app: &adw::Application) {
     // strip lands on the window's own edge, and the leftmost tab was never reached in
     // run 52996012274 - so the page can be asked for instead of clicked. Nothing a
     // person's session does passes this.
-    let wanted = std::env::args()
-        .collect::<Vec<String>>()
-        .windows(2)
-        .find(|pair| pair[0] == "--page")
-        .and_then(|pair| pair[1].parse::<usize>().ok());
-    if let Some(number) = wanted {
+    if let Some(Some(number)) = OPEN_PAGE.get().copied() {
         match pages.get(number.saturating_sub(1)) {
             Some(page) => window.set_visible_page(page),
             None => eprintln!("--page {number} is outside 1 to {}", pages.len()),
@@ -1815,8 +1813,24 @@ fn main() -> ExitCode {
             }
         };
     }
+    // `--page N` opens the window on that page. It is taken out of the arguments
+    // before the application parses them: GApplication refuses an option it does not
+    // know, so `moalgebry-settings --page 7` said "Unknown option --page" and exited
+    // without a window - run 53028614426 filed seven frames of the installer and no
+    // settings window at all.
+    let mut kept: Vec<String> = Vec::new();
+    let mut wanted: Option<usize> = None;
+    let mut rest = arguments.iter();
+    while let Some(argument) = rest.next() {
+        if argument == "--page" {
+            wanted = rest.next().and_then(|value| value.parse::<usize>().ok());
+            continue;
+        }
+        kept.push(argument.clone());
+    }
+    let _ = OPEN_PAGE.set(wanted);
     let app = adw::Application::builder().application_id(APP_ID).build();
     app.connect_activate(build_window);
-    app.run();
+    app.run_with_args(&kept);
     ExitCode::SUCCESS
 }
