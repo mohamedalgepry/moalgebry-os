@@ -1619,14 +1619,15 @@ try:
             # a control, and then the button's own shortcut reaches it. Nothing here
             # is measured off a frame, so no theme, font, language or resolution can
             # move it.
-            print(f"forward button: frame is {dims[0]}x{dims[1]}, clearing focus on the "
-                  f"footer and pressing Next by its shortcut")
-            # Not a measured button: the middle of the footer band is empty on every
-            # page, and clicking it takes the focus out of whatever has it - the map on
-            # the location page swallows the mnemonic, which is why run 53173987790
-            # sat there while Alt+N went nowhere. The header was tried first and the
-            # point fell above the window, on the desktop.
-            click_at(sender, "0.5000,0.7930")
+            print(f"forward button: frame is {dims[0]}x{dims[1]}, moving the focus off "
+                  f"the page and pressing Next by its shortcut")
+            # No point at all. A press anywhere is a press on something: on the
+            # location page it moves the timezone pin, and the header press of run
+            # 53173987790 landed above the window, on the desktop, so the map kept the
+            # focus and swallowed the mnemonic. Tab moves the focus to the next widget
+            # without pressing anything, and then the button's own shortcut reaches
+            # the button. Neither depends on a theme, a font, a language or a size.
+            press(sender, ["tab"], 1)
             time.sleep(1)
             press_alt(sender, "n", "Next")
             return
