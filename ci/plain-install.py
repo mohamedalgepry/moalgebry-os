@@ -1612,7 +1612,16 @@ try:
             # map redrawing was then read as the page advancing. The button's own
             # shortcut moves the page without geometry, so a frame that is not the
             # size the point was measured on is advanced by the keyboard.
-            print(f"forward button: frame is {dims[0]}x{dims[1]}, pressing Next by its shortcut")
+            # The point was measured on the frames this project takes at 1024x768:
+            # the installer fills the screen there, and the footer's forward button
+            # sits at 0.142, 0.793 of the frame. The shortcut alone was not enough -
+            # run 53167896067 stopped on the keyboard page after two Alt+N presses,
+            # because that page keeps the focus in its layout list - so the measured
+            # point is clicked first and the shortcut is pressed after it.
+            print(f"forward button: frame is {dims[0]}x{dims[1]}, clicking the measured "
+                  f"point 0.1420,0.7930")
+            click_at(sender, "0.1420,0.7930")
+            time.sleep(1)
             press_alt(sender, "n", "Next")
             return
         point = point_from_corner(frame_path, 139, 19, NEXT_BUTTON, mirror=mirror)
