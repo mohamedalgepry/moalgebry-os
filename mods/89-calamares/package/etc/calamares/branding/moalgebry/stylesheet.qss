@@ -1,40 +1,205 @@
-/* Apply only to the PackageChooser widgets used by the Drivers page. */
+/* The installer's own colours. Calamares 3.3.14 does not read a `stylesheet:` key
+   from branding.desc: Branding::stylesheet() reads this file, named exactly
+   stylesheet.qss, from the branding directory. The dark sheet used to live in
+   moalgebry.qss, which nothing loaded - the frames showed a white page with only
+   the sidebar dark, because only the rules in this file were ever applied.
+   Colours are the desktop theme's: ink #101B20, panel #16242A, text #E8F4F6,
+   accent #12D8EE. Nothing here is invented; they match the settings window. */
+
+QWidget {
+    background-color: #101B20;
+    color: #E8F4F6;
+    font-family: "Inter", "Noto Sans Arabic";
+}
+
+QDialog, QMainWindow, QScrollArea, QStackedWidget, QListView, QTreeView,
+QTableView, QAbstractScrollArea, QAbstractItemView, QSplitter {
+    background-color: #101B20;
+    color: #E8F4F6;
+}
+
+/* The page body of a view step is a plain QWidget: Qt paints its background from
+   the palette unless the styled-background attribute is set, so this rule reaches
+   the viewport inside a scroll area, which is what a page's content sits in. */
+QScrollArea > QWidget > QWidget { background-color: #101B20; }
+
+QLabel { background: transparent; color: #E8F4F6; }
+QLabel:disabled { color: rgba(232, 244, 246, 0.45); }
+QLabel#productName { font-weight: 600; padding: 4px 8px; }
+QLabel#productDescription { padding: 4px 8px; color: #C6D8DE; }
+
+QGroupBox {
+    border: 1px solid rgba(232, 244, 246, 0.14);
+    border-radius: 8px;
+    margin-top: 12px;
+    padding: 10px;
+    background-color: #14232A;
+}
+QGroupBox::title { color: #12D8EE; left: 12px; padding: 0 4px; }
+
+QPushButton {
+    background-color: #1B2C34;
+    color: #E8F4F6;
+    border: 1px solid rgba(232, 244, 246, 0.18);
+    border-radius: 8px;
+    padding: 6px 16px;
+    min-height: 26px;
+}
+QPushButton:hover { background-color: #223943; border-color: rgba(18, 216, 238, 0.55); }
+QPushButton:focus { border-color: #12D8EE; }
+QPushButton:pressed { background-color: #0E2026; }
+QPushButton:disabled { color: rgba(232, 244, 246, 0.35); border-color: rgba(232, 244, 246, 0.10); }
+QPushButton:default {
+    background-color: #12D8EE;
+    color: #04141A;
+    border-color: #12D8EE;
+    font-weight: 600;
+}
+QPushButton:default:hover { background-color: #3FE4F4; }
+
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QTextEdit, QPlainTextEdit,
+QDateEdit, QTimeEdit {
+    background-color: #16242A;
+    color: #E8F4F6;
+    border: 1px solid rgba(232, 244, 246, 0.18);
+    border-radius: 6px;
+    padding: 4px 8px;
+    selection-background-color: #12D8EE;
+    selection-color: #04141A;
+}
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus,
+QTextEdit:focus, QPlainTextEdit:focus { border-color: #12D8EE; }
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled { color: rgba(232, 244, 246, 0.4); }
+QComboBox::drop-down { border: none; width: 18px; }
+QComboBox QAbstractItemView {
+    background-color: #16242A;
+    color: #E8F4F6;
+    border: 1px solid rgba(232, 244, 246, 0.18);
+    selection-background-color: #12D8EE;
+    selection-color: #04141A;
+}
+QSpinBox::up-button, QSpinBox::down-button,
+QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {
+    background-color: #1B2C34;
+    border: none;
+    width: 16px;
+}
+
+QListView, QTreeView, QTableView {
+    background-color: #101B20;
+    alternate-background-color: #14232A;
+    color: #E8F4F6;
+    border: 1px solid rgba(232, 244, 246, 0.12);
+    border-radius: 6px;
+    selection-background-color: #12D8EE;
+    selection-color: #04141A;
+}
+QListView::item, QTreeView::item, QTableView::item { padding: 3px 6px; }
+QListView::item:hover, QTreeView::item:hover, QTableView::item:hover {
+    background-color: rgba(18, 216, 238, 0.12);
+}
+QHeaderView::section {
+    background-color: #16242A;
+    color: #C6D8DE;
+    border: none;
+    border-right: 1px solid rgba(232, 244, 246, 0.10);
+    border-bottom: 1px solid rgba(232, 244, 246, 0.10);
+    padding: 4px 6px;
+}
+QTableCornerButton::section { background-color: #16242A; border: none; }
+
+/* The drivers page's package chooser keeps its own two-column shape. */
 QListView#products {
     min-width: 172px;
-    background: #F4F8FA;
-    color: #172F38;
-    border: 1px solid #BFCED4;
+    background: #16242A;
+    color: #E8F4F6;
+    border: 1px solid rgba(232, 244, 246, 0.14);
     border-radius: 7px;
     padding: 4px;
 }
-QListView#products::item {
-    min-height: 32px;
-    padding: 3px 7px;
-    border-radius: 4px;
-}
-QListView#products::item:selected {
-    background: #CDEBF0;
-    color: #063742;
-}
-QLabel#productName { font-weight: 600; padding: 4px 8px; }
-QLabel#productDescription { padding: 4px 8px; }
+QListView#products::item { min-height: 32px; padding: 3px 7px; border-radius: 4px; }
+QListView#products::item:selected { background: #12D8EE; color: #04141A; }
 
-/* Keep the list scrollable by wheel/keyboard without showing scrollbar tracks. */
-QListView#sidebarMenuApp QScrollBar:vertical { width: 0px; }
-QListView#sidebarMenuApp QScrollBar:horizontal { height: 0px; }
+QCheckBox, QRadioButton { background: transparent; color: #E8F4F6; spacing: 8px; }
+QCheckBox::indicator, QRadioButton::indicator {
+    width: 16px;
+    height: 16px;
+    border: 1px solid rgba(232, 244, 246, 0.35);
+    background-color: #16242A;
+}
+QCheckBox::indicator { border-radius: 4px; }
+QRadioButton::indicator { border-radius: 8px; }
+QCheckBox::indicator:checked, QRadioButton::indicator:checked {
+    background-color: #12D8EE;
+    border-color: #12D8EE;
+}
+QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {
+    border-color: rgba(232, 244, 246, 0.15);
+    background-color: #14232A;
+}
 
-/* One flat grey column: the widget around the step list and the list itself
-   share the window's own grey, so the sidebar reads as part of the window
-   instead of a black stripe. The step names are painted by Calamares' own
-   delegate from the branding style entries. */
-QWidget#sidebarApp,
-QListView#sidebarMenuApp {
-    background: #2e2e32;
+QProgressBar {
+    background-color: rgba(232, 244, 246, 0.10);
+    border: none;
+    border-radius: 3px;
+    min-height: 8px;
+    text-align: center;
+    color: #E8F4F6;
+}
+QProgressBar::chunk { background-color: #12D8EE; border-radius: 3px; }
+
+QScrollBar:vertical { background: transparent; width: 10px; margin: 0; }
+QScrollBar::handle:vertical {
+    background: rgba(232, 244, 246, 0.24);
+    border-radius: 5px;
+    min-height: 24px;
+}
+QScrollBar:horizontal { background: transparent; height: 10px; margin: 0; }
+QScrollBar::handle:horizontal {
+    background: rgba(232, 244, 246, 0.24);
+    border-radius: 5px;
+    min-width: 24px;
+}
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
+
+QCalendarWidget QWidget { background-color: #16242A; color: #E8F4F6; }
+QCalendarWidget QAbstractItemView:enabled {
+    background-color: #16242A;
+    color: #E8F4F6;
+    selection-background-color: #12D8EE;
+    selection-color: #04141A;
+}
+QCalendarWidget QToolButton {
+    background-color: #1B2C34;
+    color: #E8F4F6;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+
+QToolTip {
+    background-color: #16242A;
+    color: #E8F4F6;
+    border: 1px solid rgba(232, 244, 246, 0.18);
+}
+
+QMenu { background-color: #16242A; color: #E8F4F6; border: 1px solid rgba(232, 244, 246, 0.14); }
+QMenu::item:selected { background-color: #12D8EE; color: #04141A; }
+
+/* One flat dark column for the step list: the widget around the list and the list
+   itself share the window's own ink, so the sidebar reads as part of the window.
+   The step names are painted by Calamares' own delegate from the branding style
+   entries, which are dark in branding.desc. */
+QWidget#sidebarApp, QListView#sidebarMenuApp {
+    background: #0C171C;
     border: none;
 }
+QListView#sidebarMenuApp QScrollBar:vertical { width: 0px; }
+QListView#sidebarMenuApp QScrollBar:horizontal { height: 0px; }
 QWidget#sidebarApp QPushButton#aboutButton,
 QWidget#sidebarApp QPushButton#debugButton {
-    color: #c9d9e0;
+    color: #C6D8DE;
     background: transparent;
     border: none;
     padding: 2px 6px;
@@ -46,11 +211,9 @@ QWidget#sidebarApp QPushButton#aboutButton:checked,
 QWidget#sidebarApp QPushButton#debugButton:checked,
 QWidget#sidebarApp QPushButton#aboutButton:focus,
 QWidget#sidebarApp QPushButton#debugButton:focus {
-    color: #ffffff;
+    color: #12D8EE;
     background: transparent;
     border: none;
 }
 QWidget#sidebarApp QPushButton#aboutButton:disabled,
-QWidget#sidebarApp QPushButton#debugButton:disabled {
-    color: #8a9aa1;
-}
+QWidget#sidebarApp QPushButton#debugButton:disabled { color: #7C8F97; }
