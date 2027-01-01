@@ -1956,6 +1956,25 @@ try:
         print(serial_text()[-3000:])
         return False
 
+    def press_by_focus(tabs):
+        """Press the focused button with the space bar, after moving the focus.
+
+        A right-to-left footer translates the buttons' mnemonics into Arabic
+        letters, so Alt+N and Alt+I reach nothing there, and a point taken from a
+        frame lands in the page body: run 53191646818 clicked the location page's
+        map six times and dragged the timezone pin to Antananarivo while the walk
+        printed one press per page. The keyboard is the same in every language, so
+        the focus is moved with Tab and the space bar presses whatever holds it.
+        Each call tabs one step further than the last, so a page with more widgets
+        in front of its buttons is still reached, and the installer's own job line
+        is what says the right button was pressed.
+        """
+        for _ in range(max(1, tabs)):
+            send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "tab"}]}})
+            time.sleep(0.25)
+        send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "spc"}]}})
+        time.sleep(0.5)
+
     # How many times the forward button may be pressed before the run gives up.
     # The flow has eight pages, so twelve presses is three more than the walk needs,
     # and a press that lands on a page whose Next is disabled does nothing.
@@ -2013,21 +2032,16 @@ try:
             # clicked where Next has been instead.
             press_alt(send, "i", "Install")
             if rtl_session():
-                dims = pngcheck.size(str(before))
-                edges = pngcheck.window_edges(str(before))
-                if dims and edges:
-                    point = f"{(edges[0] + 139) / dims[0]:.4f},{(edges[1] - 19) / dims[1]:.4f}"
-                    click_at(send, point)
+                press_by_focus(presses[0])
         else:
-            # Escape first, in case a dialog is open, then the button's own
-            # mnemonic, which does not move with the theme or the resolution. In a
-            # right-to-left footer the button is on the other side, so it is clicked
-            # there after the mnemonic.
+            # Escape first, in case a dialog is open, then the button by its own
+            # mnemonic, which does not move with the theme or the resolution.
             send({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "esc"}]}})
             time.sleep(1)
-            press_alt(send, "n", "Next")
             if rtl_session():
-                click_next(send, 0, before, mirror=True)
+                press_by_focus(presses[0])
+            else:
+                press_alt(send, "n", "Next")
         print(f"pressed the forward button on the {page} page ({presses[0]}/{press_budget}), "
               f"waiting for the job queue", flush=True)
         shot(f"step-{page}-after.png")
@@ -2291,11 +2305,17 @@ try:
         if install_began:
             break
         frame_to(progress)
-        point = forward_point(progress)
+        if rtl_session():
+            print(f"page users: moving the focus and pressing the button that has it "
+                  f"(attempt {attempt}, right-to-left)")
+            press_by_focus(attempt)
+            point = None
+        else:
+            point = forward_point(progress)
         if point:
             print(f"page users: clicking the forward button at {point} (attempt {attempt})")
             click_at(send, point)
-        else:
+        elif not rtl_session():
             # The frame gave no footer to measure - a dark installer has no bright run
             # for window_edges - so the forward button is pressed by its own shortcut.
             # No theme or resolution moves a shortcut.
