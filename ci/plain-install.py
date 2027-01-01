@@ -1620,8 +1620,13 @@ try:
             # is measured off a frame, so no theme, font, language or resolution can
             # move it.
             print(f"forward button: frame is {dims[0]}x{dims[1]}, clearing focus on the "
-                  f"header and pressing Next by its shortcut")
-            click_at(sender, "0.5000,0.0800")
+                  f"footer and pressing Next by its shortcut")
+            # Not a measured button: the middle of the footer band is empty on every
+            # page, and clicking it takes the focus out of whatever has it - the map on
+            # the location page swallows the mnemonic, which is why run 53173987790
+            # sat there while Alt+N went nowhere. The header was tried first and the
+            # point fell above the window, on the desktop.
+            click_at(sender, "0.5000,0.7930")
             time.sleep(1)
             press_alt(sender, "n", "Next")
             return
