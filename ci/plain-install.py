@@ -842,6 +842,15 @@ try:
                     missing.append(name)
                     continue
                 started = time.monotonic()
+                # The overview, because the program says the window was shown and the
+                # screen does not have it: the overview lists every window on every
+                # workspace, so the frame says whether it is elsewhere or not there at
+                # all (run 53049984155: seven windows shown, none on the screen).
+                press(sender, ["meta_l"], 0)
+                time.sleep(4)
+                frame_to(stage / f"page-{number}-overview.png")
+                press(sender, ["esc"], 0)
+                time.sleep(2)
                 shot = stage / f"page-{number}-{name}.png"
                 # The window is on its way up: wait for something that is not the bare
                 # desktop, then for the page to stop changing, and file that frame.
