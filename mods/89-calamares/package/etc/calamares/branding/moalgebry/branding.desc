@@ -42,8 +42,9 @@ slideshow: "show.qml"
 windowExpanding: normal
 windowSize: "1024,660"
 
-# Our own colours for the widgets the GTK platform theme does not reach.
-stylesheet: "moalgebry.qss"
+# The installer's colours are in stylesheet.qss beside this file. Calamares 3.3.14
+# reads that name itself (Branding::stylesheet()) and ignores a `stylesheet:` key
+# here, which is why the sheet named below was never applied.
 
 style:
   # Calamares 3.3.14 looks these up by their enum names. With the lowercase
