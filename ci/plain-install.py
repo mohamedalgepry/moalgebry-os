@@ -2104,7 +2104,17 @@ try:
         edges = pngcheck.window_edges(str(frame_path))
         if not (dims and edges):
             return None
-        return f"{(edges[0] + 139) / dims[0]:.4f},{(edges[1] - 19) / dims[1]:.4f}"
+        x = (edges[0] + 139) / dims[0]
+        y = (edges[1] - 19) / dims[1]
+        # window_edges measures the longest bright run, and the installer is dark now:
+        # on the 1024x768 frame of run 53153906710 it returned a box in the middle of
+        # the screen and the click landed at 0.3643,0.4089 - four presses into the
+        # middle of the account page. The footer is the bottom of the window and the
+        # forward button sits left of centre there, so anything else is not the button
+        # and is not clicked.
+        if not (0.80 <= y <= 0.99 and 0.02 <= x <= 0.50):
+            return None
+        return f"{x:.4f},{y:.4f}"
 
     def field_pixels(frame_path, dx, dy):
         """How many dark pixels a field holds, in the window's own terms.
@@ -2185,14 +2195,21 @@ try:
         if point:
             print(f"page users: clicking the forward button at {point} (attempt {attempt})")
             click_at(send, point)
-            deadline = time.monotonic() + 25
-            while time.monotonic() < deadline:
-                time.sleep(5)
-                if 'Starting job "' in serial_text():
-                    install_began = True
-                    break
-            if install_began:
+        else:
+            # The frame gave no footer to measure - a dark installer has no bright run
+            # for window_edges - so the forward button is pressed by its own shortcut.
+            # No theme or resolution moves a shortcut.
+            print(f"page users: no footer to measure; pressing Next by its shortcut "
+                  f"(attempt {attempt})")
+            press_alt(send, "n", "Next")
+        deadline = time.monotonic() + 25
+        while time.monotonic() < deadline:
+            time.sleep(5)
+            if 'Starting job "' in serial_text():
+                install_began = True
                 break
+        if install_began:
+            break
         print(f"page users: attempt {attempt} left the installer where it was")
     if not install_began:
         raise SystemExit(
