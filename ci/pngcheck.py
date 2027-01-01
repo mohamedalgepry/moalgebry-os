@@ -349,6 +349,47 @@ def window_edges(path, threshold=200, top_fraction=0.05, bottom_fraction=0.94, m
         if left is None or best[0] > 0:
             left = best[1] if left is None else min(left, best[1])
         bottom = y
+    if left is not None and bottom is not None:
+        return left, bottom
+    # The window is dark now, so there is no bright run to measure and this returned
+    # None on every frame of a dark installer - which is what made step_highlight
+    # answer "no step list" on every page and stopped run 53184860574 at the welcome
+    # page. A window's body is one flat colour across its whole width while the
+    # wallpaper behind it is not, so the longest run of one colour is the window.
+    return _uniform_run_edges(path)
+
+
+def _uniform_run_edges(path, top_fraction=0.05, bottom_fraction=0.94,
+                       min_run=300, tolerance=3):
+    """The window's left edge and bottom by its longest single-colour run."""
+    dims = size(path)
+    if not dims:
+        return None
+    width, height = dims
+    left = bottom = None
+    for y, line, channels in rows(path):
+        if y < height * top_fraction or y > height * bottom_fraction:
+            continue
+        best = (0, None)
+        run_start = 0
+        base = (line[0], line[1], line[2])
+        for x in range(channels, len(line), channels):
+            pixel = (line[x], line[x + 1], line[x + 2])
+            if (abs(pixel[0] - base[0]) > tolerance
+                    or abs(pixel[1] - base[1]) > tolerance
+                    or abs(pixel[2] - base[2]) > tolerance):
+                length = x // channels - run_start
+                if length > best[0]:
+                    best = (length, run_start)
+                run_start = x // channels
+                base = pixel
+        length = (len(line) // channels) - run_start
+        if length > best[0]:
+            best = (length, run_start)
+        if best[0] < min_run:
+            continue
+        left = best[1] if left is None else min(left, best[1])
+        bottom = y
     if left is None or bottom is None:
         return None
     return left, bottom
