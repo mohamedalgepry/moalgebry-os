@@ -481,6 +481,11 @@ fi
 # Test-only: run the unattended install from here, because this report is the
 # one thing the session is known to run. The installer announces itself on the
 # serial console, which is what the harness waits for.
+# Can a program inside the guest press a button by its accessibility name? The
+# harness drives the installer with keystrokes today, and a keystroke is eaten by
+# whatever holds the focus. AT-SPI names the button itself, so the answer is
+# printed on the serial console once per session instead of guessed.
+echo "atspi: $(python3 -c 'import gi; gi.require_version("Atspi", "2.0"); from gi.repository import Atspi; print("available")' 2>&1 | tail -1)"
 if [ -e /etc/moalgebry-ci-install ]; then
     /usr/local/bin/moalgebry-ci-install
 fi
