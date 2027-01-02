@@ -501,6 +501,20 @@ echo "desktop trust script: $(ls -l /usr/local/bin/moalgebry-desktop-trust 2>&1)
 echo "desktop trust last run: $(cat /tmp/moalgebry-desktop-trust 2>&1)"
 echo "desktop trust log:"
 cat /tmp/moalgebry-desktop-trust.log 2>&1 | tail -20
+# Why nothing is drawn, now that the write is known to land and ding is known to
+# run (run 53293518348: the log above shows the value written, the journal shows
+# its process). Everything below is a read: it changes nothing, and it answers the
+# next question - whether ding is in the shell's disabled list, what its own
+# settings are, which directory it treats as the desktop, and what it said.
+live_env="XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus"
+echo "ding state:"
+sudo -u live env $live_env gnome-extensions info ding@rastersoft.com 2>&1 | sed -n '1,12p'
+echo "disabled-extensions: $(sudo -u live env $live_env gsettings get org.gnome.shell disabled-extensions 2>&1)"
+echo "desktop dir: $(sudo -u live env HOME=/home/live xdg-user-dir DESKTOP 2>&1)"
+echo "ding settings:"
+sudo -u live env $live_env gsettings list-recursively org.gnome.shell.extensions.ding 2>&1 | head -40
+echo "ding journal:"
+journalctl -b -q --no-pager 2>/dev/null | grep -iE 'ding@rastersoft|desktop-icons' | tail -40
 if [ -e /etc/moalgebry-ci-install ]; then
     /usr/local/bin/moalgebry-ci-install
 fi
