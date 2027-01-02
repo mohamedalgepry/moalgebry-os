@@ -64,14 +64,22 @@ DESKTOP
         # through a session bus of their own. The frame of run 53197744193 shows
         # exactly the untrusted state: "moalgebry-installer.desktop" under the icon
         # and a red cross on it.
-        if command -v gio >/dev/null 2>&1; then
-            sudo -u live dbus-run-session -- gio set \
-                /home/live/Desktop/moalgebry-installer.desktop metadata::trusted true \
-                || print_warn "could not mark the desktop launcher trusted"
-            print_ok "desktop launcher: $(sudo -u live dbus-run-session -- gio info \
-                -a metadata::trusted /home/live/Desktop/moalgebry-installer.desktop 2>&1 | tail -1)"
+        # Every call here is wrapped in `timeout`: a gvfs metadata daemon that does
+        # not answer waits for a bus that is not coming, and the first version of this
+        # hung the image build for over two hours in the "Build the image" step. A
+        # build that cannot set the flag says so and moves on.
+        if command -v gio >/dev/null 2>&1 && command -v dbus-run-session >/dev/null 2>&1; then
+            if timeout 30 sudo -u live dbus-run-session -- gio set \
+                /home/live/Desktop/moalgebry-installer.desktop metadata::trusted true; then
+                trusted=$(timeout 30 sudo -u live dbus-run-session -- gio info \
+                    -a metadata::trusted /home/live/Desktop/moalgebry-installer.desktop 2>&1 \
+                    | tail -1 || true)
+                print_ok "desktop launcher: ${trusted:-no answer}"
+            else
+                print_warn "could not mark the desktop launcher trusted (gio gave no answer in 30s)"
+            fi
         else
-            print_warn "no gio on this image, so the desktop launcher stays untrusted"
+            print_warn "no gio or dbus-run-session on this image, so the desktop launcher stays untrusted"
         fi
     fi
 else
