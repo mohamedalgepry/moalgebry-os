@@ -88,3 +88,27 @@ session. It does two things, and both are deliberate:
 after their next login. Nobody has asked to keep them off, and an image whose only
 desktop icon cannot be seen is worse. If that changes, the enable belongs in the
 first-login setup instead of in an entry that runs every session.
+
+### The desktop icons are still not drawn: deferred to 0.15.1
+
+Three attempts, none of them drew an icon on the desktop:
+
+1. **The default look's enabled list** (`render-theme-dconf.sh`) was empty and now
+   names `ding@rastersoft.com`. No effect: this image's user database already held
+   an `enabled-extensions` value, and a user value beats a system default.
+2. **`gnome-extensions enable ding@rastersoft.com`** from the session autostart
+   script. No effect, and its error went to `/dev/null`, which cost three runs
+   before anyone could see that it had done nothing.
+3. **Writing `org.gnome.shell enabled-extensions` with `gsettings`** in the same
+   script, with the resulting value logged to the journal. Run 53265674636 read
+   back the same four names, and the journal carries no
+   `moalgebry-desktop-trust:` line at all - so the script itself is not running,
+   which is the thing to check first next time.
+
+What is known for certain: the launcher file is on the live user's desktop
+(`ls -l /home/live/Desktop` prints it, owned by `live`, 0755), the extension is
+installed, and nothing draws either. Next step is to find out whether the autostart
+entry is installed and executed at all - a marker file it writes on every run
+answers that in one run, without a frame.
+
+0.15 shipped without the desktop icon; the release notes do not claim it.
