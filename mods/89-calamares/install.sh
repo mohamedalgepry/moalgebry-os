@@ -58,29 +58,34 @@ DESKTOP
             /home/live/Desktop/moalgebry-installer.desktop
         sed -i '1i #!/usr/bin/env xdg-open' /home/live/Desktop/moalgebry-installer.desktop
         chown live:live /home/live/Desktop/moalgebry-installer.desktop
+        # Run at every session start, for every user: the icon is on the desktop, so
+        # tell the shell it is trusted before anyone clicks it. On an installed system
+        # there is no such file and the script does nothing.
+        install -m 0755 "$here/files/moalgebry-desktop-trust" /usr/local/bin/moalgebry-desktop-trust
+        install -d -m 0755 /etc/xdg/autostart
+        cat > /etc/xdg/autostart/moalgebry-desktop-trust.desktop <<'TRUST'
+[Desktop Entry]
+Type=Application
+Name=Desktop launcher trust
+Comment=Mark the installer launcher on the desktop as trusted
+Exec=/usr/local/bin/moalgebry-desktop-trust
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+TRUST
         # GNOME draws an executable launcher it has not been told to trust with the
         # file's own name and a red cross, and the click asks the person to allow it.
         # That flag lives in the user's gvfs metadata, so it is set here as that user,
         # through a session bus of their own. The frame of run 53197744193 shows
         # exactly the untrusted state: "moalgebry-installer.desktop" under the icon
         # and a red cross on it.
-        # Every call here is wrapped in `timeout`: a gvfs metadata daemon that does
-        # not answer waits for a bus that is not coming, and the first version of this
-        # hung the image build for over two hours in the "Build the image" step. A
-        # build that cannot set the flag says so and moves on.
-        if command -v gio >/dev/null 2>&1 && command -v dbus-run-session >/dev/null 2>&1; then
-            if timeout 30 sudo -u live dbus-run-session -- gio set \
-                /home/live/Desktop/moalgebry-installer.desktop metadata::trusted true; then
-                trusted=$(timeout 30 sudo -u live dbus-run-session -- gio info \
-                    -a metadata::trusted /home/live/Desktop/moalgebry-installer.desktop 2>&1 \
-                    | tail -1 || true)
-                print_ok "desktop launcher: ${trusted:-no answer}"
-            else
-                print_warn "could not mark the desktop launcher trusted (gio gave no answer in 30s)"
-            fi
-        else
-            print_warn "no gio or dbus-run-session on this image, so the desktop launcher stays untrusted"
-        fi
+        # The trust flag is session state, not a file attribute: GNOME keeps it in
+        # the user's gvfs metadata, which only exists while that session's bus and
+        # gvfsd-metadata are running. A build-time `gio set` has neither - the first
+        # attempt sat waiting for a bus that was never coming and held the image
+        # build for two hours. It is set when the session starts instead, by the
+        # autostart entry installed below.
+    fi
     fi
 else
     apt install -y calamares calamares-data qml6-module-qtquick-controls --install-recommends
