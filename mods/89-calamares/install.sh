@@ -61,7 +61,11 @@ DESKTOP
         # Run at every session start, for every user: the icon is on the desktop, so
         # tell the shell it is trusted before anyone clicks it. On an installed system
         # there is no such file and the script does nothing.
-        install -m 0755 "$here/files/moalgebry-desktop-trust" /usr/local/bin/moalgebry-desktop-trust
+        # This mod never defined `here` - the welcome mod does - and `set -u` turned
+        # the reference into "line 64: here: unbound variable", which failed the image
+        # build of run 53228769640. The directory is taken from this file instead.
+        mod_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+        install -m 0755 "$mod_dir/files/moalgebry-desktop-trust" /usr/local/bin/moalgebry-desktop-trust
         install -d -m 0755 /etc/xdg/autostart
         cat > /etc/xdg/autostart/moalgebry-desktop-trust.desktop <<'TRUST'
 [Desktop Entry]
