@@ -493,6 +493,12 @@ echo "atspi: $(python3 -c 'import gi; gi.require_version("Atspi", "2.0"); from g
 # a run can carry.
 echo "live desktop:"
 ls -l /home/live/Desktop 2>&1
+# The desktop launcher is only drawn if the session turns the icons on, and that is
+# a script this image installs and an autostart entry that runs it. Both are read
+# here from inside the session rather than from the repository.
+echo "desktop trust entry: $(ls -l /etc/xdg/autostart/moalgebry-desktop-trust.desktop 2>&1)"
+echo "desktop trust script: $(ls -l /usr/local/bin/moalgebry-desktop-trust 2>&1)"
+echo "desktop trust last run: $(cat /tmp/moalgebry-desktop-trust 2>&1)"
 if [ -e /etc/moalgebry-ci-install ]; then
     /usr/local/bin/moalgebry-ci-install
 fi
