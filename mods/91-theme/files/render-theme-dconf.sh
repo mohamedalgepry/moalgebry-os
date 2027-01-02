@@ -13,7 +13,12 @@ set -euo pipefail
 : "${MOALGEBRY_CURSOR_THEME:=Adwaita}"
 : "${MOALGEBRY_COLOR_SCHEME:=prefer-dark}"
 : "${MOALGEBRY_SHELL_DISABLED:='ubuntu-dock@ubuntu.com'}"
-: "${MOALGEBRY_SHELL_ENABLED_LINE:=}"
+: "${MOALGEBRY_SHELL_ENABLED_LINE:=enabled-extensions=['ding@rastersoft.com', 'dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'arcmenu@arcmenu.com', 'moalgebry-panel@moalgebry']}"
+# ding@rastersoft.com draws the icons on the desktop, and it was installed but never
+# enabled, so the image had no desktop icons at all: the installer's launcher sat in
+# ~/Desktop as a file that nothing drew (run 53235080730 - the frames show wallpaper,
+# dock and panel and not one icon). Ubuntu enables it by default; the list above is
+# this image's own default look, which is the Windows-shaped one, plus the icons.
 # A control run builds the image without one of the extensions this project adds, or
 # without any of them: the shell then starts the way Ubuntu ships it, which is how a
 # defect in the portal or in the shell is told apart from the base it sits on. The
