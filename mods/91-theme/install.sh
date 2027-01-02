@@ -499,6 +499,8 @@ ls -l /home/live/Desktop 2>&1
 echo "desktop trust entry: $(ls -l /etc/xdg/autostart/moalgebry-desktop-trust.desktop 2>&1)"
 echo "desktop trust script: $(ls -l /usr/local/bin/moalgebry-desktop-trust 2>&1)"
 echo "desktop trust last run: $(cat /tmp/moalgebry-desktop-trust 2>&1)"
+echo "desktop trust log:"
+cat /tmp/moalgebry-desktop-trust.log 2>&1 | tail -20
 if [ -e /etc/moalgebry-ci-install ]; then
     /usr/local/bin/moalgebry-ci-install
 fi
