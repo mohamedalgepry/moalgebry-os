@@ -27,9 +27,15 @@ if command -v gsettings >/dev/null 2>&1; then
         "[]"|"@as []"|"") current="['ding@rastersoft.com']" ;;
         *) current="${current%]}, 'ding@rastersoft.com']" ;;
     esac
-    timeout 20 gsettings set org.gnome.shell enabled-extensions "$current" 2>/dev/null || true
-    logger -t moalgebry-desktop-trust \
-        "enabled-extensions: $(timeout 20 gsettings get org.gnome.shell enabled-extensions 2>&1)" 2>/dev/null || true
+    # Every word of this goes to a file the session report reads. The journal line
+    # never reached that report, and "the write did nothing" and "the write failed
+    # with an error" look the same from outside - which cost two runs.
+    {
+        echo "== $(date '+%Y-%m-%d %H:%M:%S') as $(id -un), bus=${DBUS_SESSION_BUS_ADDRESS:-none}"
+        echo "before: $current"
+        timeout 20 gsettings set org.gnome.shell enabled-extensions "$current" 2>&1 || echo "set failed: $?"
+        echo "after: $(timeout 20 gsettings get org.gnome.shell enabled-extensions 2>&1)"
+    } >> /tmp/moalgebry-desktop-trust.log 2>&1
 fi
 
 file="${HOME:-/root}/Desktop/moalgebry-installer.desktop"
