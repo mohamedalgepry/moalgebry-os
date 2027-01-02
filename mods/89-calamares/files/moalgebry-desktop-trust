@@ -13,8 +13,20 @@ set -u
 # system default (run 53246186240 - the list read back had four extensions and no
 # ding, and the desktop had no icons at all). `gnome-extensions enable` appends to
 # the list the session actually reads, whatever wrote it.
-if command -v gnome-extensions >/dev/null 2>&1; then
-    timeout 20 gnome-extensions enable ding@rastersoft.com 2>/dev/null || true
+# `gnome-extensions enable` was the first attempt and it changed nothing: the list
+# read back after the session was up still had four names and no ding, and the error
+# went to /dev/null where nobody could see it. The key is written here instead, and
+# what it holds afterwards is written to the journal, which the session report reads.
+if command -v gsettings >/dev/null 2>&1; then
+    current=$(timeout 20 gsettings get org.gnome.shell enabled-extensions 2>/dev/null || echo "[]")
+    case "$current" in
+        *ding@rastersoft.com*) ;;
+        "[]"|"@as []"|"") current="['ding@rastersoft.com']" ;;
+        *) current="${current%]}, 'ding@rastersoft.com']" ;;
+    esac
+    timeout 20 gsettings set org.gnome.shell enabled-extensions "$current" 2>/dev/null || true
+    logger -t moalgebry-desktop-trust \
+        "enabled-extensions: $(timeout 20 gsettings get org.gnome.shell enabled-extensions 2>&1)" 2>/dev/null || true
 fi
 
 file="${HOME:-/root}/Desktop/moalgebry-installer.desktop"
