@@ -7,6 +7,16 @@
 # can only be written while their session bus and gvfsd-metadata are running, which
 # is why this runs when the session starts and not while the image is built.
 set -u
+# The desktop icons are drawn by the ding extension. It was installed and in the
+# dconf defaults and still not running: this image's user database carried an
+# enabled list written before it was in those defaults, and a user value beats a
+# system default (run 53246186240 - the list read back had four extensions and no
+# ding, and the desktop had no icons at all). `gnome-extensions enable` appends to
+# the list the session actually reads, whatever wrote it.
+if command -v gnome-extensions >/dev/null 2>&1; then
+    timeout 20 gnome-extensions enable ding@rastersoft.com 2>/dev/null || true
+fi
+
 file="${HOME:-/root}/Desktop/moalgebry-installer.desktop"
 [ -e "$file" ] || exit 0
 command -v gio >/dev/null 2>&1 || exit 0
