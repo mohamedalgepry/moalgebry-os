@@ -61,6 +61,12 @@ DESKTOP
         # Run at every session start, for every user: the icon is on the desktop, so
         # tell the shell it is trusted before anyone clicks it. On an installed system
         # there is no such file and the script does nothing.
+        #
+        # It cannot be done while the image is built. The trust flag is session state,
+        # not a file attribute: GNOME keeps it in the user's gvfs metadata, which only
+        # exists while that session's bus and gvfsd-metadata are running, and a
+        # build-time `gio set` has neither - the first attempt waited for a bus that
+        # was never coming and held the image build for two hours.
         # This mod never defined `here` - the welcome mod does - and `set -u` turned
         # the reference into "line 64: here: unbound variable", which failed the image
         # build of run 53228769640. The directory is taken from this file instead.
@@ -77,19 +83,6 @@ Terminal=false
 NoDisplay=true
 X-GNOME-Autostart-enabled=true
 TRUST
-        # GNOME draws an executable launcher it has not been told to trust with the
-        # file's own name and a red cross, and the click asks the person to allow it.
-        # That flag lives in the user's gvfs metadata, so it is set here as that user,
-        # through a session bus of their own. The frame of run 53197744193 shows
-        # exactly the untrusted state: "moalgebry-installer.desktop" under the icon
-        # and a red cross on it.
-        # The trust flag is session state, not a file attribute: GNOME keeps it in
-        # the user's gvfs metadata, which only exists while that session's bus and
-        # gvfsd-metadata are running. A build-time `gio set` has neither - the first
-        # attempt sat waiting for a bus that was never coming and held the image
-        # build for two hours. It is set when the session starts instead, by the
-        # autostart entry installed below.
-    fi
     fi
 else
     apt install -y calamares calamares-data qml6-module-qtquick-controls --install-recommends
