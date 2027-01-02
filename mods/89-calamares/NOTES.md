@@ -70,3 +70,21 @@ not a skipped test: per-page Arabic frames need AT-SPI (stopped for now) or a
 press that cannot change an answer, and neither exists yet. The Arabic pages that
 matter for 0.15 - the welcome page and the location page - were photographed in
 run 53190350509.
+
+## The desktop icons are turned on at every login, on purpose
+
+`/usr/local/bin/moalgebry-desktop-trust` runs from an autostart entry in every
+session. It does two things, and both are deliberate:
+
+- It enables `ding@rastersoft.com`. The extension was installed and in the dconf
+  defaults and still not running, because this image's user database carried an
+  `enabled-extensions` list written before it was in those defaults, and a user
+  value beats a system default. Without the icons the installer's launcher sits in
+  `~/Desktop` as a file nothing draws - which is what run 53246186240's frames show.
+- It marks that launcher `metadata::trusted`, which GNOME keeps in the user's gvfs
+  metadata; a build has no bus and no metadata daemon to write it through.
+
+**Known consequence:** a person who turns the desktop icons off will find them back
+after their next login. Nobody has asked to keep them off, and an image whose only
+desktop icon cannot be seen is worse. If that changes, the enable belongs in the
+first-login setup instead of in an entry that runs every session.
