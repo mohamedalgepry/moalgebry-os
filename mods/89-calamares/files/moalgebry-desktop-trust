@@ -1,0 +1,14 @@
+#!/bin/bash
+# Tells the desktop shell that the installer's launcher on the desktop is trusted.
+#
+# GNOME draws an executable launcher it has not been told to trust with the file's
+# own name under it and a red cross on it, and the first click asks the person to
+# allow launching. That flag is gvfs metadata: it lives in the user's own store and
+# can only be written while their session bus and gvfsd-metadata are running, which
+# is why this runs when the session starts and not while the image is built.
+set -u
+file="${HOME:-/root}/Desktop/moalgebry-installer.desktop"
+[ -e "$file" ] || exit 0
+command -v gio >/dev/null 2>&1 || exit 0
+timeout 20 gio set "$file" metadata::trusted true 2>/dev/null || true
+exit 0
